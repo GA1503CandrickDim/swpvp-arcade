@@ -15,12 +15,12 @@ canvas{display:block;width:100%;height:auto;background:#0a0a14;touch-action:none
 #spdbar{display:block;height:100%;width:0;background:#ffd94d}
 @media (pointer:fine){#spd{display:block}}
 #petBar{display:flex;justify-content:center;align-items:center;gap:8px;padding:4px 8px;font-size:12px;color:#ffcc33;letter-spacing:1px;background:#0b0b12;border-bottom:2px solid #ffcc33}
-#petBar button{min-height:32px;padding:6px 12px;background:#111;color:#ffcc33;border:2px solid #ffcc33;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+#petBar button{min-height:44px;padding:6px 12px;background:#111;color:#ffcc33;border:2px solid #ffcc33;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
 #petBar button:active{background:#333}
 #petName{min-width:110px;text-align:center;font-weight:800;color:#ffd94d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #petMsg{color:#7fd4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gyroBar{display:flex;justify-content:center;align-items:center;gap:8px;padding:4px 8px;font-size:12px;color:#ffcc33;letter-spacing:1px;background:#0b0b12;border-bottom:2px solid #ffcc33}
-#gyroBar button{min-height:32px;padding:6px 12px;background:#111;color:#ffcc33;border:2px solid #ffcc33;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+#gyroBar button{min-height:44px;padding:6px 12px;background:#111;color:#ffcc33;border:2px solid #ffcc33;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
 #gyroBar button:active{background:#333}
 #gyroMsg{color:#7fd4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ctl{display:flex;gap:6px;padding:8px}
@@ -31,7 +31,7 @@ canvas{display:block;width:100%;height:auto;background:#0a0a14;touch-action:none
 #ov p{margin:4px 0;color:#ccc;font-size:12px;line-height:1.5}
 #ov button{margin:4px;min-height:56px;padding:14px 20px;background:#ffcc33;color:#000;border:3px solid #000;border-radius:6px;box-shadow:0 4px 0 #000,inset 0 2px 0 rgba(255,255,255,.3);font-weight:700;font-size:15px;cursor:pointer}
 #ov button.sel{outline:3px solid #fff}
-#msg{position:absolute;top:44px;left:0;right:0;text-align:center;font-size:20px;font-weight:700;color:#ffd94d;letter-spacing:2px;z-index:3;pointer-events:none;text-shadow:2px 2px 0 #000}
+#msg{position:absolute;top:64px;left:0;right:0;text-align:center;font-size:20px;font-weight:700;color:#ffd94d;letter-spacing:2px;z-index:3;pointer-events:none;text-shadow:2px 2px 0 #000}
 html,body{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #pad{position:static;display:none;justify-content:space-between;align-items:center;padding:10px;max-width:720px;margin:0 auto;pointer-events:none}
 #pad button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;background:rgba(17,17,17,.68);color:#ffd94d;border:2px solid #ffcc33;border-radius:14px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.18);opacity:.92}
@@ -49,6 +49,26 @@ html,body{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-us
 #bbst{border-color:#39d353;color:#39d353}
 #bstbar{display:block;height:100%;width:100%;background:#39d353}
 @media (pointer:coarse){#pad{display:flex}}
+
+/*TOWN-RESCALE (2026-11-20): keep the chrome inside the viewport and every
+   touch target >=44px. The heat panel is clamped to half the wrap so its
+   lines ellipsis instead of running under the centre message; the radio
+   player becomes a centred modal on touch screens so it never sits on the
+   driving pad; the HUD crowds tighter on phones so the mission line
+   truncates instead of wrapping the bar taller. */
+@media (max-width:820px){
+#tc-panel{max-width:52vw}
+#tc-panel>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (pointer:coarse){
+#ta-player{top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;right:auto!important;bottom:auto!important;width:min(360px,94vw)!important}
+}
+@media (max-width:520px){
+#hud{font-size:11px;gap:2px 10px;padding:6px 8px 5px}
+.hud-msn{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#tg-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#tw-clock,#tw-weather{white-space:nowrap}
+}
 
 /*STAGE-CAP: desktop stage column, phones unaffected (no-op under 720px)*/
 body{max-width:720px;margin:0 auto}
@@ -119,29 +139,34 @@ var DRIVERS=[
 {n:'WHITE MASK',body:'#dfe3e6',trim:'#8a8f96',eye:'#ffcc33',top:3.30,acc:.054,grip:1.12,tag:'GRIPPY'},
 {n:'TATTERED',body:'#241a12',trim:'#ffcc33',eye:'#ffcc33',top:3.45,acc:.062,grip:.95,tag:'QUICK OFF THE LINE'}];
 /* ---- Wraith Town: open map, roads on a grid, solid buildings in blocks ---- */
-var TOWN={W:2400,H:1800,roadsH:[300,700,1100,1500],roadsV:[300,800,1300,1800,2200],RW:120,buildings:[],lootPts:[]};
+var TOWN={W:3000,H:2200,roadsH:[300,700,1100,1500,1900],roadsV:[300,800,1300,1800,2200,2700],RW:120,buildings:[],lootPts:[]};
 (function buildTown(){
-  var BX=[[360,740],[860,1240],[1360,1740],[1860,2140],[0,240]]; /* west edge column: fills the empty x 0-240 strip so the kart cannot drive off the road grid into void */
-  var BY=[[0,240],[360,640],[760,1040],[1160,1440],[1560,1800]];
+  var BX=[[360,740],[860,1240],[1360,1740],[1860,2140],[0,240],[2440,2640]]; /* west edge column: fills the empty x 0-240 strip so the kart cannot drive off the road grid into void */
+  var BY=[[0,240],[360,640],[760,1040],[1160,1440],[1560,1800],[1960,2200]];
   var COLS=['#1c2233','#241d2e','#1a2a22','#2a2118'];
   for(var bi=0;bi<BX.length;bi++)for(var bj=0;bj<BY.length;bj++){
     if((bi+bj)%3===2)continue; /* plaza block: stays open, loot gathers here */
     TOWN.buildings.push({x:BX[bi][0]+45,y:BY[bj][0]+40,w:BX[bi][1]-BX[bi][0]-90,h:BY[bj][1]-BY[bj][0]-80,c:COLS[(bi*2+bj)%4]});
   }
   /* Loot spots: along every road and in every plaza centre. */
-  for(var h=0;h<TOWN.roadsH.length;h++)for(var x=120;x<=2280;x+=240)TOWN.lootPts.push({x:x,y:TOWN.roadsH[h]});
-  for(var v=0;v<TOWN.roadsV.length;v++)for(var y=120;y<=1680;y+=260)TOWN.lootPts.push({x:TOWN.roadsV[v],y:y});
+  for(var h=0;h<TOWN.roadsH.length;h++)for(var x=120;x<=2880;x+=240)TOWN.lootPts.push({x:x,y:TOWN.roadsH[h]});
+  for(var v=0;v<TOWN.roadsV.length;v++)for(var y=120;y<=2080;y+=260)TOWN.lootPts.push({x:TOWN.roadsV[v],y:y});
   for(var pi=0;pi<BX.length;pi++)for(var pj=0;pj<BY.length;pj++)
     if((pi+pj)%3===2)TOWN.lootPts.push({x:(BX[pi][0]+BX[pi][1])/2,y:(BY[pj][0]+BY[pj][1])/2});
-  /* East edge strip (x 2260-2400): same treatment by hand — the BX
-     margin would put the building on the x=2200 road, so the footprint
-     is set clear of it (x 2270, w 120). Row 1 is a plaza (loot only);
+  /* East edge strip (x 2760-3000): same treatment by hand — the BX
+     margin would put the building on the x=2700 road, so the footprint
+     is set clear of it (x 2770, w 120). Row 1 is a plaza (loot only);
      the other rows get buildings. */
   for(var ej=0;ej<BY.length;ej++){
-    if(ej===1){TOWN.lootPts.push({x:2330,y:(BY[ej][0]+BY[ej][1])/2});continue;}
-    TOWN.buildings.push({x:2270,y:BY[ej][0]+40,w:120,h:BY[ej][1]-BY[ej][0]-80,c:COLS[(2+ej)%4]});
+    if(ej===1){TOWN.lootPts.push({x:2880,y:(BY[ej][0]+BY[ej][1])/2});continue;}
+    TOWN.buildings.push({x:2770,y:BY[ej][0]+40,w:120,h:BY[ej][1]-BY[ej][0]-80,c:COLS[(2+ej)%4]});
   }
 })();
+/* ---- MAP EXPANSION (2026-11-20, Town items 10-11): two new named
+   districts on the new east plazas (see step 11 in build-town.js). ---- */
+TOWN.buildings.push({x:2310,y:40,w:280,h:160,c:'#3a0f1e',plaza:true,name:'CRIMSON COURT'});
+TOWN.buildings.push({x:2310,y:1200,w:280,h:160,c:'#241d3a',plaza:true,name:'VIOLET MARKET'});
+TOWN.lootPts=TOWN.lootPts.filter(function(p){return !(p.x>2310&&p.x<2590&&((p.y>40&&p.y<200)||(p.y>1200&&p.y<1360)));});
 /* ---- City upgrades: spend wraith_coins to build Wraith Town up. Nine
    tracks, 3 levels each (Town Hall has 4). Looks (lights / districts /
    decor) render in the town; rewards (fuel / loot / mission payouts /
@@ -278,6 +303,7 @@ function payoutMult(){return (1+0.1*UP.mission)*(1+0.25*UP.hall);}
 function missionReward(def){return Math.round(def.reward*payoutMult());}
 function nitroGain(){return 40+20*UP.turbo;}
 function partValue(){return 15+10*UP.scrap;}
+function hexA(hex,a){var h=String(hex||'#ffffff').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];var r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return 'rgba('+r+','+g+','+b+','+a+')';}
 function litAt(){return UP.lights>=3?70:40;}
 /* Auto-earn: each district building earns 0.1 x district level coins per
    second while the page is open (L1: 0.1/s, L2: 0.2/s, L3: 0.3/s per
@@ -326,13 +352,13 @@ function applyUpgradesToTown(){
   if(_wl.missions['hollow:sigils']){TOWN.buildings.push({x:1520,y:90,w:60,h:60,c:'#3d2f10',world:true,name:'HOLLOW LANTERN'});TOWN.lootPts=TOWN.lootPts.filter(function(p){return Math.hypot(p.x-1550,p.y-120)>50;});}
   TOWN.lamps=[];
   if(UP.lights>=1){
-    for(var h=0;h<TOWN.roadsH.length;h++)for(var x=120;x<=2280;x+=240)TOWN.lamps.push({x:x,y:TOWN.roadsH[h]-75});
-    if(UP.lights>=2)for(var v=0;v<TOWN.roadsV.length;v++)for(var y=120;y<=1680;y+=260)TOWN.lamps.push({x:TOWN.roadsV[v]-75,y:y});
+    for(var h=0;h<TOWN.roadsH.length;h++)for(var x=120;x<=2880;x+=240)TOWN.lamps.push({x:x,y:TOWN.roadsH[h]-75});
+    if(UP.lights>=2)for(var v=0;v<TOWN.roadsV.length;v++)for(var y=120;y<=2080;y+=260)TOWN.lamps.push({x:TOWN.roadsV[v]-75,y:y});
   }
   TOWN.decor={trees:[],boards:[],signs:[]};
   if(UP.decor>=1){
-    for(var th=0;th<TOWN.roadsH.length;th++)for(var tx=270;tx<=2280;tx+=300)TOWN.decor.trees.push({x:tx,y:TOWN.roadsH[th]+75});
-    for(var tv=0;tv<TOWN.roadsV.length;tv++)for(var ty=270;ty<=1680;ty+=300)TOWN.decor.trees.push({x:TOWN.roadsV[tv]+75,y:ty});
+    for(var th=0;th<TOWN.roadsH.length;th++)for(var tx=270;tx<=2880;tx+=300)TOWN.decor.trees.push({x:tx,y:TOWN.roadsH[th]+75});
+    for(var tv=0;tv<TOWN.roadsV.length;tv++)for(var ty=270;ty<=2080;ty+=300)TOWN.decor.trees.push({x:TOWN.roadsV[tv]+75,y:ty});
   }
   if(UP.decor>=2){
     var bp=[[500,700],[1100,700],[1700,700],[2100,700],[1300,500],[1300,1300]];
@@ -369,7 +395,9 @@ fuel:{x:1800,y:700,name:'FUEL DEPOT'},
 market:{x:300,y:1100,name:'MARKET'},
 docks:{x:2200,y:1500,name:'DOCKS'},
 tower:{x:800,y:1100,name:'RADIO TOWER'},
-plaza:{x:1300,y:300,name:'PARK PLAZA'}};
+plaza:{x:1300,y:300,name:'PARK PLAZA'},
+court:{x:2450,y:300,name:'CRIMSON COURT'},
+violet:{x:2450,y:1100,name:'VIOLET MARKET'}};
 var LOOT_TYPES={coin:{n:'COIN',c:'#ffcc33',v:5},fuel:{n:'FUEL',c:'#ff4040',v:0},part:{n:'PART',c:'#c9d4dd',v:15},nitro:{n:'NITRO',c:'#39d353',v:0}};
 var MISSIONS=[
 {t:'FIRST RUN',txt:'Drive to the SCRAP YARD',kind:'goto',spot:'scrap',reward:20},
@@ -378,7 +406,7 @@ var MISSIONS=[
 {t:'DOCKS DELIVERY',txt:'Pick up the package at the GARAGE, deliver it to the DOCKS',kind:'carry',pick:'garage',drop:'docks',reward:50},
 {t:'RADIO CHECK',txt:'Visit the RADIO TOWER, then report back to the GARAGE',kind:'carry',pick:'tower',drop:'garage',reward:60}];
 function genMission(n){
-  var spots=['scrap','fuel','market','docks','tower','plaza'];
+  var spots=['scrap','fuel','market','docks','tower','plaza','court','violet'];
   var a=spots[Math.floor(Math.random()*spots.length)],b=spots[Math.floor(Math.random()*spots.length)];
   if(a===b)b=spots[(spots.indexOf(a)+3)%spots.length];
   if(n%4===3){var rb=spots[Math.floor(Math.random()*spots.length)];return {t:'RACE',txt:'Race WRAITH, SMOKE & LILY to the '+SPOTS[rb].name,kind:'race',spot:rb,reward:60};}
@@ -431,6 +459,8 @@ function advanceMission(S){
 }
 function completeMission(S){
   var rw=missionReward(S.mission.def);
+  /* TOWN EXPANSION: crew bonus (town-empire.js) boosts mission payouts. */
+  try{if(window.__TOWN_EMPIRE__&&typeof window.__TOWN_EMPIRE__.crewBonus==='function')rw=Math.round(rw*(1+window.__TOWN_EMPIRE__.crewBonus()));}catch(e){}
   S.coins+=rw;bankCoins(rw);S.missionsDone++;
   var _nw=worldDone('kart:'+S.missionN+':'+S.mission.def.t,'kart');
   S.msg='MISSION DONE! +'+rw+' MOLECULES';S.msgT=90;beep(880,.15);
@@ -708,7 +738,7 @@ function effInp(){return {left:!!keys.left||!!keys.sLeft||!!keys.gLeft,right:!!k
 function kc(e){return e.code||({ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',' ':'Space',Spacebar:'Space',a:'KeyA',A:'KeyA',w:'KeyW',W:'KeyW',s:'KeyS',S:'KeyS',d:'KeyD',D:'KeyD',p:'KeyP',P:'KeyP'})[e.key]||'';}
 function renderMenu(){
   var h='<div style="margin:2px 0 8px;color:#ffcc33;letter-spacing:3px;font-weight:700">PICK YOUR DRIVER</div>';
-  for(var i=0;i<4;i++){var d=DRIVERS[i];h+='<button class="'+(i===selDriver?'sel':'')+'" onclick="pickDriver('+i+')"><span style="color:'+d.trim+'">■</span> '+d.n+'<br><span style="font-size:10px;color:#aaa">'+d.tag+'</span></button>';}
+  for(var i=0;i<DRIVERS.length;i++){var d=DRIVERS[i];h+='<button class="'+(i===selDriver?'sel':'')+'" onclick="pickDriver('+i+')"><span style="color:'+d.trim+'">■</span> '+d.n+'<br><span style="font-size:10px;color:#aaa">'+d.tag+'</span></button>';}
   h+='<div style="margin:12px 0 8px;color:#ffcc33;letter-spacing:3px;font-weight:700">WRAITH TOWN — OPEN WORLD</div>';
   h+='<div style="color:#ccc;font-size:12px;line-height:1.5">Drive the town freely. Grab loot off the streets,<br>run missions for molecules. Watch your fuel.<br>SHIFT (or BOOST) burns nitro for speed — grab green NITRO cans to refill.<br>Tap a district building or a tree to collect the molecules it grows.<br>Park on a glowing door mat to walk into another game.<br>🥊 FIGHT HALL — Vanix Fight · ⚔️ MOBA HALL — 6v6 MOBA · 🎯 SHOWDOWN PIT — Showdown FPS<br>🕹️ WRAITH ARCADE — Tetris, Star Invader, Pinball, Dino Run + more · ⛏️ DELVE DOOR · 👾 STAR ARCADE<br>Drive through the PET GATE or DUNGEON GATE to visit those games.</div>';
   h+='<div style="color:#ffd94d;font-size:12px;margin-top:8px">CITY LV '+cityLevel()+' • RESIDENTS '+houseCount()+' • WALL '+wallName()+' • AUTO-EARN +'+autoEarnRate().toFixed(1)+'c/s'+(autoEarned>0?' • EARNED +'+autoEarned.toFixed(1)+'c':'')+'</div>';
@@ -772,6 +802,10 @@ function setPaused(v){
   if(v)showOv('PAUSED','Take a breath. Your molecules are already banked.','<button onclick="resumeGame()">▶ RESUME</button><button onclick="endRun()">■ END RUN</button>');
   else hideOv();
 }
+/* TOWN EXPANSION (2026-11-19): publish pause controls so expansion files
+   can freeze the world while their menus are open (givers wheel). */
+window.setPaused=setPaused;window.isPaused=function(){return paused;};
+window.pauseWorld=function(v){if(!S||S.phase!=='drive')return;paused=!!v;};
 function bindHold(el,on,off){
   function dn(e){e.preventDefault();on();}
   function up(e){e.preventDefault();off();}
@@ -1000,9 +1034,6 @@ function missionText(S){
   }
   return s;
 }
-/* hexA('#rrggbb',a) -> 'rgba(r,g,b,a)': lets glow colours be drawn
-   as translucent fills (door mats, gate pads) over the dark ground. */
-function hexA(hex,a){var r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return 'rgba('+r+','+g+','+b+','+a+')';}
 function draw(){
   var pl=S.karts[0];
   var camX=Math.max(0,Math.min(TOWN.W-480,pl.x-240)),camY=Math.max(0,Math.min(TOWN.H-270,pl.y-135));
@@ -1070,21 +1101,14 @@ function draw(){
       if(bd.door==='S')ctx.strokeRect(_dcx-16,bd.y+bd.h-26,32,26);
       else if(bd.door==='E')ctx.strokeRect(bd.x+bd.w-26,_dcy-16,26,32);
       else ctx.strokeRect(bd.x,_dcy-16,26,32);
-      /* Door mat: big filled glow disc + pulsing halo rings, so the
-         park-here spot reads at a glance from the driving view.
-         VISUAL ONLY — the dwell trigger (walkinAt radius 26) is
-         unchanged; the bright inner disc (r=26) marks exactly
-         where to park, the r=34 disc + halo make it findable. */
-      var _mp=0.5+0.5*Math.sin(S.time*0.15); /* 0..1 pulse */
-      ctx.fillStyle=hexA(bd.glow,0.10+0.10*_mp);
-      ctx.beginPath();ctx.arc(bd.dx,bd.dy,44+_mp*10,0,7);ctx.fill();
+      var _mp=0.5+0.5*Math.sin(S.time*0.15);
       ctx.fillStyle=hexA(bd.glow,0.45);
       ctx.beginPath();ctx.arc(bd.dx,bd.dy,34,0,7);ctx.fill();
       ctx.fillStyle=hexA(bd.glow,0.30+0.25*_mp);
       ctx.beginPath();ctx.arc(bd.dx,bd.dy,26,0,7);ctx.fill();
-      ctx.strokeStyle='#fff';ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(bd.dx,bd.dy,34,0,7);ctx.stroke();
       ctx.strokeStyle=bd.glow;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(bd.dx,bd.dy,44+_mp*10,0,7);ctx.stroke();
+      ctx.strokeStyle='#fff';ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(bd.dx,bd.dy,26+_mp*8,0,7);ctx.stroke();
       ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.textAlign='center';
       ctx.fillText('ENTER',bd.dx,bd.dy+4);
@@ -1117,6 +1141,10 @@ function draw(){
       ctx.fillText(bd.name,bd.x+bd.w/2,bd.y-6);
       ctx.fillStyle='#fff';ctx.font='bold 9px monospace';
       ctx.fillText('ENTER → '+bd.sub,bd.x+bd.w/2,bd.y-20);
+    }
+    if(bd.plaza){
+      ctx.fillStyle='#b46bff';ctx.font='bold 10px monospace';ctx.textAlign='center';
+      ctx.fillText(bd.name,bd.x+bd.w/2,bd.y-6);
     }
     if(bd.dc){
       /* Collect badge: growth bar + state under the building, gold
@@ -1177,18 +1205,14 @@ function draw(){
   var _wld=worldLoad();
   for(var _gi=0;_gi<WORLD_GATES.length;_gi++){
     var _gg=WORLD_GATES[_gi];
-    /* Gate pad: filled glow disc (r=56 = the drive-through trigger)
-       + pulsing halo, same treatment as the door mats. Visual only. */
-    var _gp=0.5+0.5*Math.sin(S.time*0.1); /* 0..1 pulse */
-    ctx.fillStyle=hexA(_gg.c,0.10+0.10*_gp);
-    ctx.beginPath();ctx.arc(_gg.x,_gg.y,72,0,7);ctx.fill();
+    var _gp=0.5+0.5*Math.sin(S.time*0.1);
     ctx.fillStyle=hexA(_gg.c,0.35);
+    ctx.beginPath();ctx.arc(_gg.x,_gg.y,72,0,7);ctx.fill();
+    ctx.fillStyle=hexA(_gg.c,0.45);
     ctx.beginPath();ctx.arc(_gg.x,_gg.y,56,0,7);ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(_gg.x,_gg.y,56,0,7);ctx.stroke();
-    ctx.strokeStyle=_gg.c;ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(_gg.x,_gg.y,40+_gp*16,0,7);ctx.stroke();
-    ctx.fillStyle=_gg.c;ctx.font='bold 10px monospace';ctx.textAlign='center';
+    ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.textAlign='center';
     ctx.fillText(_gg.name,_gg.x,_gg.y-34);
     if(_gg.to==='wraith-dungeon.html'&&_wld.missions['delve:floor:3']){
       ctx.strokeStyle='#ffcc33';ctx.lineWidth=4;
@@ -1257,7 +1281,8 @@ function draw(){
   for(var mb2=0;mb2<TOWN.buildings.length;mb2++){var mbd=TOWN.buildings[mb2];
     if(mbd.dc){ctx.fillStyle='#ffcc33';ctx.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));
       if(dcGet(mbd.name).acc>=1){ctx.fillStyle='#fff';ctx.fillRect(mx+(mbd.x+mbd.w/2)*sx-1,my+(mbd.y+mbd.h/2)*sy-1,2,2);}}
-    else if(mbd.walkin){ctx.fillStyle=mbd.glow;ctx.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));}}
+    else if(mbd.walkin){ctx.fillStyle=mbd.glow;ctx.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));}
+    else if(mbd.plaza){ctx.fillStyle='#b46bff';ctx.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));}}
   /* Minimap plots: faint outlines where the next districts will fill in. */
   ctx.strokeStyle='rgba(255,204,51,.5)';ctx.lineWidth=1;
   for(var mp=0;mp<DISTRICTS.length;mp++){if(mp<UP.district)continue;var pp2=DISTRICTS[mp];ctx.strokeRect(mx+pp2.px*sx,my+pp2.py*sy,Math.max(2,pp2.pw*sx),Math.max(2,pp2.ph*sy));}
@@ -1410,5 +1435,21 @@ ROOT.__KART__.activePetId=kartActivePetId;ROOT.__KART__.ownedPetIds=kartOwnedIds
 renderMenu();
 requestAnimationFrame(function(ts){lastTs=ts;requestAnimationFrame(loop);});
 }
+</script>
+<script src="town-givers.js"></script>
+<script src="town-chaos.js"></script>
+<script src="town-empire.js"></script>
+<script src="town-activities.js"></script>
+<script src="town-world.js"></script>
+<script>
+/* TOWN EXPANSION loader (2026-11-19): adds the EMPIRE HUD button. */
+(function(){try{
+  var hud=document.getElementById('hud');
+  if(hud&&window.__TOWN_EMPIRE__&&typeof window.__TOWN_EMPIRE__.showEmpireMenu==='function'&&!document.getElementById('empire-open')){
+    var b=document.createElement('button');b.id='empire-open';b.textContent='🏢 EMPIRE';b.style.cssText='background:#111;color:#ffcc33;border:2px solid #ffcc33;border-radius:8px;font-weight:700;cursor:pointer;min-height:44px;padding:6px 12px;font-size:12px;letter-spacing:1px';
+    b.addEventListener('click',function(){window.__TOWN_EMPIRE__.showEmpireMenu();});
+    hud.appendChild(b);
+  }
+}catch(e){}})();
 </script>
 </body></html>

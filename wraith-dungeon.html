@@ -139,6 +139,7 @@ html{background:#07070d}
 body:has(#delveGame[style*="block"]){margin-left:auto!important;margin-right:auto!important}
 #delveGame #wrap{display:flex;flex-direction:column}
 #delveGame #cv{flex:1 1 auto;min-height:0;min-width:0;height:auto}
+#delveGame #cv3d{flex:1 1 auto;min-height:0;min-width:0;height:auto;width:100%;display:none;background:#0a0a14}
 /* DUNGEON LOOK (2026-11-03): the Delve HUD is one dark pill bar at the bottom,
    like the reference bottom bar — Delve's own counters only (MOLECULES, FUEL,
    FLOOR, SIGILS, HP) + a red EXPLORE button. #hud2/#hud3 stay in the DOM
@@ -545,7 +546,7 @@ html,body{touch-action:none;overscroll-behavior:none}
 <div id="hudEwrap" style="display:none"><div id="hudE"><span>♥ <b id="ehh">3</b></span><span>HUNGER <b id="ehhu">100</b></span><span>FUEL <b id="ehfu">100</b></span><span>SCRAP <b id="ehsc">0</b></span><span>WOOD <b id="ehwo">0</b></span><span>CLOTH <b id="ehcl">0</b></span><span>ROCKS <b id="ehrk">0</b></span><span>SIGILS <b id="ehsg">0/3</b></span><span>MOLECULES <b id="ehco">50</b></span><span>BELL <b id="ehbe">I</b></span></div>
 <div id="hudE2"><span>ORE <b id="ehor">0</b></span><span>SEEDS <b id="ehse">0</b></span><span>BLOCKS <b id="ehbl">0</b></span><span>MOLECULES <b id="ehco2">0</b></span><span>ROOMS <b id="ehro">0</b></span><span>X SHELTER</span></div></div>
 
-<div id="wrap"><canvas id="cv" width="480" height="270"></canvas><div id="msg"></div>
+<div id="wrap"><canvas id="cv" width="480" height="270"></canvas><canvas id="cv3d" width="480" height="270"></canvas><div id="msg"></div>
 <div id="ov"><h1 id="ovt">WRAITH DELVE</h1><p id="ovp"></p><div id="ovb"></div></div>
 <div id="craft"><h2>🎒 INVENTORY &amp; CRAFT</h2><p id="crp" style="color:#ccc;font-size:12px;margin:4px 0"></p><div id="craftCols"><div id="invWrap"><div id="invGrid"></div><p id="invTip">TAP A TORCH OR BANDAGE TO USE IT</p></div><div id="craftList"></div></div><p id="craftReq" style="color:#fc3;font-size:11px;margin:6px 0 0">Required objects: WORK BENCH</p><button id="crx">CLOSE</button></div></div>
 <div id="ctl"><div id="nrjBar"><span class="nrj-lab">ENERGY</span><div class="nrj-track"><div id="nrjFill"></div></div><b id="nrjVal">100 / 100</b></div><div id="arrows">
@@ -660,6 +661,7 @@ html,body{touch-action:none;overscroll-behavior:none}
 
 
 
+<script src="three.min.js"></script>
 <script>
 
 
@@ -2763,6 +2765,7 @@ function draw(){
   var p=S.p;
   var camX=Math.max(0,Math.min(WW-VW,p.x+p.w/2-VW/2));
   var camY=Math.max(0,Math.min(WH-VH,p.y+p.h/2-VH/2));
+  var _d3on=(typeof D3D!=='undefined'&&D3D&&D3D.active);if(!_d3on){
   ctx.fillStyle='#0a0a14';ctx.fillRect(0,0,VW,VH);
   var tx0=Math.max(0,Math.floor(camX/TS)),tx1=Math.min(TW-1,Math.floor((camX+VW)/TS));
   var ty0=Math.max(0,Math.floor(camY/TS)),ty1=Math.min(TH-1,Math.floor((camY+VH)/TS));
@@ -2921,6 +2924,7 @@ function draw(){
   _gr.addColorStop(0,'rgba(2,2,12,0)');_gr.addColorStop(0.6,'rgba(2,2,12,0.35)');_gr.addColorStop(1,'rgba(2,2,12,0.9)');
   ctx.fillStyle=_gr;ctx.fillRect(0,0,VW,VH);
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,VW,3);ctx.fillRect(0,VH-3,VW,3);
+  }
   if(S.msgT>0)hudSet('msg',S.msg);else hudSet('msg','');
   hudSet('hfl','FLOOR');hudSet('hf',S.floor);hudSet('hw',S.wave);
   hudSet('hsl','SEED');hudSet('hseed',S.seed);hudSet('hb',S.best.score);
@@ -3689,6 +3693,680 @@ document.addEventListener('keydown',function(e){
 requestAnimationFrame(sbLoop);
 
 requestAnimationFrame(function(ts){lastTs=ts;hwLastTs=ts;requestAnimationFrame(loop);});
+/* ===== DELVE 3D — voxel render mirror (2026-11-19) =====
+   Three.js (r160, vendored three.min.js, loaded before this block) renders
+   the SAME Delve sim in 3D. The sim is untouched: every frame the 3D scene
+   mirrors S (grid, player, monsters, hunters, boss, drops, fx). If THREE
+   fails to load or WebGL fails, the game keeps playing in 2D exactly as
+   before (draw() only skips its 2D paint while D3D.active).
+   Mapping (Growtopia wall): sim x -> world x, sim y -> world y (up, floor
+   = 0), wall one block deep at z=0; the player stands in front at z~0.9.
+   1 sim tile (24px) = 1 world unit. Camera: angled third-person behind the
+   player, Minecraft-like. Figures are code geometry only (boxes, cones,
+   spheres, toruses, octahedrons) — no borrowed models, art or names.
+   Brand: red / violet / black / white; green ONLY as the core glow.
+   Perf: one shared unit-box geometry, one material per block type, blocks
+   only built for the visible window, pixel ratio capped (2, 1.5 on small
+   screens), no shadows. Exposed for the harness: ROOT.__delve3D (D3D),
+   ROOT.__delve3DGetS / __delve3DSetS (the real run state). */
+var D3D=null;
+ROOT.__delve3D=null;
+var D3D_BLOCK_COLS={dirt:0x6b4a2f,stone:0x555560,deep:0x3a3a4d,shard:0x2a1a3a,ore:0x6b5a28,gold:0x9a7d1e,placed:0x8a6a2a};
+function d3Clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function d3Wx(simX){return simX/24;}
+function d3Wy(simY){return (576-simY)/24;}
+function d3Mat(hex,basic,op){
+  var o=(op===undefined||op===null)?1:op;
+  var k=hex+'|'+(basic?1:0)+'|'+o;
+  var m=D3D._mats[k];
+  if(m)return m;
+  if(basic)m=new D3D.THREE.MeshBasicMaterial({color:hex});
+  else m=new D3D.THREE.MeshLambertMaterial({color:hex});
+  if(o<1){m.transparent=true;m.opacity=o;}
+  D3D._mats[k]=m;
+  return m;
+}
+function d3Box(w,h,d,mat){
+  var m=new D3D.THREE.Mesh(D3D._boxGeo,mat);
+  m.scale.set(w,h,d);
+  return m;
+}
+function d3Add(parent,mesh,x,y,z){mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
+function d3BlockKind(S,tx,ty){
+  var key=tx+','+ty,cr=S.cracked&&S.cracked[key];
+  if(S.placed&&S.placed[key])return 'placed';
+  if(cr)return cr.rich?'gold':'ore';
+  if(ty>=CAVE_ROW)return 'shard';
+  if(ty<5)return 'dirt';
+  if(ty<13)return 'stone';
+  return 'deep';
+}
+/* Hero figure: low-poly, faces the camera (Growtopia style). Accent is the
+   hero colour (or the Lestes form colour); the chest core is the green glow. */
+function d3MakeHero(heroId,accent,ghost){
+  var T=D3D.THREE,g=new T.Group();
+  var op=ghost?0.55:1;
+  var dark=0x1c1c26,ink=0x0d0d12;
+  d3Add(g,d3Box(0.16,0.32,0.2,d3Mat(dark,0,op)),-0.12,0.16,0);
+  d3Add(g,d3Box(0.16,0.32,0.2,d3Mat(dark,0,op)),0.12,0.16,0);
+  d3Add(g,d3Box(0.52,0.52,0.34,d3Mat(dark,0,op)),0,0.58,0);
+  d3Add(g,d3Box(0.54,0.09,0.36,d3Mat(accent,0,op)),0,0.40,0);
+  d3Add(g,d3Box(0.13,0.13,0.06,d3Mat(0x39d353,1,op)),0,0.66,0.19);
+  d3Add(g,d3Box(0.42,0.38,0.38,d3Mat(ink,0,op)),0,1.03,0);
+  d3Add(g,d3Box(0.07,0.07,0.03,d3Mat(0xffd23f,1,op)),-0.09,1.05,0.20);
+  d3Add(g,d3Box(0.07,0.07,0.03,d3Mat(0xffd23f,1,op)),0.09,1.05,0.20);
+  var h1=d3Box(0.09,0.26,0.09,d3Mat(accent,0,op));h1.rotation.z=0.45;d3Add(g,h1,-0.18,1.28,0);
+  var h2=d3Box(0.09,0.26,0.09,d3Mat(accent,0,op));h2.rotation.z=-0.45;d3Add(g,h2,0.18,1.28,0);
+  d3Add(g,d3Box(0.14,0.42,0.16,d3Mat(dark,0,op)),-0.33,0.60,0);
+  d3Add(g,d3Box(0.14,0.42,0.16,d3Mat(dark,0,op)),0.33,0.60,0);
+  var bl=d3Box(0.07,0.55,0.04,d3Mat(0xc0c8d8,0,op));bl.rotation.z=-0.5;d3Add(g,bl,0.42,0.45,0.05);
+  return g;
+}
+/* LESTES AEGIS mecha — the piloted suit, built once, toggled. Visor UP
+   (face plate visible) for the first 30 frames after suit-up, then DOWN. */
+function d3MakeMecha(){
+  var T=D3D.THREE,g=new T.Group();
+  var org=0xff8c1e,org2=0xff6b1a;
+  d3Add(g,d3Box(0.95,1.05,0.6,d3Mat(org)),0,0.85,0);
+  d3Add(g,d3Box(0.55,0.5,0.55,d3Mat(org)),0,1.65,0);
+  d3Add(g,d3Box(0.3,0.9,0.3,d3Mat(org2)),-0.62,0.85,0);
+  d3Add(g,d3Box(0.3,0.9,0.3,d3Mat(org2)),0.62,0.85,0);
+  d3Add(g,d3Box(0.32,0.5,0.32,d3Mat(org2)),-0.24,0.25,0);
+  d3Add(g,d3Box(0.32,0.5,0.32,d3Mat(org2)),0.24,0.25,0);
+  d3Add(g,d3Box(0.1,0.1,0.04,d3Mat(0xffffff,1)),-0.13,1.68,0.28);
+  d3Add(g,d3Box(0.1,0.1,0.04,d3Mat(0xffffff,1)),0.13,1.68,0.28);
+  var face=d3Box(0.34,0.22,0.05,d3Mat(0xe8b88a));d3Add(g,face,0,1.62,0.31);
+  g.userData.face=face;
+  return g;
+}
+/* Pet figure — mirrors drawMiniPet (body/belly/tail/ear defs) in 3D. */
+function d3MakePet(def,scale){
+  var T=D3D.THREE,g=new T.Group();
+  var body=d3Mat(def.body),belly=d3Mat(def.belly);
+  d3Add(g,d3Box(0.55,0.45,0.40,body),0,0.38,0);
+  d3Add(g,d3Box(0.30,0.24,0.10,belly),0,0.32,0.21);
+  d3Add(g,d3Box(0.42,0.38,0.38,body),0,0.78,0);
+  d3Add(g,d3Box(0.06,0.09,0.03,d3Mat(0x111111,1)),-0.10,0.80,0.20);
+  d3Add(g,d3Box(0.06,0.09,0.03,d3Mat(0x111111,1)),0.10,0.80,0.20);
+  if(def.ear==='flop'){
+    d3Add(g,d3Box(0.12,0.26,0.10,body),-0.24,0.86,0);
+    d3Add(g,d3Box(0.12,0.26,0.10,body),0.24,0.86,0);
+  }else if(def.ear==='long'){
+    d3Add(g,d3Box(0.09,0.42,0.09,body),-0.12,1.12,0);
+    d3Add(g,d3Box(0.09,0.42,0.09,body),0.12,1.12,0);
+  }else if(def.ear==='beak'){
+    var bk=new T.Mesh(new T.ConeGeometry(0.09,0.18,4),d3Mat(0xffd23f,1));
+    bk.rotation.x=Math.PI/2;d3Add(g,bk,0,0.72,0.24);
+  }else{
+    var e1=new T.Mesh(new T.ConeGeometry(0.09,0.24,4),body);d3Add(g,e1,-0.15,1.06,0);
+    var e2=new T.Mesh(new T.ConeGeometry(0.09,0.24,4),body);d3Add(g,e2,0.15,1.06,0);
+  }
+  if(def.tail==='wing'){
+    var w1=d3Box(0.34,0.06,0.22,body);w1.rotation.z=0.6;d3Add(g,w1,-0.36,0.5,-0.1);
+    var w2=d3Box(0.34,0.06,0.22,body);w2.rotation.z=-0.6;d3Add(g,w2,0.36,0.5,-0.1);
+  }else if(def.tail==='puff'){
+    var pf=new T.Mesh(new T.SphereGeometry(0.13,8,6),belly);d3Add(g,pf,0.32,0.42,-0.18);
+  }else if(def.tail==='flame'){
+    var f1=new T.Mesh(new T.ConeGeometry(0.10,0.3,6),d3Mat(0xff7a1e,1));d3Add(g,f1,0,0.62,-0.24);
+    var f2=new T.Mesh(new T.ConeGeometry(0.05,0.16,6),d3Mat(0xffd23f,1));d3Add(g,f2,0,0.58,-0.24);
+  }else{
+    d3Add(g,d3Box(0.26,0.12,0.10,body),0.34,0.42,-0.22);
+  }
+  g.scale.setScalar(scale||1);
+  return g;
+}
+function d3MakeHunter(kind){
+  var T=D3D.THREE,g=new T.Group();
+  var col=kind==='warden'?0x3a3a55:(kind==='cook'?0x5a3a3a:0x222233);
+  var body=d3Mat(col);
+  d3Add(g,d3Box(0.55,0.62,0.36,body),0,0.55,0);
+  d3Add(g,d3Box(0.42,0.36,0.36,body),0,1.04,0);
+  d3Add(g,d3Box(0.07,0.07,0.03,d3Mat(0xff4040,1)),-0.10,1.06,0.20);
+  d3Add(g,d3Box(0.07,0.07,0.03,d3Mat(0xff4040,1)),0.10,1.06,0.20);
+  if(kind==='cook')d3Add(g,d3Box(0.46,0.14,0.4,d3Mat(0xdddddd)),0,1.28,0);
+  if(kind==='host')d3Add(g,d3Box(0.30,0.30,0.05,d3Mat(0xe8e8e8)),0,0.62,0.19);
+  d3Add(g,d3Box(0.14,0.5,0.14,body),-0.34,0.5,0);
+  d3Add(g,d3Box(0.14,0.5,0.14,body),0.34,0.5,0);
+  return g;
+}
+/* The Keeper — big, readable boss figure (Monster Hunter-style boss hunts
+   live in Delve bosses only). Twice the player's height, horned, gold jaw. */
+function d3MakeBoss(){
+  var T=D3D.THREE,g=new T.Group();
+  d3Add(g,d3Box(1.15,1.15,0.7,d3Mat(0x2a1a3a)),0,0.85,0);
+  d3Add(g,d3Box(1.0,0.4,0.72,d3Mat(0x6a4a8a)),0,1.55,0);
+  d3Add(g,d3Box(0.5,0.5,0.5,d3Mat(0x2a1a3a)),0,1.95,0);
+  var h1=new T.Mesh(new T.ConeGeometry(0.14,0.5,4),d3Mat(0x6a4a8a));h1.rotation.z=0.4;d3Add(g,h1,-0.3,2.3,0);
+  var h2=new T.Mesh(new T.ConeGeometry(0.14,0.5,4),d3Mat(0x6a4a8a));h2.rotation.z=-0.4;d3Add(g,h2,0.3,2.3,0);
+  d3Add(g,d3Box(0.12,0.12,0.04,d3Mat(0xff4040,1)),-0.14,2.0,0.27);
+  d3Add(g,d3Box(0.12,0.12,0.04,d3Mat(0xff4040,1)),0.14,2.0,0.27);
+  d3Add(g,d3Box(0.34,0.1,0.04,d3Mat(0xffd23f,1)),0,1.78,0.27);
+  d3Add(g,d3Box(0.26,0.9,0.3,d3Mat(0x2a1a3a)),-0.7,0.9,0);
+  d3Add(g,d3Box(0.26,0.9,0.3,d3Mat(0x2a1a3a)),0.7,0.9,0);
+  return g;
+}
+function d3MakeFeature(ch,S){
+  var T=D3D.THREE,g=new T.Group();
+  if(ch==='s'){d3Add(g,d3Box(0.9,0.9,0.9,d3Mat(0x4a3520)),0,0,0);}
+  else if(ch==='c'){d3Add(g,d3Box(0.9,0.9,0.9,d3Mat(0x8a6d3a)),0,0,0);}
+  else if(ch==='b'){d3Add(g,d3Box(0.9,0.9,0.9,d3Mat(0x7a5c22)),0,0,0);}
+  else if(ch==='W'){d3Add(g,d3Box(0.14,0.7,0.14,d3Mat(0x3a2c18)),0,-0.1,0);d3Add(g,d3Box(0.22,0.22,0.22,d3Mat(0xffd23f,1)),0,0.32,0);}
+  else if(ch==='B'){d3Add(g,d3Box(1.1,0.35,0.85,d3Mat(0x7a5c22)),0,-0.28,0);d3Add(g,d3Box(1.15,0.08,0.9,d3Mat(0xa8842f)),0,-0.06,0);}
+  else if(ch==='E'){var eb=d3Box(0.85,0.85,0.6,d3Mat(S&&S.sigilGot?0xffd23f:0x555555));d3Add(g,eb,0,0,0);g.userData.matMesh=eb;}
+  else if(ch==='S'){var oc=new T.Mesh(new T.OctahedronGeometry(0.3),d3Mat(0xb04dff,1));g.add(oc);}
+  else if(ch==='f'){var sp=new T.Mesh(new T.SphereGeometry(0.22,10,8),d3Mat(0xe5484d,1));g.add(sp);}
+  else if(ch==='r'){var cn=new T.Mesh(new T.ConeGeometry(0.28,0.5,4),d3Mat(0x9a9aa8));cn.position.y=-0.1;g.add(cn);}
+  else if(ch==='x'){var ox=new T.Mesh(new T.OctahedronGeometry(0.26),d3Mat(0x39d3d3,1));g.add(ox);}
+  else if(ch==='P'){d3Add(g,d3Box(0.1,0.8,0.1,d3Mat(0xffd94d,1)),0,0.05,0);d3Add(g,d3Box(0.32,0.08,0.08,d3Mat(0xffd94d,1)),0,-0.28,0);}
+  else return null;
+  return g;
+}
+
+/* Mirror the sim into the scene. Called once per frame after delveLoop. */
+function delve3DSync(S){
+  if(!D3D||!D3D.ready||!S||!S.p)return;
+  var T=D3D.THREE,i;
+  D3D.syncs++;
+  var camX=d3Clamp(S.p.x+S.p.w/2-VW/2,0,WW-VW);
+  var camY=d3Clamp(S.p.y+S.p.h/2-VH/2,0,WH-VH);
+  var tx0=Math.max(0,Math.floor(camX/TS)-1),tx1=Math.min(TW-1,Math.floor((camX+VW)/TS)+1);
+  var ty0=Math.max(0,Math.floor(camY/TS)-1),ty1=Math.min(TH-1,Math.floor((camY+VH)/TS)+1);
+  var tx,ty,key;
+  for(ty=ty0;ty<=ty1;ty++)for(tx=tx0;tx<=tx1;tx++){
+    key=tx+','+ty;
+    var solid=S.grid[ty*TW+tx]===1;
+    var bm=D3D._blocks[key];
+    if(solid){
+      var kind=d3BlockKind(S,tx,ty);
+      if(!bm){
+        bm=new T.Mesh(D3D._boxGeo,d3Mat(D3D_BLOCK_COLS[kind]));
+        bm.position.set(tx+0.5,TH-ty-0.5,0);
+        bm.userData.kind=kind;
+        D3D.scene.add(bm);
+        D3D._blocks[key]=bm;
+      }else if(bm.userData.kind!==kind){
+        bm.material=d3Mat(D3D_BLOCK_COLS[kind]);
+        bm.userData.kind=kind;
+      }
+    }else if(bm){
+      D3D.scene.remove(bm);
+      delete D3D._blocks[key];
+    }
+    var f=S.feat[ty*TW+tx],fk='f'+key,fm=D3D._feats[fk];
+    if(f&&f!=='.'){
+      if(!fm){
+        fm=d3MakeFeature(f,S);
+        if(fm){fm.position.set(tx+0.5,TH-ty-0.5,0);fm.userData.ch=f;D3D.scene.add(fm);D3D._feats[fk]=fm;}
+      }else if(fm.userData.ch!==f){
+        D3D.scene.remove(fm);
+        delete D3D._feats[fk];
+        fm=d3MakeFeature(f,S);
+        if(fm){fm.position.set(tx+0.5,TH-ty-0.5,0);fm.userData.ch=f;D3D.scene.add(fm);D3D._feats[fk]=fm;}
+      }
+      if(fm){
+        if(f==='E'&&fm.userData.matMesh)fm.userData.matMesh.material=d3Mat(S.sigilGot?0xffd23f:0x555555);
+        if(f==='S')fm.position.y=TH-ty-0.5+Math.sin(S.t*0.1)*0.08;
+      }
+    }else if(fm){
+      D3D.scene.remove(fm);
+      delete D3D._feats[fk];
+    }
+  }
+  var bk;
+  for(bk in D3D._blocks){
+    var bp=bk.split(','),bx=+bp[0],by=+bp[1];
+    if(bx<tx0||bx>tx1||by<ty0||by>ty1){D3D.scene.remove(D3D._blocks[bk]);delete D3D._blocks[bk];}
+  }
+  var fk2;
+  for(fk2 in D3D._feats){
+    var fp=fk2.slice(1).split(','),fx2=+fp[0],fy2=+fp[1];
+    if(fx2<tx0||fx2>tx1||fy2<ty0||fy2>ty1){D3D.scene.remove(D3D._feats[fk2]);delete D3D._feats[fk2];}
+  }
+  D3D.blockCount=Object.keys(D3D._blocks).length;
+  for(i=0;i<S.doors.length;i++){
+    var dr=S.doors[i],dg=D3D._doors[i];
+    if(!dg){
+      dg=new T.Mesh(D3D._boxGeo,d3Mat(0x8a6a00));
+      dg.scale.set(0.9,0.9,0.5);
+      D3D.scene.add(dg);
+      D3D._doors[i]=dg;
+    }
+    dg.position.set(dr.tx+0.5,TH-dr.ty-0.5,0);
+    dg.material=d3Mat(dr.open?0x3a3a1c:0x8a6a00);
+    dg.visible=true;
+  }
+  for(;i<D3D._doors.length;i++)if(D3D._doors[i])D3D._doors[i].visible=false;
+  for(i=0;i<S.safeRooms.length;i++){
+    var rm=S.safeRooms[i],rg=D3D._rooms[i];
+    if(!rg){
+      rg=new T.Group();
+      var rb=new T.Mesh(D3D._boxGeo,d3Mat(0xffd94d,0,0.14));
+      rb.scale.set(2,2,0.25);
+      rg.add(rb);
+      var dot=new T.Mesh(D3D._boxGeo,d3Mat(0xffd94d,1));
+      dot.scale.set(0.25,0.25,0.1);
+      dot.position.set(0,0,0.15);
+      rg.add(dot);
+      D3D.scene.add(rg);
+      D3D._rooms[i]=rg;
+    }
+    rg.position.set(rm.x+1,TH-(rm.y+1),0.1);
+    rg.visible=true;
+  }
+  for(;i<D3D._rooms.length;i++)if(D3D._rooms[i])D3D._rooms[i].visible=false;
+  var ck;
+  for(ck in D3D._crops){
+    if(!S.crops||!S.crops[ck]){D3D.scene.remove(D3D._crops[ck]);delete D3D._crops[ck];}
+  }
+  if(S.crops)for(ck in S.crops){
+    var cp=S.crops[ck],cm=D3D._crops[ck];
+    var cparts=ck.split(','),ctx2=+cparts[0],cty2=+cparts[1];
+    if(!cm){
+      cm=new T.Group();
+      cm.userData.stage=-1;
+      D3D.scene.add(cm);
+      D3D._crops[ck]=cm;
+    }
+    if(cm.userData.stage!==cp.stage){
+      while(cm.children.length)cm.remove(cm.children[0]);
+      if(cp.stage>=2){
+        var oc=new T.Mesh(new T.OctahedronGeometry(0.24),d3Mat(0xffd94d,1));
+        cm.add(oc);
+      }else{
+        var st=new T.Mesh(D3D._boxGeo,d3Mat(0x39d353));
+        st.scale.set(0.1,0.5,0.1);
+        st.position.y=0.1;
+        cm.add(st);
+      }
+      cm.userData.stage=cp.stage;
+    }
+    cm.position.set(ctx2+0.5,TH-cty2-0.5,0.4);
+  }
+  for(i=0;i<S.drops.length;i++){
+    var dr2=S.drops[i],dm=D3D._drops[i],dk=dr2.kind;
+    if(!dm||dm.userData.kind!==dk){
+      if(dm)D3D.scene.remove(dm);
+      dm=new T.Group();
+      if(dk==='coin'){
+        var cy=new T.Mesh(new T.CylinderGeometry(0.18,0.18,0.06,12),d3Mat(0xffc233,1));
+        cy.rotation.x=Math.PI/2;
+        dm.add(cy);
+      }else{
+        var ht=new T.Mesh(new T.OctahedronGeometry(0.2),d3Mat(0xff4040,1));
+        dm.add(ht);
+      }
+      dm.userData.kind=dk;
+      D3D.scene.add(dm);
+      D3D._drops[i]=dm;
+    }
+    dm.position.set(d3Wx(dr2.x+7),d3Wy(dr2.y+7),0.7);
+    dm.visible=true;
+  }
+  for(;i<D3D._drops.length;i++)if(D3D._drops[i])D3D._drops[i].visible=false;
+  for(i=0;i<S.projs.length;i++){
+    var pr=S.projs[i],pm=D3D._projs[i];
+    if(!pm){
+      pm=new T.Mesh(D3D._boxGeo,d3Mat(0xc8c8d4));
+      pm.scale.set(0.22,0.22,0.22);
+      D3D.scene.add(pm);
+      D3D._projs[i]=pm;
+    }
+    pm.material=d3Mat(pr.kind==='rock'?0xc8c8d4:0xffd23f);
+    pm.position.set(d3Wx(pr.x),d3Wy(pr.y),0.7);
+    pm.visible=true;
+  }
+  for(;i<D3D._projs.length;i++)if(D3D._projs[i])D3D._projs[i].visible=false;
+  for(i=0;i<S.bolts.length;i++){
+    var bo=S.bolts[i],bl2=D3D._bolts[i];
+    if(!bl2){
+      bl2=new T.Mesh(D3D._boxGeo,d3Mat(0xffd94d,1));
+      bl2.scale.set(0.5,0.08,0.08);
+      D3D.scene.add(bl2);
+      D3D._bolts[i]=bl2;
+    }
+    bl2.material=d3Mat(bo.col||'#ffd94d',1);
+    bl2.position.set(d3Wx(bo.x),d3Wy(bo.y),0.7);
+    bl2.visible=true;
+  }
+  for(;i<D3D._bolts.length;i++)if(D3D._bolts[i])D3D._bolts[i].visible=false;
+  for(i=0;i<S.fx.length;i++){
+    var fx=S.fx[i],fgm=D3D._fx[i];
+    if(!fgm){
+      fgm=new T.Group();
+      fgm.userData.kind='';
+      D3D.scene.add(fgm);
+      D3D._fx[i]=fgm;
+    }
+    if(fgm.userData.kind!==fx.kind){
+      while(fgm.children.length)fgm.remove(fgm.children[0]);
+      fgm.userData.kind=fx.kind;
+      if(fx.kind==='bolt'){
+        var bb=new T.Mesh(D3D._boxGeo,d3Mat(fx.col||'#ffd94d',1));
+        bb.scale.set(1,0.07,0.07);
+        fgm.add(bb);
+      }else if(fx.kind==='spin'){
+        var sp=new T.Mesh(D3D._boxGeo,d3Mat(fx.col||'#ffd94d',1));
+        sp.scale.set(0.18,0.18,0.18);
+        fgm.add(sp);
+      }else{
+        var rg2=new T.Mesh(new T.TorusGeometry(1,0.05,8,28),d3Mat(fx.col||'#ffd94d',1));
+        fgm.add(rg2);
+      }
+    }
+    var fcx=d3Wx(fx.x),fcy=d3Wy(fx.y);
+    if(fx.kind==='bolt'){
+      var len=Math.hypot(fx.tx-fx.x,fx.ty-fx.y)/24;
+      var ang=Math.atan2(-(fx.ty-fx.y),fx.tx-fx.x);
+      var seg=fgm.children[0];
+      seg.scale.x=Math.max(0.1,len);
+      seg.rotation.z=ang;
+      fgm.position.set((fcx+d3Wx(fx.tx))/2,(fcy+d3Wy(fx.ty))/2,0.7);
+    }else if(fx.kind==='spin'){
+      var sa=(20-fx.t)*0.7,rr=(fx.r||14)/24;
+      var orb=fgm.children[0];
+      orb.position.set(Math.cos(sa)*rr,Math.sin(sa)*rr,0);
+      fgm.position.set(fcx,fcy,0.7);
+    }else{
+      var ring=fgm.children[0];
+      ring.scale.setScalar(Math.max(0.1,(fx.r||14)/24));
+      fgm.position.set(fcx,fcy,0.7);
+    }
+    fgm.visible=true;
+  }
+  for(;i<D3D._fx.length;i++)if(D3D._fx[i])D3D._fx[i].visible=false;
+  var rings=S.rings||[];
+  for(i=0;i<rings.length;i++){
+    var rg3=rings[i],rm3=D3D._rings[i];
+    if(!rm3){
+      rm3=new T.Mesh(new T.TorusGeometry(1,0.05,8,28),d3Mat(0xffd23f,1));
+      D3D.scene.add(rm3);
+      D3D._rings[i]=rm3;
+    }
+    rm3.scale.setScalar((8+((rg3.ringT%30)/30)*10)/24);
+    rm3.position.set(d3Wx(rg3.x),d3Wy(rg3.y),0.7);
+    rm3.visible=true;
+  }
+  for(;i<D3D._rings.length;i++)if(D3D._rings[i])D3D._rings[i].visible=false;
+  var seen=new Set();
+  for(i=0;i<S.monsters.length;i++){
+    var m=S.monsters[i];
+    seen.add(m);
+    var mg=D3D._mons.get(m);
+    if(!mg){
+      var def=delvePetDef(PETS[m.pet||0].id);
+      var grp=d3MakePet(def,m.hulk?1.5:1);
+      var bar=new T.Mesh(D3D._boxGeo,d3Mat(0xffffff,1));
+      bar.scale.set(0.6,0.07,0.02);
+      bar.position.set(0,m.hulk?1.75:1.25,0.1);
+      grp.add(bar);
+      var wr=new T.Mesh(new T.TorusGeometry(0.65,0.05,8,24),d3Mat(0xff4040,1));
+      wr.position.set(0,0.6,0.1);
+      wr.visible=false;
+      grp.add(wr);
+      var rt=new T.Mesh(new T.TorusGeometry(0.6,0.05,8,24),d3Mat(0xb04dff,1));
+      rt.position.set(0,0.6,0.1);
+      rt.visible=false;
+      grp.add(rt);
+      mg={g:grp,bar:bar,wind:wr,root:rt};
+      D3D._mons.set(m,mg);
+      D3D.scene.add(grp);
+    }
+    var mcx=d3Wx(m.x+m.w/2),mfeet=d3Wy(m.y+m.h);
+    mg.g.position.set(mcx,mfeet+Math.sin((S.t+m.anim)*0.3)*0.03,0.9);
+    var frac=Math.max(0,m.hp/m.maxHp);
+    mg.bar.scale.x=0.6*frac;
+    mg.bar.position.x=-0.3*(1-frac);
+    mg.wind.visible=m.wind>0;
+    mg.root.visible=m.rootT>0;
+  }
+  D3D._mons.forEach(function(v,k){if(!seen.has(k)){D3D.scene.remove(v.g);D3D._mons.delete(k);}});
+  D3D.monsterCount=D3D._mons.size;
+  var seenH=new Set();
+  for(i=0;i<S.hunters.length;i++){
+    var h=S.hunters[i];
+    seenH.add(h);
+    var hg=D3D._hunts.get(h);
+    if(!hg){
+      var hgrp=d3MakeHunter(h.kind);
+      var hbar=new T.Mesh(D3D._boxGeo,d3Mat(0xffffff,1));
+      hbar.scale.set(0.6,0.07,0.02);
+      hbar.position.set(0,1.5,0.1);
+      hgrp.add(hbar);
+      hg={g:hgrp,bar:hbar};
+      D3D._hunts.set(h,hg);
+      D3D.scene.add(hgrp);
+    }
+    hg.g.position.set(d3Wx(h.x+h.w/2),d3Wy(h.y+h.h),0.9);
+    var hfrac=Math.max(0,h.hp/h.maxHp);
+    hg.bar.scale.x=0.6*hfrac;
+    hg.bar.position.x=-0.3*(1-hfrac);
+  }
+  D3D._hunts.forEach(function(v,k){if(!seenH.has(k)){D3D.scene.remove(v.g);D3D._hunts.delete(k);}});
+  D3D.hunterCount=D3D._hunts.size;
+  if(S.boss){
+    var b=S.boss;
+    if(!D3D._boss){
+      var bg2=d3MakeBoss();
+      var bbar=new T.Mesh(D3D._boxGeo,d3Mat(0xffffff,1));
+      bbar.scale.set(1.2,0.09,0.02);
+      bbar.position.set(0,2.65,0.1);
+      bg2.add(bbar);
+      var bwind=new T.Mesh(new T.TorusGeometry(1.1,0.06,8,28),d3Mat(0xff4040,1));
+      bwind.position.set(0,1.2,0.1);
+      bwind.visible=false;
+      bg2.add(bwind);
+      D3D._boss=bg2;
+      D3D._bossBar=bbar;
+      D3D._bossWind=bwind;
+      D3D.scene.add(bg2);
+    }
+    D3D._boss.position.set(d3Wx(b.x+b.w/2),d3Wy(b.y+b.h),0.9);
+    var bfrac=Math.max(0,b.hp/b.maxHp);
+    D3D._bossBar.scale.x=1.2*bfrac;
+    D3D._bossBar.position.x=-0.6*(1-bfrac);
+    D3D._bossWind.visible=b.wind>0;
+    D3D._boss.visible=true;
+  }else if(D3D._boss){
+    D3D._boss.visible=false;
+  }
+  if(S.rooms&&S.rooms.length>0){
+    var sp0=S.rooms[0];
+    D3D._cameo.visible=true;
+    D3D._cameo.position.set(sp0.cx+0.5,d3Wy((sp0.cy+1)*TS),0.9);
+  }else{
+    D3D._cameo.visible=false;
+  }
+  var p=S.p;
+  var pcx=d3Wx(p.x+p.w/2),pfeet=d3Wy(p.y+p.h),pcy=d3Wy(p.y+p.h/2);
+  var formKey=S.hero+':'+(S.hero===6?(S.lesForm||0):0);
+  if(!D3D._player||D3D._formKey!==formKey){
+    if(D3D._player)D3D.scene.remove(D3D._player);
+    var acc=(S.hero===6&&S.lesForm>0)?lesFormCol(S.lesForm):HEROES[S.hero].col;
+    D3D._player=d3MakeHero(S.hero,acc,false);
+    D3D.scene.add(D3D._player);
+    D3D._formKey=formKey;
+  }
+  var mechaOn=(S.hero===6&&!!S.lesMecha);
+  var bob=Math.sin(S.t*0.25)*0.04;
+  D3D._player.position.set(pcx,pfeet+bob,0.9);
+  D3D._player.visible=!mechaOn&&!(p.inv>0&&((S.t/4|0)%2===0));
+  D3D.playerMesh=D3D._player;
+  if(D3D._mecha){
+    D3D._mecha.visible=mechaOn;
+    if(mechaOn){
+      D3D._mecha.position.set(pcx,pfeet+bob,0.9);
+      if(D3D._mecha.userData.face)D3D._mecha.userData.face.visible=(S.lesMecha.t>330);
+    }
+  }
+  if(S.hero===6&&S.lesClone){
+    var cl=S.lesClone;
+    if(!D3D._clone||D3D._cloneForm!==cl.form){
+      if(D3D._clone)D3D.scene.remove(D3D._clone);
+      D3D._clone=d3MakeHero(6,lesFormCol(cl.form),true);
+      D3D.scene.add(D3D._clone);
+      D3D._cloneForm=cl.form;
+    }
+    D3D._clone.position.set(d3Wx(cl.x+7),d3Wy(cl.y+14),0.9);
+    D3D._clone.visible=true;
+  }else if(D3D._clone){
+    D3D._clone.visible=false;
+  }
+  if(S.hero===6&&S.lesAura>0){
+    D3D._aura.visible=true;
+    D3D._aura.material=d3Mat(lesFormCol(S.lesForm||1),1);
+    D3D._aura.position.set(pcx,pcy,0.9);
+    D3D._aura.scale.setScalar(1+0.15*Math.sin(S.t*0.3));
+  }else{
+    D3D._aura.visible=false;
+  }
+  if(S.digT>0&&S.digTarget&&S.digMax>0){
+    var dt=S.digTarget,prog=1-S.digT/S.digMax;
+    D3D._digBox.visible=true;
+    D3D._digBox.position.set(dt.tx+0.5,TH-dt.ty-0.5,0);
+    var ds=0.35+0.65*prog;
+    D3D._digBox.scale.set(ds,ds,ds);
+    D3D._digBar.visible=true;
+    D3D._digBar.scale.x=0.8*prog;
+    D3D._digBar.position.set(pcx-0.4*(1-prog),pfeet+1.45,0.9);
+  }else{
+    D3D._digBox.visible=false;
+    D3D._digBar.visible=false;
+  }
+  if(S.atkT>0){
+    D3D._atkArc.visible=true;
+    var ang=Math.atan2(p.fy,p.fx);
+    D3D._atkArc.position.set(pcx,pcy,0.9);
+    D3D._atkArc.rotation.z=ang-0.9;
+  }else{
+    D3D._atkArc.visible=false;
+  }
+  D3D._light.position.set(pcx,pcy+0.5,2.2);
+  var aspect=(D3D._w||480)/(D3D._h||270);
+  var dist=Math.max(8.75,15.6/Math.max(0.3,aspect));
+  var txc=d3Clamp(pcx,7,TW-7),tyc=d3Clamp(pcy,4.5,TH-4.5);
+  if(!D3D._camInit){D3D._camX=txc;D3D._camY=tyc;D3D._camInit=true;}
+  D3D._camX+=(txc-D3D._camX)*0.25;
+  D3D._camY+=(tyc-D3D._camY)*0.25;
+  D3D.camera.position.set(D3D._camX,D3D._camY+2.6*(dist/8.75),dist);
+  D3D.camera.lookAt(D3D._camX,D3D._camY+0.5,0);
+}
+function delve3DSetActive(on){
+  if(!D3D||!D3D.ready)return;
+  if(on&&!D3D.renderer)on=false;
+  if(on===D3D.active)return;
+  D3D.active=on;
+  try{
+    var c3=document.getElementById('cv3d'),c2=document.getElementById('cv');
+    if(c3)c3.style.display=on?'block':'none';
+    if(c2)c2.style.display=on?'none':'';
+  }catch(e){}
+}
+function delve3DPost(ts){
+  if(!D3D||!D3D.ready)return;
+  if(typeof mode!=='undefined'&&mode!=='delve'){if(D3D.active)delve3DSetActive(false);return;}
+  if(!S){if(D3D.active)delve3DSetActive(false);return;}
+  if(paused)return;
+  if(D3D.renderer&&!D3D.active)delve3DSetActive(true);
+  delve3DSync(S);
+  if(D3D.active&&D3D.renderer){
+    try{
+      var w=D3D.cv3d.clientWidth||480,h=D3D.cv3d.clientHeight||270;
+      if(w!==D3D._w||h!==D3D._h){
+        D3D._w=w;D3D._h=h;
+        D3D.renderer.setSize(w,h,false);
+        D3D.camera.aspect=w/h;
+        D3D.camera.updateProjectionMatrix();
+      }
+      D3D.renderer.render(D3D.scene,D3D.camera);
+    }catch(e){
+      D3D.noGL=true;
+      D3D.renderFailed=true;
+      D3D.lastErr='render: '+e.message;
+      delve3DSetActive(false);
+    }
+  }
+  D3D.frames++;
+}
+ROOT.__delve3DGetS=function(){return S;};
+ROOT.__delve3DSetS=function(s){S=s;};
+ROOT.__delve3DSync=function(s){delve3DSync(s);};
+(function(){
+  if(typeof window==='undefined'||!window.THREE)return;
+  var T=window.THREE;
+  var c3=null,c2=null;
+  try{c3=document.getElementById('cv3d');c2=document.getElementById('cv');}catch(e){}
+  if(!c3)return;
+  var d3={THREE:T,threeOK:true,ready:false,active:false,noGL:false,renderFailed:false,
+    frames:0,syncs:0,blockCount:0,monsterCount:0,hunterCount:0,lastErr:null,
+    _boxGeo:new T.BoxGeometry(1,1,1),_mats:{},_blocks:{},_feats:{},_doors:[],_rooms:[],_crops:{},
+    _drops:[],_projs:[],_bolts:[],_fx:[],_rings:[],_mons:new Map(),_hunts:new Map(),
+    _boss:null,_bossBar:null,_bossWind:null,_player:null,_formKey:'',_mecha:null,
+    _clone:null,_cloneForm:0,_aura:null,_cameo:null,_digBox:null,_digBar:null,_atkArc:null,
+    _light:null,_camInit:false,_camX:0,_camY:0,_w:0,_h:0,
+    cv3d:c3,cv2d:c2,scene:null,camera:null,renderer:null,playerMesh:null};
+  D3D=d3;
+  ROOT.__delve3D=d3;
+  try{
+    var scene=new T.Scene();
+    scene.background=new T.Color(0x0a0a14);
+    var camera=new T.PerspectiveCamera(60,480/270,0.1,200);
+    scene.add(new T.AmbientLight(0x606070,1.2));
+    var dir=new T.DirectionalLight(0x8888bb,0.7);
+    dir.position.set(6,12,10);
+    scene.add(dir);
+    var pl=new T.PointLight(0xffd94d,50,16,1.6);
+    scene.add(pl);
+    var bg=new T.Mesh(new T.PlaneGeometry(TW,TH),new T.MeshBasicMaterial({color:0x0d0d18}));
+    bg.position.set(TW/2,TH/2,-0.6);
+    scene.add(bg);
+    d3.scene=scene;
+    d3.camera=camera;
+    d3._light=pl;
+    var digBox=new T.Mesh(d3._boxGeo,new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.4}));
+    digBox.visible=false;
+    scene.add(digBox);
+    d3._digBox=digBox;
+    var digBar=new T.Mesh(d3._boxGeo,new T.MeshBasicMaterial({color:0xffd23f}));
+    digBar.scale.set(0.8,0.08,0.02);
+    digBar.visible=false;
+    scene.add(digBar);
+    d3._digBar=digBar;
+    var atk=new T.Mesh(new T.TorusGeometry(1.3,0.05,8,16,1.8),new T.MeshBasicMaterial({color:0xffd94d,transparent:true,opacity:0.6}));
+    atk.visible=false;
+    scene.add(atk);
+    d3._atkArc=atk;
+    var aura=new T.Mesh(new T.TorusGeometry(0.9,0.05,8,24),new T.MeshBasicMaterial({color:0xff8c1e,transparent:true,opacity:0.6}));
+    aura.visible=false;
+    scene.add(aura);
+    d3._aura=aura;
+    var cameo=d3MakePet(delvePetDef('buddy'),0.8);
+    scene.add(cameo);
+    d3._cameo=cameo;
+    var mecha=d3MakeMecha();
+    mecha.visible=false;
+    scene.add(mecha);
+    d3._mecha=mecha;
+    try{
+      var r=new T.WebGLRenderer({canvas:c3,antialias:false,powerPreference:'low-power'});
+      r.setClearColor(0x0a0a14,1);
+      r.setPixelRatio(Math.min((typeof window!=='undefined'&&window.devicePixelRatio)||1,((typeof window!=='undefined'&&window.innerWidth)||800)<640?1.5:2));
+      d3.renderer=r;
+    }catch(e){
+      d3.renderer=null;
+      d3.noGL=true;
+      d3.lastErr='renderer: '+e.message;
+    }
+    d3.ready=true;
+  }catch(e){
+    d3.ready=false;
+    d3.lastErr='init: '+e.message;
+  }
+  if(typeof delveLoop==='function'&&d3.ready){
+    var _dl0=delveLoop;
+    delveLoop=function(ts){_dl0(ts);delve3DPost(ts);};
+  }
+})();
+
 }
 
 
