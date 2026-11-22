@@ -25,7 +25,7 @@ canvas{display:block;width:auto;height:auto;max-width:100%;max-height:100%;backg
    (bShow sets display:flex). Creature canvases draw at 96x96 (bSpr
    scales its 64-space art 1.5x). Dodge = hop + slide away from the
    enemy (.dodge left / .dodgeR right); hit = shake. */
-#bov{flex-direction:column;align-items:center;justify-content:center}
+#bov{flex-direction:column;align-items:center;justify-content:center;overflow:auto}
 #barena{position:relative;width:100%;max-width:420px;display:flex;justify-content:space-around;align-items:flex-start}
 #barena .bstage{display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform .18s ease-out}
 #barena .bstage canvas{width:96px;height:96px}
@@ -37,6 +37,19 @@ canvas{display:block;width:auto;height:auto;max-width:100%;max-height:100%;backg
 #bov .bstage.dodge{transform:translate(-16px,-20px) rotate(-6deg)}
 #bov .bstage.dodgeR{transform:translate(16px,-20px) rotate(6deg)}
 #bov .bstage.hit{animation:bhit .28s}
+/* BATTLE FIT (2026-11-22): the arena is ~230px tall but the landscape wrap is
+   ~196px — without overflow + compaction the SPIT/DODGE buttons sat below the
+   edge, unreachable. #bov scrolls (see overflow above) and, on short
+   landscape screens, the stage shrinks and top-aligns so the buttons fit. */
+@media (orientation:landscape) and (max-height:500px){
+#bov{justify-content:flex-start}
+#barena .bstage canvas{width:64px;height:64px}
+#barena .bname{min-height:22px;font-size:10px}
+#barena .bhpbar{width:88px}
+#barena .bvs{padding-top:20px}
+#bvm{min-height:22px;padding:2px}
+#bov button{padding:8px 10px}
+}
 @keyframes bhit{0%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}100%{transform:translateX(0)}}
 /* DEVOUR (Cee 2026-11-04): on a win the slime engulfs the enemy — a
    slime blob grows over the enemy stage while the enemy shrinks away
@@ -128,8 +141,8 @@ var CTYP=['EMBER','STONE','BLOOM','GALE'];
 var CEFF=[[1,1,1.5,.5],[.5,1,1,1.5],[1.5,.5,1,1],[1,1.5,.5,1]];
 var COMP={n:'Auricub',t:1,hp:50,max:50,a:3,d:4,s:3,X:['GOLD GUARD','Takes 1 less damage (min 1).'],mv:[['Gold Bite',11,1],['Ember Swipe',12,0],['Bloom Snare',10,2],['Gale Rush',14,3]]};
 var btl=null,encT=15000,wins=0,btlId=0;try{wins=localStorage.getItem('vslime_v1')|0}catch(e){}function eAp(){ev=wins>7?2:wins>2?1:0;COMP.max=50+10*ev;COMP.a=3+!!ev;COMP.d=4+(ev>1)}
-function bShow(){$('bov').style.display='flex';$('ctl').style.visibility='hidden';$('ovp').style.visibility='hidden';}
-function bHide(){$('bov').style.display='none';$('ctl').style.visibility='';$('ovp').style.visibility='';}
+function bShow(){$('bov').style.display='flex';$('ovp').style.visibility='hidden';}
+function bHide(){$('bov').style.display='none';$('ovp').style.visibility='';}
 function bBar(){if(!btl)return;$('bvb0').style.width=M(0,COMP.hp/COMP.max*100)+'%';$('bvh0').textContent=COMP.hp+'/'+COMP.max+' HP';var w=btl.w;$('bvb1').style.width=M(0,w.hp/w.max*100)+'%';$('bvh1').textContent=w.hp+'/'+w.max+' HP';}
 function bMsg(m){$('bvm').innerHTML=m;}
 function bBtns(h){$('bvb').innerHTML=h;}
@@ -376,6 +389,39 @@ if(e.code==='ArrowLeft'||e.code==='KeyA')keys.l=true;
 if(e.code==='ArrowRight'||e.code==='KeyD')keys.r=true;
 });
 D('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.l=false;if(e.code==='ArrowRight'||e.code==='KeyD')keys.r=false;if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')keys.j=false;});
+/* GAMEPAD (Xbox) — standard controller via the Gamepad API, polled every frame.
+   No controller connected = no-op; keyboard + touch play exactly as before.
+   Stick / D-pad moves (0.25 deadzone, D-pad wins its axis), face buttons fire
+   each game's primary actions, Start pauses. Same approach as Vanix Fight. */
+var __pdPrev={};
+function __pdGet(){try{if(typeof navigator==='undefined'||!navigator.getGamepads)return null;var ps=navigator.getGamepads();if(!ps)return null;for(var i=0;i<ps.length;i++)if(ps[i])return ps[i];}catch(e){}return null;}
+function __pdBtn(p,i){return !!(p&&p.buttons&&p.buttons[i]&&p.buttons[i].pressed);}
+function __pdEdge(p,i){var n=__pdBtn(p,i),w=!!__pdPrev[i];__pdPrev[i]=n;return n&&!w;}
+function __pdHeld(p,i,on,off){var n=__pdBtn(p,i),w=!!__pdPrev[i];__pdPrev[i]=n;if(n&&!w&&on)on();if(!n&&w&&off)off();}
+function __pdAx(p,i){if(!p||!p.axes||typeof p.axes[i]!=='number')return 0;var v=p.axes[i];return Math.abs(v)<0.25?0:v;}
+function __pdDir(p){var ax=__pdAx(p,0),ay=__pdAx(p,1);return{l:__pdBtn(p,14)||(!__pdBtn(p,15)&&ax<-0.3),r:__pdBtn(p,15)||(!__pdBtn(p,14)&&ax>0.3),u:__pdBtn(p,12)||(!__pdBtn(p,13)&&ay<-0.3),d:__pdBtn(p,13)||(!__pdBtn(p,12)&&ay>0.3)};}
+/* GAMEPAD (Slimeball) — stick/D-pad move, A jump (in battle: spit), X spit,
+   B dodge (battle), Start pause. A also starts the game from the menu. */
+var __pdPrevD={l:false,r:false,u:false,d:false},__pdSlJ=false;
+function __pdPollSlime(){
+  var p=__pdGet();if(!p)return;
+  var d=__pdDir(p);
+  if(d.l||__pdPrevD.l)keys.l=d.l;
+  if(d.r||__pdPrevD.r)keys.r=d.r;
+  var aE=__pdEdge(p,0);
+  if(state!=='play'){if(aE){if(state==='clear')nextLevel();else startGame();}}
+  else{
+    var jNow=__pdBtn(p,0)||d.u;
+    if(jNow&&!__pdSlJ){if(btl)bSpit();else{keys.j=true;pressJump();}}
+    if(!jNow&&__pdSlJ)keys.j=false;
+    __pdSlJ=jNow;
+    if(__pdEdge(p,2)&&btl)bSpit();
+    if(__pdEdge(p,1)&&btl)bDodge();
+    if(__pdEdge(p,9))ckSetPaused(!paused);
+  }
+  __pdPrevD={l:d.l,r:d.r,u:d.u,d:d.d};
+}
+
 document.addEventListener('click',function(e){if(state==='over'&&Date.now()-overAt>600&&!(e.target&&e.target.closest&&e.target.closest('#rv-box'))&&!(e.target&&e.target.closest&&e.target.closest('#cov')))goHub();});
 function update(dt){
 if(mgT>0)mgT-=dt;
@@ -450,6 +496,7 @@ ctx.restore();
 }
 var last=0;
 function loop(t){var dt=N(50,t-last||16);last=t;
+__pdPollSlime();
 if(state==='play'&&!paused&&!btl){if(br)bUpd();else update(dt);}
 if(!br)draw();requestAnimationFrame(loop);}
 /* ===== CHECKLIST KIT (finish-the-project, 2026-11-05) — toolbar, tutorial, pause, restart, mute, fullscreen, exit guard, local high scores, loading/offline/error, local-only analytics. No balance, scoring, control or economy changes. ===== */
@@ -599,14 +646,27 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ /* ARC-QUALITY (2026-11-22): never inject inside the hub iframe —
+    the hub has its own pill; a second one stacks on the controls.
+    Standalone (top-level) still gets it. */
+ try{if(window.parent&&window.parent!==window)return;}catch(e){return;}
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};
  const counts={low:0,medium:9,high:20,ultra:36};let current='medium';
  try{const saved=localStorage.getItem(KEY);if(levels.includes(saved))current=saved;}catch(e){}
- const widget=document.createElement('div');widget.id='arc-quality-widget';
+ /* IFRAME GUARD (2026-11-22): the hub already injects its own Graphics pill;
+    when this game runs inside the hub iframe (window.parent!==window) never
+    inject a second one. The quality classes + fx canvas below still apply the
+    saved setting (same localStorage key the hub pill writes), so the hub pill
+    keeps controlling quality. Standalone, the pill is injected as before. */
+ const inHubFrame=(function(){try{return window.parent!==window;}catch(e){return true;}})();
+ let widget=null;
+ if(!inHubFrame){
+ const widget0=document.createElement('div');widget0.id='arc-quality-widget';widget=widget0;
  widget.innerHTML='<button id="arc-quality-toggle" type="button" aria-expanded="false" aria-controls="arc-quality-menu">✦ Graphics: <span id="arc-quality-current">Medium</span></button><div id="arc-quality-menu" role="group" aria-label="Graphics quality" aria-hidden="true"><strong>Graphics quality</strong>'+levels.map(v=>'<button type="button" data-quality="'+v+'" aria-pressed="false"><span>'+labels[v]+'</span><span aria-hidden="true">'+(v==='low'?'◌':v==='medium'?'◐':v==='high'?'✧':'✦')+'</span></button>').join('')+'<small id="arc-quality-description"></small></div>';
  document.body.appendChild(widget);
+ }
  const fx=document.createElement('canvas');fx.id='arc-quality-fx';fx.setAttribute('aria-hidden','true');document.body.appendChild(fx);
  const ctx=fx.getContext('2d');let w=0,h=0,dpr=1,particles=[],bursts=[],raf=0,last=0;
  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -615,20 +675,20 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
  function burst(x,y){if(current==='low'||reduced)return;const n=current==='ultra'?22:current==='high'?13:6;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(Math.random()-.5)*.35,s=1+Math.random()*(current==='ultra'?3:2);bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:1+Math.random()*2});}}
  function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)return;if(t-last<32){raf=requestAnimationFrame(frame);return;}last=t;ctx.clearRect(0,0,w,h);
   for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}p.phase+=.018;ctx.globalAlpha=p.a*(.65+.35*Math.sin(p.phase));ctx.fillStyle=current==='ultra'?'#9fe7ff':'#8ecfff';ctx.shadowBlur=current==='ultra'?12:6;ctx.shadowColor='#63aaff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
-  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
+  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
   raf=requestAnimationFrame(frame);
  }
  function syncFrame(){if(document.hidden||current==='low'||reduced){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(frame);}
  document.addEventListener('visibilitychange',syncFrame);window.addEventListener('pageshow',syncFrame);
  resize();addEventListener('resize',resize,{passive:true});
  function apply(value,save=true){if(!levels.includes(value))return;current=value;document.body.classList.remove(...levels.map(v=>'arc-quality-'+v));document.body.classList.add('arc-quality-'+value);
-  widget.querySelector('#arc-quality-current').textContent=labels[value];widget.querySelector('#arc-quality-description').textContent=descriptions[value];widget.querySelectorAll('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===value)));
+  if(widget){widget.querySelector('#arc-quality-current').textContent=labels[value];widget.querySelector('#arc-quality-description').textContent=descriptions[value];widget.querySelectorAll('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===value)));}
   document.querySelectorAll('canvas').forEach(c=>{try{const c2=c.getContext('2d');if(c2){c2.imageSmoothingEnabled=value!=='low';if('imageSmoothingQuality'in c2)c2.imageSmoothingQuality=value==='ultra'?'high':value==='high'?'high':'medium';}}catch(e){}});
   if(save){try{localStorage.setItem(KEY,value)}catch(e){}}seed();if(value==='low'){if(raf)cancelAnimationFrame(raf);raf=0;ctx.clearRect(0,0,w,h);bursts=[];}syncFrame();window.dispatchEvent(new CustomEvent('arcadio:graphicsqualitychange',{detail:{quality:value}}));
  }
- const toggle=widget.querySelector('#arc-quality-toggle'),menu=widget.querySelector('#arc-quality-menu');toggle.addEventListener('click',()=>{const open=menu.getAttribute('aria-hidden')==='true';menu.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));});
+ if(widget){const toggle=widget.querySelector('#arc-quality-toggle'),menu=widget.querySelector('#arc-quality-menu');toggle.addEventListener('click',()=>{const open=menu.getAttribute('aria-hidden')==='true';menu.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));});
  widget.querySelectorAll('[data-quality]').forEach(b=>b.addEventListener('click',()=>{apply(b.dataset.quality);menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}));
- document.addEventListener('click',e=>{if(!widget.contains(e.target)){menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}});
+ document.addEventListener('click',e=>{if(!widget.contains(e.target)){menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}});}
  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('canvas'))burst(e.clientX,e.clientY)},{passive:true});
  document.addEventListener('keydown',e=>{if([' ','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){const c=document.querySelector('canvas');if(c){const r=c.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2)}}});
  apply(current,false);if(reduced)fx.style.display='none';syncFrame();

@@ -14,6 +14,8 @@ canvas{display:block;width:100%;height:auto;background:#0a0a14;touch-action:none
 .spd-track{display:block;width:96px;height:8px;background:rgba(0,0,0,.65);border:2px solid #ffcc33;margin-top:2px}
 #spdbar{display:block;height:100%;width:0;background:#ffd94d}
 @media (pointer:fine){#spd{display:block}}
+#topBars{display:contents}
+#minimap{position:absolute;top:6px;right:6px;z-index:1;border:2px solid #ffcc33;border-radius:6px;background:rgba(0,0,0,.7);width:180px;height:132px}
 #petBar{display:flex;justify-content:center;align-items:center;gap:8px;padding:4px 8px;font-size:12px;color:#ffcc33;letter-spacing:1px;background:#0b0b12;border-bottom:2px solid #ffcc33}
 #petBar button{min-height:44px;padding:6px 12px;background:#111;color:#ffcc33;border:2px solid #ffcc33;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
 #petBar button:active{background:#333}
@@ -75,44 +77,69 @@ body{max-width:720px;margin:0 auto}
 html{background:#07070d}
 /*FLEX-STAGE: body is a 100dvh column; #wrap grows so the stage fills the
    viewport and the gyro row + controls + joystick pin to the bottom instead
-   of leaving dead space below them. Canvas height:100% applies only in
-   portrait-height viewports (min-height:501px); the landscape cap below
-   (max-height:500px, 100dvh-290px) still owns short viewports, so exactly
-   one canvas-height rule applies at any viewport height. */
+   of leaving dead space below them. In portrait the wrap hugs the 16:9
+   canvas (see PORTRAIT STAGE below); the landscape cap (max-height:500px)
+   owns short viewports, so exactly one canvas-height rule applies at any
+   viewport height. */
 body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 #wrap{flex:1;min-height:0}
-@media (min-height:501px){canvas{height:100%;object-fit:contain}}
-/*LANDSCAPE PHONE FIX: in short viewports the old full-width canvas made the
-   page ~541px tall in a 360-430px viewport with overflow:hidden, so the
-   GAS/BRK/ITEM row fell below the fold and the joystick was cut. Cap the
-   canvas height (HUD ~29 + canvas + petBar/gyroBar ~36 each + #ctl 60 + #pad ~100 + hub ~28 must fit
-   the viewport) and shrink the wrap to the canvas. The pad now sits below
-   #ctl in normal flow, so shrink the joystick a little here to keep the
-   canvas usable. Portrait (viewport height >500px) is untouched: this query
-   never matches there. */
+/* PORTRAIT STAGE (2026-11-22): #wrap used to flex-grow to the full viewport
+   height while the 16:9 canvas capped at 100% width — the canvas rendered
+   ~219px tall at the top of a ~587px wrap, leaving a big black band before
+   the controls. Now the wrap hugs the canvas: full-width 16:9 stage,
+   controls directly below, no dead space. Landscape (max-height:500px)
+   keeps its own flex-fill rule below; desktop is unchanged (same 720x405). */
+@media (min-height:501px){#wrap{flex:none}#cv{width:100%;height:auto}}
+/*LANDSCAPE PHONE FIX (2026-11-22 redesign): the old 100dvh-290px chrome
+   budget was wrong — real chrome is ~340px (HUD ~29 + petBar/gyroBar ~48
+   each + #ctl ~68 + #pad ~100 + hub link ~28), so the canvas came out
+   ~122px tall on a 412px viewport and still spilled ~25px. No more magic
+   budget: body is a 100dvh flex column and #wrap flexes, so the canvas
+   (height:100%) takes exactly the space left after the chrome. To leave
+   it a usable slice, landscape chrome is cut to HUD ~29 + one pet/gyro
+   row ~48 + #pad ~84 = ~161px: petBar+gyroBar share one row (#topBars),
+   the #ctl row hides on touch (the pad covers GAS/ITEM/BOOST + stick
+   steering/braking), the hub link hides (portrait keeps it), and the
+   joystick shrinks to 72px. The menu (#ov) compacts too so its title and
+   START sit on screen together; the door list hides in landscape (it is
+   still in the portrait menu). Portrait (viewport height >500px) is
+   untouched: this query never matches there. */
 @media (max-height:500px){
-/*UI-C: compact the landscape chrome (HUD ~29 + petBar/gyroBar ~36 each + #ctl 60 + #pad ~100 + hub ~28 = ~289) and retune the cap to 100dvh-290px so the canvas fills the wrap instead of a 20px strip. */
-canvas{height:calc(100vh - 290px);height:calc(100dvh - 290px);width:auto;max-width:100%;max-height:100%;margin:0 auto}
+canvas{height:100%;width:auto;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto}
 #wrap{width:-moz-fit-content;width:fit-content;margin:0 auto}
 #hud{padding:4px 8px 3px}
-#petBar{padding:2px 8px}
-#gyroBar{padding:2px 8px}
+#topBars{display:flex;flex-direction:row;align-items:stretch}
+#petBar{flex:1;padding:2px 8px}
+#gyroBar{flex:0 0 auto;padding:2px 8px}
+#hubLink{display:none}
+#minimap{width:140px;height:103px}
 #ctl button{min-height:44px;padding:12px 0}
-#joy{width:88px;height:88px}
+#joy{width:72px;height:72px}
+#joyNub{width:44px;height:44px;margin:-22px 0 0 -22px}
 #pad{padding:6px 10px}
-.pad-act button{width:52px;height:52px;font-size:20px}
+.pad-act button{width:48px;height:48px;font-size:20px}
+#ov h1{font-size:20px;margin-bottom:4px}
+#ov p{font-size:11px}
+#ov button{min-height:44px;padding:10px 14px;font-size:13px}
+.drv-doors{display:none}
+}
+/* Touch landscape: the pad covers every #ctl function (▲ GAS, ● ITEM,
+   ⚡ BOOST, stick steers + gas/brake), so the #ctl row hides and the
+   canvas gets its ~68px back. Fine-pointer landscape keeps #ctl. */
+@media (max-height:500px) and (pointer:coarse){
+#ctl{display:none}
 }
 </style></head><body>
 <div id="hud"><span class="hud-msn">★ <b id="hm">—</b></span><span>MOLECULES <b id="hc">0</b></span><span>LOOT <b id="hl">0</b></span><span>ITEM <b id="hi">—</b></span><span>FUEL <b id="hf">100</b></span><span>BOOST <b id="hb">100</b></span><span class="hud-spd"><b id="hs">0</b> Km/h</span></div>
-<div id="wrap"><canvas id="cv" width="480" height="270"></canvas><div id="msg"></div><div id="spd"><span id="spdnum">0</span><span class="spd-unit">Km/h</span><span class="spd-track"><span id="spdbar"></span></span><span class="spd-track" style="border-color:#39d353"><span id="bstbar"></span></span></div>
+<div id="wrap"><canvas id="cv" width="480" height="270"></canvas><canvas id="minimap" width="180" height="132" aria-label="Town minimap"></canvas><div id="msg"></div><div id="spd"><span id="spdnum">0</span><span class="spd-unit">Km/h</span><span class="spd-track"><span id="spdbar"></span></span><span class="spd-track" style="border-color:#39d353"><span id="bstbar"></span></span></div>
 <div id="ov"><h1 id="ovt">KART RACE</h1><p id="ovp"></p><div id="ovb"></div></div></div>
-<div id="petBar"><span>YOUR PET</span><button id="btnPetPrev" aria-label="Previous pet">◀</button><span id="petName">🦖 BUDDY</span><button id="btnPetNext" aria-label="Next pet">▶</button><span id="petMsg"></span></div>
-<div id="gyroBar"><button id="btnGyro">📱 GYRO: OFF</button><span id="gyroMsg"></span></div>
+<div id="topBars"><div id="petBar"><span>YOUR PET</span><button id="btnPetPrev" aria-label="Previous pet">◀</button><span id="petName">🦖 BUDDY</span><button id="btnPetNext" aria-label="Next pet">▶</button><span id="petMsg"></span></div>
+<div id="gyroBar"><button id="btnGyro">📱 GYRO: OFF</button><span id="gyroMsg"></span></div></div>
 <div id="ctl">
 <button id="bl">◀</button><button id="br">▶</button><button id="bg">GAS</button><button id="bb">BRK</button><button id="bi">ITEM</button><button id="bbst">BOOST</button>
 </div>
 <div id="pad" aria-label="RETRO PAD"><div id="joy" aria-label="STEERING STICK"><div id="joyNub"></div></div><div class="pad-act"><button id="padB">●</button><button id="padA">▲</button><button id="padC">⚡</button></div></div>
-<div style="text-align:center;padding:4px 0 10px"><a href="/" style="color:#ffcc33;text-decoration:none;font-size:12px">← ARCADE HUB</a></div>
+<div id="hubLink" style="text-align:center;padding:4px 0 10px"><a href="/" style="color:#ffcc33;text-decoration:none;font-size:12px">← ARCADE HUB</a></div>
 <script>
 'use strict';
 /* ---- WRAITH WORLD: one shared world across the arcade games. ----
@@ -559,12 +586,18 @@ function collideWorld(S,k){
 }
 function stepKart(S,k,inp){
   var D=DRIVERS[k.driver];
+  /* PET-LINKED DRIVING (2026-11-22): the active pet tunes the player kart
+     only. Reached via ROOT.__KART__.petDrive because the pet table lives
+     inside the if(cv) block below (strict-mode block scope). */
+  var _pd=null;
+  try{if(!k.isAI&&ROOT.__KART__&&ROOT.__KART__.petDrive)_pd=ROOT.__KART__.petDrive();}catch(e){}
+  var _top=D.top*(_pd?_pd.top:1),_acc=D.acc*(_pd?_pd.acc:1),_grip=D.grip*(_pd?_pd.grip:1);
   var px0=k.x,py0=k.y;
   var onR=onRoad(k.x,k.y);
-  var maxSp=D.top*(k.boost>0?1.4:1);
+  var maxSp=_top*(k.boost>0?1.4:1);
   if(!onR)maxSp*=0.75;
   if(k.fuel!==undefined&&k.fuel<=0)maxSp=Math.min(maxSp,1.2);
-  if(inp.gas)k.sp+=D.acc*(k.boost>0?1.6:1);
+  if(inp.gas)k.sp+=_acc*(k.boost>0?1.6:1);
   if(inp.brake)k.sp-=0.12;
   /* Drag: base 0.012 while driving (top speed unchanged — equilibrium
      0.056/0.012 = 4.67, above every driver's top). Coasting (no gas, no
@@ -581,7 +614,7 @@ function stepKart(S,k,inp){
   var st=(inp.left?-1:0)+(inp.right?1:0);
   if(inp&&typeof inp.steer==='number'&&isFinite(inp.steer)&&inp.steer!==0)st=Math.max(-1,Math.min(1,inp.steer));
   if(st!==0&&Math.abs(k.sp)>0.4){
-    k.a+=st*0.05*Math.min(1,Math.abs(k.sp)/1.8)*D.grip*(k.sp<0?-1:1);
+    k.a+=st*0.05*Math.min(1,Math.abs(k.sp)/1.8)*_grip*(k.sp<0?-1:1);
     if(inp.gas&&Math.abs(k.sp)>1.9){k.drift++;k.driftOn=true;}else{k.drift=0;k.driftOn=false;}
   }else{
     if(k.drift>=30){k.boost=50;if(!k.isAI){S.msg='DRIFT BOOST!';S.msgT=40;}}
@@ -722,11 +755,16 @@ if(cv){
 var ctx=cv.getContext('2d');
 function $(id){return document.getElementById(id);}
 var S=null,selDriver=0,keys={},paused=false,countT=0,lastTs=0,acc=0;
+var _mmCv=null,_mmCtx=null; /* DOM minimap canvas + its 2d context (cached) */
 /* Visual-only effects state: skid segments + drift smoke puffs, recorded in
    draw() only. Never read by physics, AI, missions, or timing. */
 var skids=[],puffs=[],visPrev=[],visS=null;
-function showOv(t,p,h){$('ovt').innerHTML=t;$('ovp').innerHTML=p;$('ovb').innerHTML=h;$('ov').style.display='flex';$('ctl').style.display='none';$('spd').style.display='none';}
-function hideOv(){$('ov').style.display='none';$('ctl').style.display='flex';$('spd').style.display='';}
+/* showOv/hideOv (2026-11-22 redesign): the menu also hides #topBars
+   (petBar + gyroBar) and #pad — before, they stayed visible under the
+   translucent #ov. hideOv restores everything with '' so the CSS rules
+   decide (notably the landscape-coarse #ctl{display:none} rule). */
+function showOv(t,p,h){$('ovt').innerHTML=t;$('ovp').innerHTML=p;$('ovb').innerHTML=h;$('ov').style.display='flex';$('ctl').style.display='none';$('spd').style.display='none';var _tb=$('topBars');if(_tb)_tb.style.display='none';var _pd=$('pad');if(_pd)_pd.style.display='none';}
+function hideOv(){$('ov').style.display='none';$('ctl').style.display='';$('spd').style.display='';var _tb=$('topBars');if(_tb)_tb.style.display='';var _pd=$('pad');if(_pd)_pd.style.display='';}
 /* WRAITH ARCADE (mega-merge): publish the overlay helpers as globals so
    the top-level menu fns (step 3) can call them. The block's 'use strict'
    keeps showOv/hideOv block-scoped; window assignment makes them visible
@@ -738,9 +776,13 @@ function effInp(){return {left:!!keys.left||!!keys.sLeft||!!keys.gLeft,right:!!k
 function kc(e){return e.code||({ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',' ':'Space',Spacebar:'Space',a:'KeyA',A:'KeyA',w:'KeyW',W:'KeyW',s:'KeyS',S:'KeyS',d:'KeyD',D:'KeyD',p:'KeyP',P:'KeyP'})[e.key]||'';}
 function renderMenu(){
   var h='<div style="margin:2px 0 8px;color:#ffcc33;letter-spacing:3px;font-weight:700">PICK YOUR DRIVER</div>';
+  /* PET-LINKED DRIVING (2026-11-22): the picker shows the active pet's
+     tuning so the effect is visible before the run starts. */
+  var _pkd=kartPetDrive();
+  h+='<div style="color:#ffd94d;font-size:12px;line-height:1.5;margin-bottom:6px">YOUR PET: '+_pkd.emoji+' '+_pkd.name+' — TOP ×'+_pkd.top.toFixed(2)+' · ACC ×'+_pkd.acc.toFixed(2)+' · GRIP ×'+_pkd.grip.toFixed(2)+' <span style="color:'+_pkd.trim+'">■ TRIM</span><br><span style="color:#aaa;font-size:10px">Your pet tunes your kart a little — switch pets in the YOUR PET bar while driving.</span></div>';
   for(var i=0;i<DRIVERS.length;i++){var d=DRIVERS[i];h+='<button class="'+(i===selDriver?'sel':'')+'" onclick="pickDriver('+i+')"><span style="color:'+d.trim+'">■</span> '+d.n+'<br><span style="font-size:10px;color:#aaa">'+d.tag+'</span></button>';}
   h+='<div style="margin:12px 0 8px;color:#ffcc33;letter-spacing:3px;font-weight:700">WRAITH TOWN — OPEN WORLD</div>';
-  h+='<div style="color:#ccc;font-size:12px;line-height:1.5">Drive the town freely. Grab loot off the streets,<br>run missions for molecules. Watch your fuel.<br>SHIFT (or BOOST) burns nitro for speed — grab green NITRO cans to refill.<br>Tap a district building or a tree to collect the molecules it grows.<br>Park on a glowing door mat to walk into another game.<br>🥊 FIGHT HALL — Vanix Fight · ⚔️ MOBA HALL — 6v6 MOBA · 🎯 SHOWDOWN PIT — Showdown FPS<br>🕹️ WRAITH ARCADE — Tetris, Star Invader, Pinball, Dino Run + more · ⛏️ DELVE DOOR · 👾 STAR ARCADE<br>Drive through the PET GATE or DUNGEON GATE to visit those games.</div>';
+  h+='<div style="color:#ccc;font-size:12px;line-height:1.5">Drive the town freely. Grab loot off the streets,<br>run missions for molecules. Watch your fuel.<br>SHIFT (or BOOST) burns nitro for speed — grab green NITRO cans to refill.<br>Tap a district building or a tree to collect the molecules it grows.<br>Park on a glowing door mat to walk into another game.<br><span class="drv-doors">🥊 FIGHT HALL — Vanix Fight · ⚔️ MOBA HALL — 6v6 MOBA · 🎯 SHOWDOWN PIT — Showdown FPS<br>🕹️ WRAITH ARCADE — Tetris, Star Invader, Pinball, Dino Run + more · ⛏️ DELVE DOOR · 👾 STAR ARCADE<br>Drive through the PET GATE or DUNGEON GATE to visit those games.</span></div>';
   h+='<div style="color:#ffd94d;font-size:12px;margin-top:8px">CITY LV '+cityLevel()+' • RESIDENTS '+houseCount()+' • WALL '+wallName()+' • AUTO-EARN +'+autoEarnRate().toFixed(1)+'c/s'+(autoEarned>0?' • EARNED +'+autoEarned.toFixed(1)+'c':'')+'</div>';
   var _wm=worldLoad();h+='<div style="color:#ffd94d;font-size:12px;margin-top:4px">WORLD \u2605 PET '+(_wm.counts.pet||0)+' • KART '+(_wm.counts.kart||0)+' • DELVE '+(_wm.counts.delve||0)+' • HOLLOW '+(_wm.counts.hollow||0)+'</div>';
   h+='<br><button onclick="startDrive()" style="margin-top:10px;background:#ffcc33">▶ START DRIVE</button><button onclick="showShop()">⬆ CITY UPGRADES</button>';
@@ -794,6 +836,23 @@ window.startDrive=function(){
 window.startRace=window.startDrive;
 window.rematch=function(){startDrive();};
 window.toMenu=function(){if(S)saveBest(S.coins);S=null;renderMenu();};
+/* TOWN MODES MENU (2026-11-22, game-side hook): the hub's ☰ MODES button
+   currently routes to backToMenu() -> the EXIT? guard (index.html:664) —
+   that guard is Cee's own anti-accidental-exit design (2026-11-05), so
+   this file does NOT change it. This is the menu MODES should open while
+   Town is playing — races, empire/garage, radio, driver picker. The hub
+   wiring (call showTownModes() instead of backToMenu() when the town frame
+   is up) is hub-side, not here. */
+window.showTownModes=function(){
+  var _so=(typeof window.showOv==='function')?window.showOv:null;
+  if(!_so){toMenu();return;}
+  _so('WRAITH TOWN — MODES','MISSIONS • RACES • EMPIRE • GARAGE • RADIO',
+  '<button onclick="window.__TOWN_ACTIVITIES__.openRaceMenu()">🏁 STREET RACES</button>'+
+  '<button onclick="window.__TOWN_EMPIRE__.showEmpireMenu()">🏢 EMPIRE — BUSINESSES • CREW • GARAGE</button>'+
+  '<button onclick="window.__TOWN_ACTIVITIES__.openRadio()">📻 WRAITH RADIO</button>'+
+  '<button onclick="toMenu()">🏁 DRIVER PICKER</button>'+
+  '<button onclick="hideOv()">✕ CLOSE — KEEP DRIVING</button>');
+};
 window.resumeGame=function(){paused=false;hideOv();lastTs=0;acc=0;};
 window.endRun=function(){if(S)saveBest(S.coins);S=null;paused=false;renderMenu();};
 function setPaused(v){
@@ -1010,10 +1069,13 @@ $('msg').addEventListener('pointerdown',tapResume);
 function drawKart(k,player){
   ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.a);
   var D=DRIVERS[k.driver];
+  /* PET TRIM (2026-11-22): the player kart wears the active pet's trim
+     colour (spoiler + nose); AI karts keep their driver trim. */
+  var _ptrim=(player&&!k.isAI)?kartPetDrive().trim:D.trim;
   /* Pixel map, front = right. W wheel, B body, S white rally stripe,
      G windshield glass, E headlight, T trim (spoiler + nose). */
   var SPR=['WW......WW','WWBBBBBBWW','.BBBSSBBB.','.BBBSSGGE.','TBBBSSBBBT','TBBBSSBBBT','.BBBSSGGE.','.BBBSSBBB.','WWBBBBBBWW','WW......WW'];
-  var PAL={W:'#0a0a0a',B:D.body,S:'#f2f2f2',G:'#10161c',E:D.eye,T:D.trim};
+  var PAL={W:'#0a0a0a',B:D.body,S:'#f2f2f2',G:'#10161c',E:D.eye,T:_ptrim};
   for(var pr=0;pr<10;pr++){var row=SPR[pr];for(var pc=0;pc<10;pc++){var ch=row.charAt(pc);if(ch==='.')continue;ctx.fillStyle=PAL[ch];ctx.fillRect(-10+pc*2,-10+pr*2,2,2);}}
   if(k.boost>0){ctx.fillStyle='#ff9a1f';ctx.beginPath();ctx.moveTo(-12,-4);ctx.lineTo(-22,0);ctx.lineTo(-12,4);ctx.closePath();ctx.fill();ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.moveTo(-12,-2);ctx.lineTo(-18,0);ctx.lineTo(-12,2);ctx.closePath();ctx.fill();}
   ctx.restore();
@@ -1266,41 +1328,50 @@ function draw(){
   /* +N collect floats: rise and fade, world space. */
   for(var fi=0;fi<floats.length;fi++){var fl=floats[fi];ctx.fillStyle='rgba(255,217,77,'+(1-fl.t/55).toFixed(2)+')';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText(fl.txt,fl.x,fl.y-fl.t*0.7);}
   ctx.restore();
-  /* Minimap (screen space, bottom-right): roads, buildings, loot, mission target, karts. */
-  var mw=116,mh=87,mx=480-mw-6,my=270-mh-6,sx=mw/TOWN.W,sy=mh/TOWN.H;
-  ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(mx-2,my-2,mw+4,mh+4);
-  ctx.strokeStyle='#ffcc33';ctx.lineWidth=1;ctx.strokeRect(mx-2,my-2,mw+4,mh+4);
-  ctx.fillStyle='#3a3a46';
-  for(var mh2=0;mh2<TOWN.roadsH.length;mh2++)ctx.fillRect(mx,my+TOWN.roadsH[mh2]*sy-2,mw,4);
-  for(var mv2=0;mv2<TOWN.roadsV.length;mv2++)ctx.fillRect(mx+TOWN.roadsV[mv2]*sx-2,my,4,mh);
-  ctx.fillStyle='#0a0a14';
-  for(var mb=0;mb<TOWN.buildings.length;mb++){var mbl=TOWN.buildings[mb];ctx.fillRect(mx+mbl.x*sx,my+mbl.y*sy,Math.max(1,mbl.w*sx),Math.max(1,mbl.h*sy));}
-  /* Minimap markers: gold = tap-to-collect district, coloured = walk-in
-     door (purple DELVE, red FIGHT, green INVADER), white dot = a
-     district load is ready to collect. */
-  for(var mb2=0;mb2<TOWN.buildings.length;mb2++){var mbd=TOWN.buildings[mb2];
-    if(mbd.dc){ctx.fillStyle='#ffcc33';ctx.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));
-      if(dcGet(mbd.name).acc>=1){ctx.fillStyle='#fff';ctx.fillRect(mx+(mbd.x+mbd.w/2)*sx-1,my+(mbd.y+mbd.h/2)*sy-1,2,2);}}
-    else if(mbd.walkin){ctx.fillStyle=mbd.glow;ctx.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));}
-    else if(mbd.plaza){ctx.fillStyle='#b46bff';ctx.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));}}
-  /* Minimap plots: faint outlines where the next districts will fill in. */
-  ctx.strokeStyle='rgba(255,204,51,.5)';ctx.lineWidth=1;
-  for(var mp=0;mp<DISTRICTS.length;mp++){if(mp<UP.district)continue;var pp2=DISTRICTS[mp];ctx.strokeRect(mx+pp2.px*sx,my+pp2.py*sy,Math.max(2,pp2.pw*sx),Math.max(2,pp2.ph*sy));}
-  ctx.fillStyle='#ffcc33';
-  for(var ml=0;ml<S.loot.length;ml++)ctx.fillRect(mx+S.loot[ml].x*sx-1,my+S.loot[ml].y*sy-1,2,2);
-  for(var _mg=0;_mg<WORLD_GATES.length;_mg++){ctx.fillStyle=WORLD_GATES[_mg].c;ctx.fillRect(mx+WORLD_GATES[_mg].x*sx-2,my+WORLD_GATES[_mg].y*sy-2,4,4);}
-  if(tg){var mp=1+Math.sin(S.time*0.12)*0.4;ctx.strokeStyle='#ff4040';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx+tg.x*sx,my+tg.y*sy,4*mp,0,7);ctx.stroke();}
-  ctx.fillStyle='#8a8f96';
-  for(var mk=1;mk<S.karts.length;mk++)ctx.fillRect(mx+S.karts[mk].x*sx-1,my+S.karts[mk].y*sy-1,3,3);
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+pl.x*sx,my+pl.y*sy,3,0,7);ctx.fill();
-  /* Gold arrow ON the minimap: points from the player dot toward the
-     mission target, so the direction reads on the map itself. */
-  if(tg){
-    var apx=mx+pl.x*sx,apy=my+pl.y*sy,atx=mx+tg.x*sx,aty=my+tg.y*sy;
-    var aang=Math.atan2(aty-apy,atx-apx);
-    ctx.save();ctx.translate(apx+Math.cos(aang)*10,apy+Math.sin(aang)*10);ctx.rotate(aang);
-    ctx.fillStyle='#ffcc33';ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();
-    ctx.restore();
+  /* Minimap (2026-11-22 redesign): drawn on the DOM #minimap canvas
+     (top-right of the wrap), NOT on the main canvas — the old 116x87
+     paint was ~52x39px on a landscape phone and unreadable. Same
+     contents: roads, buildings, loot, mission target, karts + gold
+     arrow. Skipped if the element is absent (old shell / stub DOM). */
+  if(!_mmCv)_mmCv=$('minimap');
+  if(_mmCv&&!_mmCtx)_mmCtx=_mmCv.getContext('2d');
+  var _mm=_mmCtx;
+  if(_mm){
+    var mw=180,mh=132,mx=0,my=0,sx=mw/TOWN.W,sy=mh/TOWN.H;
+    _mm.clearRect(0,0,mw,mh);
+    _mm.fillStyle='rgba(0,0,0,.7)';_mm.fillRect(mx,my,mw,mh);
+    _mm.fillStyle='#3a3a46';
+    for(var mh2=0;mh2<TOWN.roadsH.length;mh2++)_mm.fillRect(mx,my+TOWN.roadsH[mh2]*sy-2,mw,4);
+    for(var mv2=0;mv2<TOWN.roadsV.length;mv2++)_mm.fillRect(mx+TOWN.roadsV[mv2]*sx-2,my,4,mh);
+    _mm.fillStyle='#0a0a14';
+    for(var mb=0;mb<TOWN.buildings.length;mb++){var mbl=TOWN.buildings[mb];_mm.fillRect(mx+mbl.x*sx,my+mbl.y*sy,Math.max(1,mbl.w*sx),Math.max(1,mbl.h*sy));}
+    /* Minimap markers: gold = tap-to-collect district, coloured = walk-in
+       door (purple DELVE, red FIGHT, green INVADER), white dot = a
+       district load is ready to collect. */
+    for(var mb2=0;mb2<TOWN.buildings.length;mb2++){var mbd=TOWN.buildings[mb2];
+      if(mbd.dc){_mm.fillStyle='#ffcc33';_mm.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));
+        if(dcGet(mbd.name).acc>=1){_mm.fillStyle='#fff';_mm.fillRect(mx+(mbd.x+mbd.w/2)*sx-1,my+(mbd.y+mbd.h/2)*sy-1,2,2);}}
+      else if(mbd.walkin){_mm.fillStyle=mbd.glow;_mm.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));}
+      else if(mbd.plaza){_mm.fillStyle='#b46bff';_mm.fillRect(mx+mbd.x*sx,my+mbd.y*sy,Math.max(2,mbd.w*sx),Math.max(2,mbd.h*sy));}}
+    /* Minimap plots: faint outlines where the next districts will fill in. */
+    _mm.strokeStyle='rgba(255,204,51,.5)';_mm.lineWidth=1;
+    for(var mp=0;mp<DISTRICTS.length;mp++){if(mp<UP.district)continue;var pp2=DISTRICTS[mp];_mm.strokeRect(mx+pp2.px*sx,my+pp2.py*sy,Math.max(2,pp2.pw*sx),Math.max(2,pp2.ph*sy));}
+    _mm.fillStyle='#ffcc33';
+    for(var ml=0;ml<S.loot.length;ml++)_mm.fillRect(mx+S.loot[ml].x*sx-1,my+S.loot[ml].y*sy-1,2,2);
+    for(var _mg=0;_mg<WORLD_GATES.length;_mg++){_mm.fillStyle=WORLD_GATES[_mg].c;_mm.fillRect(mx+WORLD_GATES[_mg].x*sx-2,my+WORLD_GATES[_mg].y*sy-2,4,4);}
+    if(tg){var mp=1+Math.sin(S.time*0.12)*0.4;_mm.strokeStyle='#ff4040';_mm.lineWidth=2;_mm.beginPath();_mm.arc(mx+tg.x*sx,my+tg.y*sy,4*mp,0,7);_mm.stroke();}
+    _mm.fillStyle='#8a8f96';
+    for(var mk=1;mk<S.karts.length;mk++)_mm.fillRect(mx+S.karts[mk].x*sx-1,my+S.karts[mk].y*sy-1,3,3);
+    _mm.fillStyle='#fff';_mm.beginPath();_mm.arc(mx+pl.x*sx,my+pl.y*sy,3,0,7);_mm.fill();
+    /* Gold arrow ON the minimap: points from the player dot toward the
+       mission target, so the direction reads on the map itself. */
+    if(tg){
+      var apx=mx+pl.x*sx,apy=my+pl.y*sy,atx=mx+tg.x*sx,aty=my+tg.y*sy;
+      var aang=Math.atan2(aty-apy,atx-apx);
+      _mm.save();_mm.translate(apx+Math.cos(aang)*10,apy+Math.sin(aang)*10);_mm.rotate(aang);
+      _mm.fillStyle='#ffcc33';_mm.beginPath();_mm.moveTo(8,0);_mm.lineTo(-5,-5);_mm.lineTo(-5,5);_mm.closePath();_mm.fill();
+      _mm.restore();
+    }
   }
   /* Off-screen mission arrow (screen space). */
   if(tg){
@@ -1354,18 +1425,24 @@ function hud(){
    The companion is a VISUAL rider only: the race has no enemies, so it
    never fights, deals damage, or touches loot/economy. */
 var KART_PETS=[
-{id:'buddy',name:'BUDDY',emoji:'\u{1F996}',body:'#1c1c22',belly:'#ffd23f',tail:'rect',ear:'spike'},
-{id:'goldraven',name:'GOLDRAVEN',emoji:'\u{1F985}',body:'#14141c',belly:'#ffd23f',tail:'wing',ear:'beak'},
-{id:'dog',name:'DOG',emoji:'\u{1F436}',body:'#8a6b4f',belly:'#e8dcc8',tail:'rect',ear:'flop'},
-{id:'cat',name:'CAT',emoji:'\u{1F431}',body:'#6b6b72',belly:'#f0e8dc',tail:'rect',ear:'point'},
-{id:'bunny',name:'BUNNY',emoji:'\u{1F430}',body:'#d8d8d8',belly:'#ffffff',tail:'puff',ear:'long'},
-{id:'ember',name:'EMBER',emoji:'\u{1F525}',body:'#b3541e',belly:'#ffe9b0',tail:'flame',ear:'point'},
-{id:'frost',name:'FROST',emoji:'\u2744\uFE0F',body:'#a8c8e0',belly:'#ffffff',tail:'puff',ear:'point'},
-{id:'shadow',name:'SHADOW',emoji:'\u{1F311}',body:'#14141c',belly:'#ffd23f',tail:'rect',ear:'horn'},
-{id:'morph',name:'MORPH',emoji:'\u{1F3AD}',body:'#3f3f56',belly:'#cfd2e0',tail:'rect',ear:'horn'},
-{id:'apex',name:'APEX',emoji:'\u{1F451}',body:'#0d0d12',belly:'#ffd700',tail:'flame',ear:'horn'}];
+{id:'buddy',name:'BUDDY',emoji:'\u{1F996}',body:'#1c1c22',belly:'#ffd23f',tail:'rect',ear:'spike',top:1.00,acc:1.00,grip:1.00,trim:'#ffd23f'},
+{id:'goldraven',name:'GOLDRAVEN',emoji:'\u{1F985}',body:'#14141c',belly:'#ffd23f',tail:'wing',ear:'beak',top:1.03,acc:1.00,grip:0.98,trim:'#ffd700'},
+{id:'dog',name:'DOG',emoji:'\u{1F436}',body:'#8a6b4f',belly:'#e8dcc8',tail:'rect',ear:'flop',top:0.98,acc:1.03,grip:1.02,trim:'#8a6b4f'},
+{id:'cat',name:'CAT',emoji:'\u{1F431}',body:'#6b6b72',belly:'#f0e8dc',tail:'rect',ear:'point',top:1.00,acc:1.02,grip:1.05,trim:'#6b6b72'},
+{id:'bunny',name:'BUNNY',emoji:'\u{1F430}',body:'#d8d8d8',belly:'#ffffff',tail:'puff',ear:'long',top:0.99,acc:1.05,grip:1.00,trim:'#d8d8d8'},
+{id:'ember',name:'EMBER',emoji:'\u{1F525}',body:'#b3541e',belly:'#ffe9b0',tail:'flame',ear:'point',top:1.04,acc:0.97,grip:0.97,trim:'#ff7a1a'},
+{id:'frost',name:'FROST',emoji:'\u2744\uFE0F',body:'#a8c8e0',belly:'#ffffff',tail:'puff',ear:'point',top:0.97,acc:1.00,grip:1.08,trim:'#a8c8e0'},
+{id:'shadow',name:'SHADOW',emoji:'\u{1F311}',body:'#14141c',belly:'#ffd23f',tail:'rect',ear:'horn',top:1.02,acc:1.02,grip:1.00,trim:'#b46bff'},
+{id:'morph',name:'MORPH',emoji:'\u{1F3AD}',body:'#3f3f56',belly:'#cfd2e0',tail:'rect',ear:'horn',top:1.01,acc:1.01,grip:1.01,trim:'#8f9bb3'},
+{id:'apex',name:'APEX',emoji:'\u{1F451}',body:'#0d0d12',belly:'#ffd700',tail:'flame',ear:'horn',top:1.05,acc:1.03,grip:0.98,trim:'#ffd700'}];
 var PET_SAVE_KEY='wraith_pet_v1';
 function kartPetDef(id){for(var i=0;i<KART_PETS.length;i++)if(KART_PETS[i].id===id)return KART_PETS[i];return KART_PETS[0];}
+/* PET-LINKED DRIVING (2026-11-22): the active pet tunes the PLAYER kart —
+   modest multipliers on the driver's own stats (top speed, accel, grip)
+   + a trim colour. AI karts keep pure driver stats. Multipliers apply on
+   top of the live DRIVERS values each step, so rain (town-world.js x0.8
+   grip on DRIVERS) still composes. Shown in the driver picker. */
+function kartPetDrive(){var d=kartPetDef(kartActivePetId());return{top:d.top||1,acc:d.acc||1,grip:d.grip||1,trim:d.trim||'#ffcc33',name:d.name,emoji:d.emoji};}
 function kartLoadPet(){try{var r=localStorage.getItem(PET_SAVE_KEY);if(!r)return null;var st=JSON.parse(r);if(!st||typeof st!=='object'||!st.pets||!st.pets.buddy)return null;return st;}catch(e){return null;}}
 function kartActivePetId(){var st=kartLoadPet();if(st&&st.active&&st.pets[st.active]&&st.pets[st.active].owned)return st.active;return 'buddy';}
 function kartOwnedIds(){var st=kartLoadPet(),out=[];for(var i=0;i<KART_PETS.length;i++){var id=KART_PETS[i].id;if(!st){if(id==='buddy')out.push(id);}else if(st.pets[id]&&st.pets[id].owned)out.push(id);}return out;}
@@ -1431,7 +1508,7 @@ function loop(ts){
 ROOT.__KART__.keys=keys;ROOT.__KART__.loop=loop;ROOT.__KART__.getS=function(){return S;};ROOT.__KART__.collectAt=collectAt;ROOT.__KART__.collectAtMap=collectAtMap;ROOT.__KART__.collectDistrict=collectDistrict;ROOT.__KART__.collectTree=collectTree;ROOT.__KART__.canvasTap=canvasTap;ROOT.__KART__.accrueCollectibles=accrueCollectibles;ROOT.__KART__.dcGet=dcGet;ROOT.__KART__.treeGet=treeGet;ROOT.__KART__.getFloats=function(){return floats;};
 ROOT.__KART__.buyUpgrade=buyUpgrade;ROOT.__KART__.showShop=showShop;ROOT.__KART__.renderMenu=renderMenu;ROOT.__KART__.renderShop=renderShop;
 ROOT.__KART__.missionText=missionText;ROOT.__KART__.getAutoEarned=function(){return autoEarned;};
-ROOT.__KART__.activePetId=kartActivePetId;ROOT.__KART__.ownedPetIds=kartOwnedIds;ROOT.__KART__.switchPet=kartSwitchPet;ROOT.__KART__.showPet=kartShowPet;ROOT.__KART__.petDef=kartPetDef;ROOT.__KART__.drawPet=kartDrawPet;
+ROOT.__KART__.activePetId=kartActivePetId;ROOT.__KART__.ownedPetIds=kartOwnedIds;ROOT.__KART__.switchPet=kartSwitchPet;ROOT.__KART__.showPet=kartShowPet;ROOT.__KART__.petDef=kartPetDef;ROOT.__KART__.petDrive=kartPetDrive;ROOT.__KART__.drawPet=kartDrawPet;
 renderMenu();
 requestAnimationFrame(function(ts){lastTs=ts;requestAnimationFrame(loop);});
 }

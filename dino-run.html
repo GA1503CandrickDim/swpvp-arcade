@@ -76,6 +76,11 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
 .wrap{padding:8px 8px 12px}
 #startOverlay #cameoLine:empty{display:none}
 #startOverlay button.start{position:sticky;bottom:0}
+/* GRAPHICS PILL LIFT (2026-11-22): the fixed bottom-right Graphics pill
+   sat on top of the sticky START/RESUME button. While any menu overlay is
+   open, lift it clear. In the hub the pill never injects (iframe guard),
+   so this covers standalone play. */
+body:has(#startOverlay:not([hidden])) #arc-quality-widget,body:has(#pauseOverlay:not([hidden])) #arc-quality-widget,body:has(#overOverlay:not([hidden])) #arc-quality-widget{bottom:84px}
 }
 @media (max-width:360px){
 /*UI-FIT: narrow phones — tighten the HUD and the control labels so the
@@ -161,7 +166,7 @@ body{padding-top:102px!important}
 #ckOffline{display:none;position:fixed;top:0;left:0;right:0;z-index:390;background:#7a2d2d;color:#fff;text-align:center;font-size:12px;letter-spacing:1px;padding:8px;box-sizing:border-box}
 body{padding-top:74px}
 </style>
-<div id="ckBar"><div class="ck-top"><span class="ck-title">DINO RUN</span><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div><div class="ck-row"><button id="ckPause" type="button">⏸ PAUSE</button><button id="ckRestart" type="button">↻ RESTART</button><button id="ckSound" type="button">🔊 SOUND ON</button><button id="ckFull" type="button">⛶ FULLSCREEN</button><button id="ckArcade" type="button">⌂ ARCADE</button><button id="ckHelp" type="button" aria-label="How to play">?</button></div><div id="ckBest">🏆 BEST: —</div></div>
+<div id="ckBar"><div class="ck-top"><span class="ck-title">DINO RUN</span><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div><div class="ck-row"><button id="ckPause" type="button">⏸ PAUSE</button><button id="ckRestart" type="button">↻ RESTART</button><button id="ckSound" type="button">🔊 SOUND</button><button id="ckFull" type="button">⛶ FULL</button><button id="ckArcade" type="button">⌂ ARCADE</button><button id="ckHelp" type="button" aria-label="How to play">?</button></div><div id="ckBest">🏆 BEST: —</div></div>
 <div id="ckLoading" class="ck-ov on"><div class="ck-box"><div class="ck-t">LOADING…</div><div class="ck-b" style="text-align:center">Warming up the game…</div></div></div>
 <div id="ckOffline">⚠ OFFLINE — YOUR PROGRESS SAVES ON THIS DEVICE.</div>
 <div id="ckTut" class="ck-ov" role="dialog" aria-modal="true" aria-label="How to play"><div class="ck-box"><div class="ck-t">DINO RUN</div><div class="ck-b"><b>GOAL</b> — Run as far as you can down <b>THREE LANES</b> while the cave collapses behind you. Switch lanes to pick a path, jump and slide the rest.<br><b>CONTROLS</b> — ← → or A / D to switch lanes · ▲ JUMP button, Space, ↑ or W to jump · ▼ SLIDE button, ↓ or S to slide · CHOMP button, X, F or C to chomp. On touch: swipe left / right to switch lanes, swipe up / down to jump / slide, or use the retro pad.<br><b>HOW IT PLAYS</b> — JUMP clears spikes, gaps and walls. SLIDE smashes boulders and ducks under sweepers and flyers. CHOMP eats ground chasers. Dodge at the last moment for a <b>CLOSE!</b> bonus (+25). Grab the gold bolt for <b>RUSH</b> — smash through everything for a few seconds. Coins are +25, gems +100, eating a chaser is +250, smashing in RUSH is +150. <b>ONE HIT ends the run</b> — a SHIELD saves you once. If the <b>COLLAPSE</b> catches you, the run ends too. Pick a track on the start screen — the preview shows the track you'll run, and each track has its own look and obstacles.<br><b>SCORING</b> — Score grows with distance + bonuses. Your <b>BEST</b> score is saved on this device.</div><div class="ck-btns"><button id="ckTutOk" type="button">GOT IT — PLAY!</button></div></div></div>
@@ -735,7 +740,7 @@ if(typeof document!=='undefined'&&document.getElementById){
       }
       var decor={ember:decorGroup('ember'),crystal:decorGroup('crystal'),bone:decorGroup('bone')};
       /* ---- dino (code geometry only — boxes, cones, spheres) ---- */
-      var dinoBodyMat=new T.MeshLambertMaterial({color:0x1c1c22});
+      var dinoBodyMat=new T.MeshLambertMaterial({color:0x5c5c68,emissive:0x23232c}); /* DINO BRIGHTEN (2026-11-22): was near-black on a dark track */
       var dinoBellyMat=new T.MeshLambertMaterial({color:0xffd23f});
       var dino=new T.Group();
       function dPart(m,x,y,z,sx,sy,sz){var q=mesh(G.box,m,x,y,z,sx,sy,sz);dino.add(q);return q;}
@@ -778,7 +783,7 @@ if(typeof document!=='undefined'&&document.getElementById){
       rPart(runnerBodyMat,0.36,1.0,-0.1,0.14,0.4,0.14);     /* arm R */
       runner.visible=false;scene.add(runner);
       /* ---- pet cameo companion (rides alongside, left of the dino) ---- */
-      var cameoBodyMat=new T.MeshLambertMaterial({color:0x1c1c22});
+      var cameoBodyMat=new T.MeshLambertMaterial({color:0x5c5c68,emissive:0x23232c}); /* CAMEO BRIGHTEN (2026-11-22): same dark body as the dino */
       var cameoBellyMat=new T.MeshLambertMaterial({color:0xffd23f});
       var cameoG=new T.Group();
       cameoG.add(mesh(G.box,cameoBodyMat,0,0.35,0,0.42,0.36,0.52));
@@ -1634,6 +1639,10 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ /* ARC-QUALITY (2026-11-22): never inject inside the hub iframe —
+    the hub has its own pill; a second one stacks on the controls.
+    Standalone (top-level) still gets it. */
+ try{if(window.parent&&window.parent!==window)return;}catch(e){return;}
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};
@@ -1650,7 +1659,7 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
  function burst(x,y){if(current==='low'||reduced)return;const n=current==='ultra'?22:current==='high'?13:6;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(Math.random()-.5)*.35,s=1+Math.random()*(current==='ultra'?3:2);bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:1+Math.random()*2});}}
  function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)return;if(t-last<32){raf=requestAnimationFrame(frame);return;}last=t;ctx.clearRect(0,0,w,h);
   for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}p.phase+=.018;ctx.globalAlpha=p.a*(.65+.35*Math.sin(p.phase));ctx.fillStyle=current==='ultra'?'#9fe7ff':'#8ecfff';ctx.shadowBlur=current==='ultra'?12:6;ctx.shadowColor='#63aaff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
-  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
+  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
   raf=requestAnimationFrame(frame);
  }
  function syncFrame(){if(document.hidden||current==='low'||reduced){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(frame);}

@@ -66,6 +66,9 @@ body{padding-top:102px!important}
 .ck-btns{display:flex;flex-direction:column;gap:8px}
 .ck-btns button,.ck-box>button{padding:14px 18px;min-height:48px;background:linear-gradient(90deg,#ff2a2a,#a86bff);color:#fff;border:0;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
 .ck-btns button.ck-ghost,.ck-box>button.ck-ghost{background:#111;color:#7fd4ff;border:1px solid #3d5a76}
+/* CK-ERROR DETAIL (2026-11-22): the last real error, readable on the overlay. */
+#ckErrorDetail{display:none;font:11px/1.5 monospace,sans-serif;text-align:left;color:#ffb3b3;background:#2a0d0d;border:1px solid #5a1f1f;border-radius:8px;padding:8px;margin:0 0 12px;word-break:break-word;white-space:pre-wrap}
+#ckErrorDetail.on{display:block}
 #ckOffline{display:none;position:fixed;top:0;left:0;right:0;z-index:390;background:#7a2d2d;color:#fff;text-align:center;font-size:12px;letter-spacing:1px;padding:8px;box-sizing:border-box}
 body{padding-top:74px}
 
@@ -82,8 +85,55 @@ body{padding-top:74px}
 <div id="ckTut" class="ck-ov" role="dialog" aria-modal="true" aria-label="How to play"><div class="ck-box"><div class="ck-t">WRAITH DEFENSE</div><div class="ck-b"><b>GOAL</b> — Enemies march the glowing path — stop them before they reach the gate. Survive all <b>16 waves</b>. You have 10 lives; a leak costs 1.<br><b>PLACE</b> — Tap open ground beside the track to build. Pick 2 of 12 heroes + 2 towers first — each hero levels up as it fights, pick a talent each level.<br><b>TOWERS</b> — BOLT rapid · HEAVY long range · FROST slows · EMBER burns · WEB roots. Tap a built tower to upgrade it, sell it, or grow its paths.<br><b>KEYS</b> — 1–5 select tower · SPACE starts a wave · P pause · G siege cannon (drag to aim, release to fire — wind bends shells) · H hero · Q ability.<br><b>SCORE</b> — +10 per kill, +50 × wave on a clear. Your <b>BEST</b> score is saved on this device.</div><div class="ck-btns"><button id="ckTutOk" type="button">GOT IT — PLAY!</button></div></div></div>
 <div id="ckPaused" class="ck-ov" role="dialog" aria-modal="true" aria-label="Paused"><div class="ck-box"><div class="ck-t">⏸ PAUSED</div><div class="ck-b" style="text-align:center">Take a breather — the game is frozen.</div><div class="ck-btns"><button id="ckResume" type="button">▶ RESUME</button><button id="ckQuit" type="button" class="ck-ghost">⌂ QUIT TO ARCADE</button></div></div></div>
 <div id="ckExit" class="ck-ov" role="dialog" aria-modal="true" aria-label="Exit game?"><div class="ck-box"><div class="ck-t">EXIT?</div><div class="ck-b" style="text-align:center">Your progress is saved.</div><div class="ck-btns"><button id="ckExitGo" type="button">EXIT</button><button id="ckExitStay" type="button" class="ck-ghost">STAY</button></div></div></div>
-<div id="ckError" class="ck-ov" role="dialog" aria-modal="true" aria-label="Something went wrong"><div class="ck-box"><div class="ck-t">SOMETHING WENT WRONG</div><div class="ck-b" style="text-align:center">The game hit a snag. Your progress is saved on this device.</div><div class="ck-btns"><button id="ckRetry" type="button">↻ RETRY</button><button id="ckKeepPlaying" type="button" class="ck-ghost">KEEP PLAYING</button></div></div></div>
-<script>window.addEventListener('error',function(ev){try{if(window.console&&console.error)console.error(ev&&ev.error||ev&&ev.message||'ck-error');}catch(e){}var o=document.getElementById('ckError');if(o)o.classList.add('on');var l=document.getElementById('ckLoading');if(l)l.classList.remove('on');});</script><div id="orientHint" role="status"><span id="orientHintText">🔄 ROTATE YOUR DEVICE</span><button class="oh-x" id="orientHintX" type="button" aria-label="Dismiss">✕</button></div>
+<div id="ckError" class="ck-ov" role="dialog" aria-modal="true" aria-label="Something went wrong"><div class="ck-box"><div class="ck-t">SOMETHING WENT WRONG</div><div class="ck-b" style="text-align:center">The game hit a snag. Your progress is saved on this device.</div><div id="ckErrorDetail"></div><div class="ck-btns"><button id="ckRetry" type="button">↻ RETRY</button><button id="ckKeepPlaying" type="button" class="ck-ghost">KEEP PLAYING</button></div></div></div>
+<script>/* CK-ERROR LOG (2026-11-22): the old listener showed the overlay on any error
+   with no message, so a real phone crash was indistinguishable from a hiccup.
+   Every error is now recorded FIRST — message + source + stack, de-duplicated
+   (same error within 5s counts once), last error kept on window.__ckLastError
+   and localStorage ck_last_error_v1, and shown on the overlay — and only then
+   is the overlay shown. The overlay itself stays (Cee wants it as an Easter
+   egg later); it just no longer hides the real error. RETRY is single-fire
+   and stops after 3 quick retries so a deterministic load crash can't loop
+   reloads against the hub navigation. */
+window.__ckErrLast=null;window.__ckErrSeen={};
+window.ckLogError=function(msg,src,line,col,err){
+  var m=String((err&&err.message)||msg||'unknown error');
+  var key=m+'|'+(src||'')+'|'+(line||0);
+  var now=Date.now();
+  if(window.__ckErrSeen[key]&&now-window.__ckErrSeen[key]<5000){if(window.__ckErrLast)window.__ckErrLast.count++;return window.__ckErrLast;}
+  window.__ckErrSeen[key]=now;
+  var stack='';try{stack=(err&&err.stack)||'';}catch(e){}
+  window.__ckErrLast={message:m,source:src||'',line:line||0,col:col||0,stack:String(stack).slice(0,2000),count:1,time:now};
+  try{if(window.console&&console.error)console.error('[CK-ERROR]',window.__ckErrLast);}catch(e){}
+  try{localStorage.setItem('ck_last_error_v1',JSON.stringify(window.__ckErrLast));}catch(e){}
+  window.__ckLastError=window.__ckErrLast;
+  return window.__ckErrLast;
+};
+window.ckShowError=function(){
+  var rec=window.__ckErrLast;
+  var d=document.getElementById('ckErrorDetail');
+  if(d&&rec){d.textContent='LAST ERROR: '+rec.message+(rec.source?'\n'+rec.source+':'+rec.line+':'+rec.col:'')+(rec.count>1?'\n(seen x'+rec.count+')':'')+'\nSaved on this device (ck_last_error_v1) — read it back from the console to report it.';d.classList.add('on');}
+  var o=document.getElementById('ckError');if(o)o.classList.add('on');
+  var l=document.getElementById('ckLoading');if(l)l.classList.remove('on');
+};
+window.ckGuardedRetry=function(){
+  if(window.__ckRetrying)return;window.__ckRetrying=true;
+  var b=document.getElementById('ckRetry');
+  if(b){b.disabled=true;b.textContent='RETRYING\u2026';}
+  if(document.hidden){window.__ckRetrying=false;if(b){b.disabled=false;b.textContent='\u21bb RETRY';}return;}
+  var n=0,t=0;try{var raw=sessionStorage.getItem('ck_retry_v1');if(raw){var o=JSON.parse(raw);n=o.n||0;t=o.t||0;}}catch(e){}
+  var now=Date.now();if(now-t>60000)n=0;
+  if(n>=3){
+    var d=document.getElementById('ckErrorDetail');
+    if(d){d.textContent='Still failing after 3 retries — the game keeps hitting the same problem. Head back to the Arcade and try again later.\nLast error: '+((window.__ckLastError&&window.__ckLastError.message)||'');d.classList.add('on');}
+    window.__ckRetrying=false;if(b){b.disabled=false;b.textContent='\u21bb RETRY';}
+    return;
+  }
+  try{sessionStorage.setItem('ck_retry_v1',JSON.stringify({n:n+1,t:now}));}catch(e){}
+  try{window.location.reload();}catch(e){}
+};
+window.addEventListener('error',function(ev){var er=ev&&ev.error;window.ckLogError(ev&&ev.message||(er&&er.message)||'ck-error',ev&&ev.filename||'',ev&&ev.lineno||0,ev&&ev.colno||0,er||null);window.ckShowError();});
+window.addEventListener('unhandledrejection',function(ev){var r=ev&&ev.reason;window.ckLogError(r&&r.message?r.message:String(r||'unhandled rejection'),'',0,0,r instanceof Error?r:null);window.ckShowError();});</script><div id="orientHint" role="status"><span id="orientHintText">🔄 ROTATE YOUR DEVICE</span><button class="oh-x" id="orientHintX" type="button" aria-label="Dismiss">✕</button></div>
 
 <div id="hud"><span>◉ <b id="hc">150</b></span><span>❤ <b id="hl">10</b></span><span>WAVE <b id="hw">0/16</b></span><span>WIND <b id="hwd">0</b></span><span>SCORE <b id="hs">0</b></span><span>BEST <b id="hb">0</b></span></div>
 <div id="wrap"><canvas id="cv" width="480" height="270"></canvas><div id="msg"></div>
@@ -727,7 +777,7 @@ function ckOnResume(){if(window.ru)window.ru();ckShowPaused(false);}
   b=ckEl('ckTutOk');if(b)b.addEventListener('click',function(){ckDismissTut();});
   b=ckEl('ckExitGo');if(b)b.addEventListener('click',function(){ckShowExit(false);ckDoExit();});
   b=ckEl('ckExitStay');if(b)b.addEventListener('click',function(){ckShowExit(false);});
-  b=ckEl('ckRetry');if(b)b.addEventListener('click',function(){try{window.location.reload();}catch(e){}});
+  b=ckEl('ckRetry');if(b)b.addEventListener('click',function(){try{if(typeof window.ckGuardedRetry==='function')window.ckGuardedRetry();else window.location.reload();}catch(e){}});
   b=ckEl('ckKeepPlaying');if(b)b.addEventListener('click',function(){var o=ckEl('ckError');if(o)o.classList.remove('on');});
   ['ckPause','ckRestart','ckSound','ckFull','ckArcade','ckHelp','ckResume','ckQuit','ckTutOk','ckExitGo','ckExitStay','ckRetry','ckKeepPlaying'].forEach(function(id){var el=ckEl(id);if(el)el.addEventListener('click',function(e){e.stopPropagation();});});
   document.addEventListener('keydown',function(e){if(e&&e.key==='Escape'){if(ckExitOpen)ckShowExit(false);else if(typeof paused!=='undefined'&&paused)ckOnResume();}});
@@ -864,14 +914,27 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ /* ARC-QUALITY (2026-11-22): never inject inside the hub iframe —
+    the hub has its own pill; a second one stacks on the controls.
+    Standalone (top-level) still gets it. */
+ try{if(window.parent&&window.parent!==window)return;}catch(e){return;}
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};
  const counts={low:0,medium:9,high:20,ultra:36};let current='medium';
  try{const saved=localStorage.getItem(KEY);if(levels.includes(saved))current=saved;}catch(e){}
- const widget=document.createElement('div');widget.id='arc-quality-widget';
+ /* IFRAME GUARD (2026-11-22): the hub already injects its own Graphics pill;
+    when this game runs inside the hub iframe (window.parent!==window) never
+    inject a second one. The quality classes + fx canvas below still apply the
+    saved setting (same localStorage key the hub pill writes), so the hub pill
+    keeps controlling quality. Standalone, the pill is injected as before. */
+ const inHubFrame=(function(){try{return window.parent!==window;}catch(e){return true;}})();
+ let widget=null;
+ if(!inHubFrame){
+ const widget0=document.createElement('div');widget0.id='arc-quality-widget';widget=widget0;
  widget.innerHTML='<button id="arc-quality-toggle" type="button" aria-expanded="false" aria-controls="arc-quality-menu">✦ Graphics: <span id="arc-quality-current">Medium</span></button><div id="arc-quality-menu" role="group" aria-label="Graphics quality" aria-hidden="true"><strong>Graphics quality</strong>'+levels.map(v=>'<button type="button" data-quality="'+v+'" aria-pressed="false"><span>'+labels[v]+'</span><span aria-hidden="true">'+(v==='low'?'◌':v==='medium'?'◐':v==='high'?'✧':'✦')+'</span></button>').join('')+'<small id="arc-quality-description"></small></div>';
  document.body.appendChild(widget);
+ }
  const fx=document.createElement('canvas');fx.id='arc-quality-fx';fx.setAttribute('aria-hidden','true');document.body.appendChild(fx);
  const ctx=fx.getContext('2d');let w=0,h=0,dpr=1,particles=[],bursts=[],raf=0,last=0;
  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -880,20 +943,20 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
  function burst(x,y){if(current==='low'||reduced)return;const n=current==='ultra'?22:current==='high'?13:6;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(Math.random()-.5)*.35,s=1+Math.random()*(current==='ultra'?3:2);bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:1+Math.random()*2});}}
  function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)return;if(t-last<32){raf=requestAnimationFrame(frame);return;}last=t;ctx.clearRect(0,0,w,h);
   for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}p.phase+=.018;ctx.globalAlpha=p.a*(.65+.35*Math.sin(p.phase));ctx.fillStyle=current==='ultra'?'#9fe7ff':'#8ecfff';ctx.shadowBlur=current==='ultra'?12:6;ctx.shadowColor='#63aaff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
-  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
+  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
   raf=requestAnimationFrame(frame);
  }
  function syncFrame(){if(document.hidden||current==='low'||reduced){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(frame);}
  document.addEventListener('visibilitychange',syncFrame);window.addEventListener('pageshow',syncFrame);
  resize();addEventListener('resize',resize,{passive:true});
  function apply(value,save=true){if(!levels.includes(value))return;current=value;document.body.classList.remove(...levels.map(v=>'arc-quality-'+v));document.body.classList.add('arc-quality-'+value);
-  widget.querySelector('#arc-quality-current').textContent=labels[value];widget.querySelector('#arc-quality-description').textContent=descriptions[value];widget.querySelectorAll('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===value)));
+  if(widget){widget.querySelector('#arc-quality-current').textContent=labels[value];widget.querySelector('#arc-quality-description').textContent=descriptions[value];widget.querySelectorAll('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===value)));}
   document.querySelectorAll('canvas').forEach(c=>{try{const c2=c.getContext('2d');if(c2){c2.imageSmoothingEnabled=value!=='low';if('imageSmoothingQuality'in c2)c2.imageSmoothingQuality=value==='ultra'?'high':value==='high'?'high':'medium';}}catch(e){}});
   if(save){try{localStorage.setItem(KEY,value)}catch(e){}}seed();if(value==='low'){if(raf)cancelAnimationFrame(raf);raf=0;ctx.clearRect(0,0,w,h);bursts=[];}syncFrame();window.dispatchEvent(new CustomEvent('arcadio:graphicsqualitychange',{detail:{quality:value}}));
  }
- const toggle=widget.querySelector('#arc-quality-toggle'),menu=widget.querySelector('#arc-quality-menu');toggle.addEventListener('click',()=>{const open=menu.getAttribute('aria-hidden')==='true';menu.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));});
+ if(widget){const toggle=widget.querySelector('#arc-quality-toggle'),menu=widget.querySelector('#arc-quality-menu');toggle.addEventListener('click',()=>{const open=menu.getAttribute('aria-hidden')==='true';menu.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));});
  widget.querySelectorAll('[data-quality]').forEach(b=>b.addEventListener('click',()=>{apply(b.dataset.quality);menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}));
- document.addEventListener('click',e=>{if(!widget.contains(e.target)){menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}});
+ document.addEventListener('click',e=>{if(!widget.contains(e.target)){menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}});}
  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('canvas'))burst(e.clientX,e.clientY)},{passive:true});
  document.addEventListener('keydown',e=>{if([' ','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){const c=document.querySelector('canvas');if(c){const r=c.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2)}}});
  apply(current,false);if(reduced)fx.style.display='none';syncFrame();

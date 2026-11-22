@@ -247,6 +247,18 @@ body.paused *{animation-play-state:paused !important}
   .nav a{padding:11px 14px;font-size:13px}
   .pack .sats{display:none}
   .av-row{gap:8px}
+  /* --- 390px portrait fit (2026-11-22 redesign, shared both copies) --- */
+  /* 16px type on fields stops iOS focus-zoom; taller padding = 44px+ targets */
+  input[type=text],select,textarea{font-size:16px}
+  input[type=text],select{padding:11px 12px}
+  .row input[type=text],.row select{max-width:100%}
+  /* long links / codes in chat + botline wrap instead of overflowing */
+  .cmsg{overflow-wrap:anywhere}
+  /* command chips + lobby DUEL buttons: 44px touch targets */
+  .cmd{min-height:44px;padding:10px 15px}
+  .pcard button{min-height:44px}
+  /* draw tools: color dots 44px (row already wraps) */
+  .draw-tools .sw{width:44px;height:44px;min-height:44px}
 }
 </style>
 </head>
@@ -2454,6 +2466,7 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ if (window.parent && window.parent !== window) return; /* framed (hub game frame): the top page owns the graphics pill */
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};
@@ -2470,7 +2483,7 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
  function burst(x,y){if(current==='low'||reduced)return;const n=current==='ultra'?22:current==='high'?13:6;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(Math.random()-.5)*.35,s=1+Math.random()*(current==='ultra'?3:2);bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:1+Math.random()*2});}}
  function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)return;if(t-last<32){raf=requestAnimationFrame(frame);return;}last=t;ctx.clearRect(0,0,w,h);
   for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}p.phase+=.018;ctx.globalAlpha=p.a*(.65+.35*Math.sin(p.phase));ctx.fillStyle=current==='ultra'?'#9fe7ff':'#8ecfff';ctx.shadowBlur=current==='ultra'?12:6;ctx.shadowColor='#63aaff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
-  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
+  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
   raf=requestAnimationFrame(frame);
  }
  function syncFrame(){if(document.hidden||current==='low'||reduced){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(frame);}

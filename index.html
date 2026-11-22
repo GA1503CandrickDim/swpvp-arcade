@@ -37,7 +37,7 @@ h1 b{color:#ff4040;text-shadow:0 0 18px rgba(255,64,64,.45)}
 .grp{display:flex;align-items:center;gap:10px;color:#ff4040;letter-spacing:4px;font-size:12px;font-weight:700;margin:22px 0 12px}
 .grp::before,.grp::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,64,64,.6))}
 .grp::after{background:linear-gradient(90deg,rgba(255,64,64,.6),transparent)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;grid-auto-rows:1fr}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-rows:1fr}
 .game{display:flex;flex-direction:column;justify-content:center;text-decoration:none;color:#fff;background:linear-gradient(180deg,#171717,#0e0e0e);border:1px solid #ff4040;border-top-width:3px;border-radius:16px;padding:16px 10px 14px;min-height:118px;box-shadow:0 6px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
 button.game{font:inherit;cursor:pointer;width:100%;text-align:center}
 a.game{text-align:center}
@@ -118,8 +118,8 @@ a.game{text-align:center}
   #topbar .modeName{font-size:12px;letter-spacing:1px}
   #topbar .wallet{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;line-height:1.3;text-align:right}
 }
-/* ORIENTATION HINT (Cee 2026-11-04): rotate-device pill, shown only when the locked game's orientation doesn't match the device's. pointer-events:none on the pill so the game stays playable behind it; only the dismiss button is tappable. */
-#orientHint{display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:50;align-items:center;gap:8px;background:rgba(5,5,5,.94);border:1px solid #ff4040;border-radius:999px;padding:8px 8px 8px 14px;font-size:13px;font-weight:700;letter-spacing:1px;color:#efe6ff;box-shadow:0 4px 16px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+/* ORIENTATION HINT (Cee 2026-11-04): rotate-device pill, shown only when the locked game's orientation doesn't match the device's. pointer-events:none on the pill so the game stays playable behind it; only the dismiss button is tappable. ROTATE PILL 2026-11-22: top:56px -> top:320px — old spot sat on landscape games' own top bar (ckBar) in portrait; 320px clears the tallest top stack (Dino ckBar+h1+3-row hud ends ~260px into the frame, pessimistic) and stays off bottom touch controls. */
+#orientHint{display:none;position:fixed;top:320px;left:50%;transform:translateX(-50%);z-index:50;align-items:center;gap:8px;background:rgba(5,5,5,.94);border:1px solid #ff4040;border-radius:999px;padding:8px 8px 8px 14px;font-size:13px;font-weight:700;letter-spacing:1px;color:#efe6ff;box-shadow:0 4px 16px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 #orientHint.on{display:flex}
 #orientHint .oh-x{pointer-events:auto;background:rgba(255,64,64,.16);border:1px solid rgba(255,64,64,.6);color:#ff4040;font:inherit;font-weight:800;font-size:12px;border-radius:999px;padding:4px 10px;cursor:pointer}
 
@@ -168,8 +168,9 @@ a.arctab{cursor:pointer}
 .hero-ctl{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:10px}
 .hero-ctl>button{min-width:44px;min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:#141414;color:#fff;font:inherit;font-size:16px;cursor:pointer}
 .hero-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.hero-dots button{min-width:12px;min-height:12px;width:12px;height:12px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:transparent;cursor:pointer}
-.hero-dots button.on{background:#ff4040;border-color:#ff4040}
+.hero-dots button{box-sizing:content-box;min-width:12px;min-height:12px;width:12px;height:12px;padding:16px;margin:-16px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.hero-dots button::after{content:"";width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.4)}
+.hero-dots button.on::after{background:#ff4040;border-color:#ff4040}
 #heroCount{color:#b5b5b5;font-size:13px;font-weight:700;min-width:44px;text-align:center}
 .floor-sub{text-align:center;color:#c9a6ff;letter-spacing:3px;font-size:11px;font-weight:700;margin:-6px 0 10px}
 .floor-filter{display:flex;justify-content:center;margin:0 0 12px}
@@ -307,7 +308,7 @@ body:not(.tavern-view) #tavern-section{display:none}
 <nav class="dash-nav" aria-label="Sections">
 <p class="dash-nav-h">🎮 GAMES</p>
 <button type="button" data-nav="deck">▦ Command Deck</button>
-<button type="button" data-nav="floor">🎮 Arcade Floor <span class="dash-count">10 GAMES</span></button>
+<button type="button" data-nav="floor">🎮 Arcade Floor <span class="dash-count">15 GAMES</span></button>
 <button type="button" data-nav="fight">🗡 Vanix Fight</button>
 <button type="button" data-nav="roster">👥 Fighter Roster</button>
 <button type="button" data-nav="tavern">🍺 Open Tavern</button><p class="dash-nav-h">🍺 TAVERN TOOLS</p>
@@ -329,7 +330,7 @@ body:not(.tavern-view) #tavern-section{display:none}
 <button type="button" class="game town" data-mode="town" data-search="wraith town gta drive missions empire open world vanix fight 1v1 2v2 3v3 showdown moba arcade"><span class="i">🏙️</span><span class="t">WRAITH TOWN</span><span class="d">GTA × Savage Wraith — drive the open town, run missions, grow your empire. Walk into Vanix Fight (1V1 · 2V2 · 3V3 · Showdown · MOBA · 30 fighters) + the arcade machines.</span><span class="c">CONTROLS: Drive + missions — park on a glowing door mat to enter a game</span><span class="b" data-best="town">🏆 BEST: —</span><span class="b" data-plays="town">▶ PLAYS: —</span></button>
 <button type="button" class="game delve" data-mode="delve" data-search="delve dungeon crawl dig loot survive"><span class="i">⛏️</span><span class="t">DELVE</span><span class="d">Dig down deep. Fight, loot, and climb back out.</span><span class="c">CONTROLS: D-pad + buttons — dig · fight · loot</span><span class="b" data-best="delve">🏆 BEST: —</span><span class="b" data-plays="delve">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="sav" data-search="sav arcade classic original"><span class="i">💾</span><span class="t">SAV</span><span class="d">The original SAV arcade game. Old school, fast, and mean.</span><span class="c">CONTROLS: D-pad + buttons</span><span class="b" data-best="sav">🏆 BEST: —</span><span class="b" data-plays="sav">▶ PLAYS: —</span></button>
-<button type="button" class="game pet" data-mode="pet" data-search="wraith pet buddy raise feed grow"><span class="i">🐾</span><span class="t">WRAITH PET</span><span class="d">Your buddy lives in your house. Feed it, play, watch it grow.</span><span class="c">CONTROLS: Tap + buttons — feed · play · grow</span></button>
+<button type="button" class="game fight" data-mode="fight" data-search="vanix fight 1v1 2v2 3v3 showdown moba boss brawl punch kick block special kavio"><span class="i">🗡</span><span class="t">VANIX FIGHT</span><span class="d">Pick your wraith and throw hands — 1v1, 2v2 tag, 3v3, showdown, arena waves, or tower defense. 30 fighters.</span><span class="c">CONTROLS: D-pad + buttons — punch · kick · block · special</span><span class="b" data-best="fight">🏆 BEST: —</span><span class="b" data-plays="fight">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="tetris" data-search="tetris puzzle stack clear survive blocks"><span class="i">🧱</span><span class="t">TETRIS</span><span class="d">Stack the blocks, clear the lines. Fast fingers, faster thinking.</span><span class="c">CONTROLS: D-pad + rotate</span><span class="b" data-best="tetris">🏆 BEST: —</span><span class="b" data-plays="tetris">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="invader" data-search="star invader shooter blast wave dodge aim"><span class="i">👾</span><span class="t">STAR INVADER</span><span class="d">Shoot the invaders out of the sky before they land.</span><span class="c">CONTROLS: D-pad + fire</span><span class="b" data-best="invader">🏆 BEST: —</span><span class="b" data-plays="invader">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="slimeball" data-search="slimeball slime devour grow smash bounce"><span class="i">🫐</span><span class="t">SLIMEBALL</span><span class="d">You're the slime. Bounce, smash, and devour everything.</span><span class="c">CONTROLS: Tilt or D-pad</span><span class="b" data-best="slimeball">🏆 BEST: —</span><span class="b" data-plays="slimeball">▶ PLAYS: —</span></button>
@@ -376,7 +377,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')charClose();
 <div class="hero-slides" id="heroSlides">
 <article class="hero-slide active" data-hero="fight"><div class="hero-art hero-art-fight" aria-hidden="true"><span class="hero-glyph">💀</span></div><div class="hero-copy"><span class="hero-badge">FEATURED FIGHT</span><span class="hero-tag">1V1 · 2V2 · 3V3 · SHOWDOWN · WAVES · DEFENSE</span><h2 class="hero-title">VANIX <em>FIGHT</em></h2><p class="hero-lede">Pick your wraith and throw hands — 1v1, 2v2 tag, 3v3, showdown, arena waves, or tower defense. Punch, kick, block and specials — every fighter blocks their own way, and Kavio phases clean through shots.</p><div class="hero-btns"><button type="button" class="hero-play" data-hero-play="fight">▶ PLAY NOW</button><button type="button" class="hero-alt" data-hero-go="fight">PICK YOUR FIGHTER</button></div><dl class="hero-meta"><div><dt>CONTROLS</dt><dd>D-pad + buttons</dd></div><div><dt>TIME</dt><dd>About 3 min a match</dd></div><div><dt>BEST</dt><dd>Win streak: 7</dd></div></dl></div></article>
 <article class="hero-slide" data-hero="delve"><div class="hero-art hero-art-delve" aria-hidden="true"><span class="hero-glyph">⛏️</span></div><div class="hero-copy"><span class="hero-badge">DUNGEON CRAWL</span><span class="hero-tag">DIG DOWN · LOOT · SURVIVE</span><h2 class="hero-title">DELVE</h2><p class="hero-lede">Dig down deep. Fight, loot, and climb back out — every run digs deeper.</p><div class="hero-btns"><button type="button" class="hero-play" data-hero-play="delve">▶ PLAY NOW</button><button type="button" class="hero-alt" data-hero-go="delve">DIG DOWN</button></div><dl class="hero-meta"><div><dt>CONTROLS</dt><dd>D-pad + buttons</dd></div><div><dt>TIME</dt><dd>About 10 min a run</dd></div><div><dt>BEST</dt><dd>Deepest floor, saved on-device</dd></div></dl></div></article>
-<article class="hero-slide" data-hero="pet"><div class="hero-art hero-art-glyph hero-art-pet" aria-hidden="true"><span class="hero-glyph">🐾</span></div><div class="hero-copy"><span class="hero-badge">PET SIM</span><span class="hero-tag">RAISE YOUR WRAITH PET</span><h2 class="hero-title">WRAITH <em>PET</em></h2><p class="hero-lede">Your buddy lives in your house. Feed it, play with it, and watch it grow — it follows you everywhere.</p><div class="hero-btns"><button type="button" class="hero-play" data-hero-play="pet">▶ PLAY NOW</button><button type="button" class="hero-alt" data-hero-go="pet">WAKE UP AT HOME</button></div><dl class="hero-meta"><div><dt>CONTROLS</dt><dd>Tap + buttons</dd></div><div><dt>TIME</dt><dd>A few minutes a visit</dd></div><div><dt>BEST</dt><dd>Buddy’s stage, saved on-device</dd></div></dl></div></article>
 <article class="hero-slide" data-hero="tetris"><div class="hero-art hero-art-glyph hero-art-tetris" aria-hidden="true"><span class="hero-glyph">🧱</span></div><div class="hero-copy"><span class="hero-badge">PUZZLE</span><span class="hero-tag">STACK · CLEAR · SURVIVE</span><h2 class="hero-title">TETRIS</h2><p class="hero-lede">Stack the blocks, clear the lines. Fast fingers, faster thinking.</p><div class="hero-btns"><button type="button" class="hero-play" data-hero-play="tetris">▶ PLAY NOW</button><button type="button" class="hero-alt" data-hero-go="tetris">STACK THE BLOCKS</button></div><dl class="hero-meta"><div><dt>CONTROLS</dt><dd>D-pad + rotate</dd></div><div><dt>TIME</dt><dd>About 5 min a run</dd></div><div><dt>BEST</dt><dd>Top score, saved on-device</dd></div></dl></div></article>
 <article class="hero-slide" data-hero="invader"><div class="hero-art hero-art-glyph hero-art-invader" aria-hidden="true"><span class="hero-glyph">👾</span></div><div class="hero-copy"><span class="hero-badge">SHOOTER</span><span class="hero-tag">BLAST THE WAVE</span><h2 class="hero-title">STAR <em>INVADER</em></h2><p class="hero-lede">Shoot the invaders out of the sky before they land. Dodge, aim, and clear the wave.</p><div class="hero-btns"><button type="button" class="hero-play" data-hero-play="invader">▶ PLAY NOW</button><button type="button" class="hero-alt" data-hero-go="invader">BLAST OFF</button></div><dl class="hero-meta"><div><dt>CONTROLS</dt><dd>D-pad + fire</dd></div><div><dt>TIME</dt><dd>About 3 min a run</dd></div><div><dt>BEST</dt><dd>Top score, saved on-device</dd></div></dl></div></article>
 <article class="hero-slide" data-hero="slimeball"><div class="hero-art hero-art-glyph hero-art-slimeball" aria-hidden="true"><span class="hero-glyph">🫐</span></div><div class="hero-copy"><span class="hero-badge">SLIME ARCADE</span><span class="hero-tag">DEVOUR · GROW · SMASH</span><h2 class="hero-title">SLIMEBALL</h2><p class="hero-lede">You’re the slime. Bounce, smash, and devour everything in your path — eat it and grow stronger.</p><div class="hero-btns"><button type="button" class="hero-play" data-hero-play="slimeball">▶ PLAY NOW</button><button type="button" class="hero-alt" data-hero-go="slimeball">START SLIMING</button></div><dl class="hero-meta"><div><dt>CONTROLS</dt><dd>Tilt or D-pad</dd></div><div><dt>TIME</dt><dd>About 3 min a run</dd></div><div><dt>BEST</dt><dd>Top score, saved on-device</dd></div></dl></div></article>
@@ -387,7 +387,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')charClose();
 <div class="hero-ctl">
 <button type="button" id="heroPrev" aria-label="Previous game">‹</button>
 <div class="hero-dots" id="heroDots" role="tablist" aria-label="Choose a game"></div>
-<span id="heroCount" aria-live="polite">1/9</span>
+<span id="heroCount" aria-live="polite">1/8</span>
 <button type="button" id="heroPause" aria-label="Pause auto-rotate" aria-pressed="false">⏸</button>
 <button type="button" id="heroNext" aria-label="Next game">›</button>
 </div>
@@ -449,7 +449,6 @@ var CARDMAP = {
   "tetris": {"file": "tetris.html", "go": null},
   "invader": {"file": "star-invader.html", "go": null},
   "defense": {"page": "wraith-defense.html"},
-  "pet": {"page": "wraith-pet.html"},
   "tavern": {"page": "tavern.html"},
   "worldpet": {"page": "wraith-pet.html"},
   "worlddefense": {"page": "wraith-defense.html"}
@@ -800,8 +799,8 @@ window.__hubScores={refresh:hubRefreshScores,games:HUB_GAMES,bestText:hubBestTex
 </script>
 <script>
 /* ===== HERO SHUFFLE 2026-11-04 (card-grid redesign; hub redesign: the
-   carousel IS the picker now — no card grid): auto-rotates the 9 hero
-   slides (8 games + Tavern) every 2.6s with a crossfade. PLAY NOW launches
+   carousel IS the picker now — no card grid): auto-rotates the 8 hero
+   slides (7 games + Tavern) every 2.6s with a crossfade. PLAY NOW launches
    the showing game via playMode; swipe left/right to pick. Pauses on
    hover/focus, when the tab is hidden, when the hero is off-screen, and
    never auto-plays for reduced-motion users. */
@@ -1281,6 +1280,7 @@ body.arc-quality-ultra canvas{filter:saturate(var(--arc-q-sat)) contrast(var(--a
 body.arc-quality-high canvas:not([width="40"]):not([width="64"]):not([width="96"]){outline:1px solid rgba(135,205,255,.14);outline-offset:1px}
 body.arc-quality-ultra canvas:not([width="40"]):not([width="64"]):not([width="96"]){outline:1px solid rgba(135,205,255,.23);outline-offset:2px}
 #arc-quality-widget{position:fixed;z-index:2147483000;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:600 12px/1.3 system-ui,sans-serif;color:#f4f7ff}
+body.playing #arc-quality-widget{display:none}
 #arc-quality-toggle{border:1px solid #6288b9;background:rgba(10,17,31,.94);color:#fff;border-radius:999px;padding:9px 13px;box-shadow:0 4px 18px #0008;cursor:pointer;backdrop-filter:blur(10px)}
 #arc-quality-menu{display:none;position:absolute;right:0;bottom:44px;min-width:176px;padding:10px;background:rgba(9,15,28,.97);border:1px solid #456184;border-radius:14px;box-shadow:0 8px 28px #000a;backdrop-filter:blur(14px)}
 #arc-quality-menu[aria-hidden="false"]{display:block}
@@ -1296,6 +1296,10 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ /* ARC-QUALITY (2026-11-22): never inject inside the hub iframe —
+    the hub has its own pill; a second one stacks on the controls.
+    Standalone (top-level) still gets it. */
+ try{if(window.parent&&window.parent!==window)return;}catch(e){return;}
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};
@@ -1312,7 +1316,7 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
  function burst(x,y){if(current==='low'||reduced)return;const n=current==='ultra'?22:current==='high'?13:6;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(Math.random()-.5)*.35,s=1+Math.random()*(current==='ultra'?3:2);bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:1+Math.random()*2});}}
  function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)return;if(t-last<32){raf=requestAnimationFrame(frame);return;}last=t;ctx.clearRect(0,0,w,h);
   for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}p.phase+=.018;ctx.globalAlpha=p.a*(.65+.35*Math.sin(p.phase));ctx.fillStyle=current==='ultra'?'#9fe7ff':'#8ecfff';ctx.shadowBlur=current==='ultra'?12:6;ctx.shadowColor='#63aaff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
-  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
+  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
   raf=requestAnimationFrame(frame);
  }
  function syncFrame(){if(document.hidden||current==='low'||reduced){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(frame);}

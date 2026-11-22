@@ -135,6 +135,35 @@ body{max-width:720px;margin:0 auto}#fightRoot{background:#07070d}#fightRoot #fMo
 .vf-sel-bottom{flex-wrap:wrap;gap:6px}
 #fightRoot #ov .vf-chip{font-size:10px;padding:8px 2px;white-space:normal;line-height:1.2}
 #fightRoot #ov .vf-ok{padding:8px 12px;font-size:13px}
+/* LANDSCAPE SHORT-FIT 2026-11-22 (audit finding 3+4): the desktop FIT-FIX
+   #ov{overflow:hidden} beat the portrait scroll rule at this width, so the
+   select bottom chips (MODES / mode chips / OK) and the mode-select
+   Brightness/Gyro/Settings rows sat below the ~359px-tall landscape
+   iframe. #ov scrolls now (with #ovb overflow visible so the scroll can
+   actually reach clipped content), the centre column sheds ~40px of
+   margins/lore slack, the 6v6 map thumbs shrink, and the mode grid
+   compacts to fit. Layout only — no gameplay, fighter, or stats change. */
+#fightRoot #ov{overflow-y:auto;overflow-x:hidden;touch-action:pan-y}
+#fightRoot #ovb{overflow:visible}
+.vf-stage-h{margin-top:4px}
+.vf-stage-row{margin-top:2px}
+.vf-map-row{margin-top:2px}
+.vf-map{padding:2px}
+.vf-map canvas{width:64px;height:auto}
+.vf-pick-h{margin-top:4px}
+.vf-picked{margin-top:2px}
+.vf-hint{margin-top:2px}
+.vf-lore{min-height:0;margin-top:2px;font-size:10px}
+.vf-sel-bottom{margin-top:4px}
+#fightRoot #fModeSel{padding:10px 12px}
+#fightRoot #fModeSel h1{font-size:18px;margin:0 0 2px}
+#fightRoot #fModeSel p{font-size:11px;margin:2px 0}
+#fightRoot #fModeSel .mode-row{gap:8px;margin:6px 0}
+#fightRoot #fModeSel .mode-row button{width:160px;padding:8px}
+#fightRoot #fModeSel .mode-row button b{font-size:14px;margin-bottom:3px}
+#fightRoot #fModeSel .mode-row button span{font-size:10px;line-height:1.3}
+#fightRoot #fModeSel .bright-btn{display:inline-block;margin:4px 3px 0;padding:8px 12px}
+#fightRoot #fModeSel .hz-label{margin:4px 0 0}
 }
 </style>
 <style>
@@ -5185,6 +5214,10 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ /* ARC-QUALITY (2026-11-22): never inject inside the hub iframe —
+    the hub has its own pill; a second one stacks on the controls.
+    Standalone (top-level) still gets it. */
+ try{if(window.parent&&window.parent!==window)return;}catch(e){return;}
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};

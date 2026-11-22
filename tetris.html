@@ -1,5 +1,8 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>VANIX TETRIS</title><style>
 html,body{margin:0;padding:0;background:#050505;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* MOBILE FIT (2026-11-22): never scroll sideways on phones — a wide canvas
+   or a long row must clip, not push the page wider than 390px. */
+@media (max-width:520px){html,body{overflow-x:hidden}}
 .back{display:block;text-align:center;color:#ffd23f;margin:12px 0 6px;text-decoration:none;font-weight:bold}
 .wrap{max-width:460px;margin:0 auto;padding:0 10px 24px}
 /* Tetris compacting: board + sidebar side-by-side, board 220px, tighter controls — layout only, no gameplay change */
@@ -54,7 +57,7 @@ body{padding-top:78px !important}
 body{padding-top:108px!important}
 </style>
 </head><body><!-- CHECKLIST KIT 2026-11-05 -->
-<div class="ck-bar" role="toolbar" aria-label="Game controls"><div class="ck-top"><span class="ck-title">TETRIS</span><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div><div class="ck-row"><button type="button" id="ckPause">&#9208; PAUSE</button><button type="button" id="ckRestart">&#8635; RESTART</button><button type="button" id="ckSound">&#128266; SOUND ON</button><button type="button" id="ckFull">&#9974; FULLSCREEN</button><button type="button" id="ckArcade">&#8962; ARCADE</button><button type="button" id="ckHelp" aria-label="How to play">?</button></div><div class="ck-best" id="ckBest">BEST: 0</div></div>
+<div class="ck-bar" role="toolbar" aria-label="Game controls"><div class="ck-top"><span class="ck-title">TETRIS</span><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div><div class="ck-row"><button type="button" id="ckPause">&#9208; PAUSE</button><button type="button" id="ckRestart">&#8635; RESTART</button><button type="button" id="ckSound">&#128266; SOUND</button><button type="button" id="ckFull">&#9974; FULL</button><button type="button" id="ckArcade">&#8962; ARCADE</button><button type="button" id="ckHelp" aria-label="How to play">?</button></div><div class="ck-best" id="ckBest">BEST: 0</div></div>
 
 <div class="ck-ov on" id="ckLoading" role="status"><div class="ck-box"><h2>LOADING&hellip;</h2><p>Setting up the game.</p></div></div>
 <div class="ck-ov" id="ckTut" role="dialog" aria-modal="true" aria-label="How to play"><div class="ck-box"><h2>HOW TO PLAY</h2><p><b>GOAL:</b> Stack the falling blocks and clear lines. Don&rsquo;t let the stack reach the top.</p>
@@ -598,6 +601,10 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ /* ARC-QUALITY (2026-11-22): never inject inside the hub iframe —
+    the hub has its own pill; a second one stacks on the controls.
+    Standalone (top-level) still gets it. */
+ try{if(window.parent&&window.parent!==window)return;}catch(e){return;}
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};
@@ -614,7 +621,7 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
  function burst(x,y){if(current==='low'||reduced)return;const n=current==='ultra'?22:current==='high'?13:6;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(Math.random()-.5)*.35,s=1+Math.random()*(current==='ultra'?3:2);bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:1+Math.random()*2});}}
  function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)return;if(t-last<32){raf=requestAnimationFrame(frame);return;}last=t;ctx.clearRect(0,0,w,h);
   for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}p.phase+=.018;ctx.globalAlpha=p.a*(.65+.35*Math.sin(p.phase));ctx.fillStyle=current==='ultra'?'#9fe7ff':'#8ecfff';ctx.shadowBlur=current==='ultra'?12:6;ctx.shadowColor='#63aaff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
-  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
+  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
   raf=requestAnimationFrame(frame);
  }
  function syncFrame(){if(document.hidden||current==='low'||reduced){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(frame);}

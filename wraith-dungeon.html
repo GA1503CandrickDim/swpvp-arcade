@@ -41,7 +41,8 @@ canvas{display:block;width:100%;height:auto;background:#0a0a14;touch-action:none
 #craftReq{color:#fc3;font-size:11px;margin:6px 0 0}
 
 #ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07070d;text-align:center;z-index:10;overflow-y:auto;padding:10px}
-@media (max-height:500px){#ov{justify-content:flex-start}}
+@media (max-height:900px){#ov{justify-content:flex-start}}
+#ov{touch-action:pan-y;overscroll-behavior:contain}
 #ov h1{color:#fc3;letter-spacing:3px;margin:0 0 8px;font-size:20px}
 #ov p{margin:4px 0;color:#ccc;font-size:12px;line-height:1.5}
 #ov button{margin:4px;padding:10px 16px;background:#fc3;color:#000;border:0;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer}
@@ -79,6 +80,16 @@ html{background:#07070d}
 #ov .hsel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 #ov .hsel button{margin:0;padding:8px 10px;font-size:12px;flex:1 1 30%}
 #ov .hsel button.sel{background:#fc3;color:#000}
+/* HERO-SELECT CONTRAST (2026-11-22): !important beats the inline hero
+   colour — a selected card is black-on-yellow, spans included. Unselected
+   cards keep their hero colour on the dark background. */
+#ov .hsel button.sel{color:#000!important}
+#ov .hsel button.sel span{color:#222!important}
+#ov .hpor{width:56px;height:56px;object-fit:contain;display:block;margin:0 auto 4px;background:#0d0d12;border-radius:8px}
+#ovb{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center}
+#ov .hsel{width:100%}
+.ov-actions{position:sticky;bottom:0;background:#07070d;border-top:1px solid #333;padding:10px 0 6px;width:100%;text-align:center;z-index:2}
+@media (max-width:520px){#ov .hsel .hlore{display:none}#ov .hsel button{padding:6px 8px;font-size:11px}#ov .hpor{width:44px;height:44px}}
 
 /* MERGED ADDITIONS — Escape HUD + Escape action grid (mirrors Delve #acts). */
 #actsE{display:grid;grid-template-columns:repeat(4,56px);grid-auto-rows:minmax(56px,auto);gap:6px}
@@ -506,6 +517,21 @@ html,body{touch-action:none;overscroll-behavior:none}
 .ck-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .ck-btns button{flex:1;min-height:44px;min-width:120px;border-radius:999px;font:inherit;font-weight:800;letter-spacing:1px;font-size:14px;cursor:pointer;color:#fff;background:#1c1426;border:2px solid #7b2ff7}
 .ck-btns button.go{background:linear-gradient(90deg,#ff4040,#a86bff);border-color:transparent}
+/* TUTORIAL CARDS + DIALOG FIT (2026-11-22): the old how-to box was taller
+   than a phone viewport and GOT IT could not be reached. .ck-box now caps
+   at the viewport and the card area scrolls internally; the tutorial is
+   4 swipeable/tappable cards instead of one long keyboard-heavy scroll. */
+.ck-box{max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
+.ck-cards{position:relative;overflow-y:auto;min-height:0;flex:1;touch-action:pan-y}
+.ck-card{display:none;text-align:left;font-size:14px;line-height:1.65;color:#ddd}
+.ck-card.on{display:block}
+.ck-card .ck-ch{font-size:17px;font-weight:900;letter-spacing:1px;color:#ff4d6d;margin-bottom:8px;text-align:center}
+.ck-card b{color:#ffd94d}
+.ck-card .ck-kb{display:block;margin-top:10px;font-size:12px;color:#999}
+.ck-dots{display:flex;gap:8px;justify-content:center;padding:12px 0 4px;flex:none}
+.ck-dots button{width:12px;height:12px;min-width:0;min-height:0;padding:0;border-radius:50%;border:2px solid #7b2ff7;background:transparent;cursor:pointer}
+.ck-dots button.on{background:#ffd94d;border-color:#ffd94d}
+#ckTut .ck-btns{flex:none;margin-top:8px}
 #ckPaused{top:auto;align-items:flex-end;background:rgba(10,6,16,.97);border-top:2px solid #7b2ff7;padding:10px 12px}
 #ckPaused .ck-box{max-width:560px;border:none;background:transparent;padding:0}
 #ckPaused .ck-t{margin-bottom:8px}
@@ -533,9 +559,9 @@ html,body{touch-action:none;overscroll-behavior:none}
 <div id="modeSel" style="display:none"><h1>CHARACTER SELECTION</h1><p>WRAITH STAND + BRAWL — ONE GAME, ARENA WAVES + TEAM BRAWLS</p><p class="step">1 — PICK YOUR FIGHTER</p><div class="selgrid" id="selGrid"></div><p id="selLine">FIGHTER: KAVIO — FAN SHOT</p><p class="step">2 — PICK A MODE — YOUR FIGHTER CARRIES INTO THE FIGHT</p><div class="mode-row"><button id="mBtnStand" class="sel" onclick="goStand()"><b>STAND</b><span>Arena waves — pick a hero, hold the arena</span></button><button id="mBtnTrio" onclick="goBrawl3()"><b>3V3</b><span>Tag team — pick 3, one fights at a time, TAG to swap</span></button><button id="mBtnBrawl" onclick="goBrawlSolo()"><b>BRAWL</b><span>Solo showdown — 6 brawlers, last one standing</span></button></div><p><button id="selStartBtn" onclick="selStart()">▶ START — STAND</button></p><p>KEYBOARD: ← → PICK FIGHTER · ↑ ↓ PICK MODE · ENTER START · 1–3 JUMP TO A MODE</p><p><button onclick="cycleBrightness()" style="font-size:13px">🔆 BRIGHTNESS: HIGH</button></p><p><button onclick="goModeSelect()" style="background:none;border:0;color:#fc3;text-decoration:none;font-size:12px;cursor:pointer">← WRAITH WORLD</button></p></div>
 <div id="brightOverlay" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9998;display:none"></div>
 <div id="delveGame" style="display:none">
-<div id="ckToolbar" role="toolbar" aria-label="Game controls"><span class="ck-title">WRAITH DELVE</span><button type="button" id="ckPause">⏸ PAUSE</button><button type="button" id="ckRestart">↻ RESTART</button><button type="button" id="ckSound">🔊 SOUND ON</button><button type="button" id="ckFull">⛶ FULLSCREEN</button><button type="button" id="ckArcade">⌂ ARCADE</button><button type="button" id="ckHelp" aria-label="How to play">?</button><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div>
+<div id="ckToolbar" role="toolbar" aria-label="Game controls"><span class="ck-title">WRAITH DELVE</span><button type="button" id="ckPause">⏸ PAUSE</button><button type="button" id="ckRestart">↻ RESTART</button><button type="button" id="ckSound">🔊 SOUND ON</button><button type="button" id="ckFull">⛶ FULL</button><button type="button" id="ckArcade">⌂ ARCADE</button><button type="button" id="ckHelp" aria-label="How to play">?</button><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div>
 <div id="ckBest" role="status">🏆 BEST: —</div>
-<div id="ckTut" class="ck-ov" role="dialog" aria-modal="true" aria-label="How to play Delve"><div class="ck-box"><div class="ck-t">WRAITH DELVE — HOW TO PLAY</div><div class="ck-s"><b>GOAL</b> — Room by room: clear the room, grab the sigil, take the stairs down. The Keeper guards every 3rd floor. Escape the Hollow: find 3 sigils and reach the gold door.<br><br><b>MOVE</b> — ◀ ▶ or A/D to run, ▲ or W to JUMP. Side view — gravity pulls you down, so jump and climb. SPACE or 1 = strike, Q or 2 = skill, X or 3 = MINE, Z = place a block, C = build, V = farm, T = throw, B = barricade, G = craft, SHIFT = sneak. P pauses. On touch, use the arrow pad (▲ = jump) and skill tiles.<br><br><b>MINING</b> — Punch a block a few times and it cracks, then breaks and drops its goods. X mines the block in front of you; hold DOWN + X to mine the block under your feet and dig straight down. Deeper = harder + rarer: SOFT DIRT up top, STONE, DEEP STONE, ORE ROCK, and SHARD ROCK in the deep dark. Dig up ore, craft a WRAITH PICK at the workbench to mine 2x faster, and place blocks (Z) to build stairs and climb back out.<br><br><b>HEROES</b> — Pick 1 of 7 before you delve: KYNTH, WRIGHTSMITH, NIGHTWRAITH1, GOLDRAVEN, KAVIO, BALLOON GUY, LESTES. Every hero has their own skill (Q / 2). LESTES is the shapeshifter — BELT SHIFT spins his belt spheres into BEAR, WOLF, HAWK and FIREFLY forms. Use all 4 to summon the AEGIS MECHA.<br><br><b>A RUN</b> — One run = one dungeon seed. Same seed = same dungeon. Waves spawn on every floor. Combo kills multiply your score, kills pay molecules. Hunger and fuel always drain — eat, craft, hide. When you fall, the run ends; your best score and deepest floor are saved on this device.</div><div class="ck-btns"><button type="button" id="ckTutGotit" class="go">GOT IT — DELVE!</button></div></div></div>
+<div id="ckTut" class="ck-ov" role="dialog" aria-modal="true" aria-label="How to play Delve"><div class="ck-box"><div class="ck-t">WRAITH DELVE — HOW TO PLAY</div><div class="ck-cards" id="ckTutCards"><div class="ck-card on" data-card="0"><div class="ck-ch">🎯 GOAL</div><div class="ck-cb">Room by room: clear the room, grab the sigil, take the stairs down. The Keeper guards every 3rd floor.<br><br><b>Escape the Hollow:</b> find 3 sigils and reach the gold door.</div></div><div class="ck-card" data-card="1"><div class="ck-ch">🕹️ MOVE</div><div class="ck-cb">Drag the stick to run. Tap <b>▲</b> to jump.<br><br>Tap <b>⚔ STRIKE</b> to hit, <b>✦ SKILL</b> for your hero skill, <b>＋ MORE</b> for the rest — dig, place, build, throw, barricade, craft, farm, sneak.<span class="ck-kb">Keyboard: arrows / WASD move • SPACE strike • Q skill</span></div></div><div class="ck-card" data-card="2"><div class="ck-ch">⛏️ DIG &amp; BUILD</div><div class="ck-cb">Tap <b>⛏ DIG</b> on a block to crack it — it breaks and drops its goods. Hold <b>▼ + DIG</b> to dig straight down.<br><br>Deeper = harder + rarer: soft dirt up top, shard rock in the deep dark. Craft a <b>WRAITH PICK</b> at the workbench to mine 2x faster. Place blocks to build stairs and climb back out.</div></div><div class="ck-card" data-card="3"><div class="ck-ch">🦸 HEROES &amp; RUNS</div><div class="ck-cb">Pick 1 of 7 heroes — each has their own skill. <b>LESTES</b> is the shapeshifter: BELT SHIFT spins BEAR, WOLF, HAWK and FIREFLY — use all 4 to summon the <b>AEGIS MECHA</b>.<br><br>One run = one dungeon seed. Combo kills multiply your score, kills pay molecules. Hunger and fuel always drain — eat, craft, hide.</div></div></div><div class="ck-dots" id="ckTutDots" role="tablist" aria-label="Tutorial pages"><button type="button" class="on" aria-label="Page 1"></button><button type="button" aria-label="Page 2"></button><button type="button" aria-label="Page 3"></button><button type="button" aria-label="Page 4"></button></div><div class="ck-btns"><button type="button" id="ckTutPrev">◀ BACK</button><button type="button" id="ckTutNext">NEXT ▶</button><button type="button" id="ckTutGotit" class="go">GOT IT — DELVE!</button></div></div></div>
 <div id="ckPaused" class="ck-ov" role="dialog" aria-modal="true" aria-label="Paused"><div class="ck-box"><div class="ck-t">⏸ PAUSED</div><div class="ck-btns"><button type="button" id="ckResumeBtn" class="go">▶ RESUME</button><button type="button" id="ckPauseQuitBtn">⌂ QUIT TO ARCADE</button></div></div></div>
 <div id="ckExit" class="ck-ov" role="dialog" aria-modal="true" aria-label="Exit game?"><div class="ck-box"><div class="ck-t">EXIT?</div><div class="ck-s" style="text-align:center">Your progress is saved.</div><div class="ck-btns"><button type="button" id="ckExitGo" class="go">EXIT</button><button type="button" id="ckExitStay">STAY</button></div></div></div>
 
@@ -2315,6 +2341,28 @@ function hwMenuLine(){
   var best=sv.best===null?'—':fmtTime(sv.best*60);
   return '<br>ESCAPE — BEST '+best+' • WINS '+sv.wins+' • SIGILS BEST '+sv.sigilsBest+(rooms>0?'<br>🏠 '+rooms+' SHELTER(S) BUILT IN THE HOLLOW':'');
 }
+function heroPor(i){
+  var k=(typeof HERO_SPR!=='undefined')?HERO_SPR[i]:null;
+  var src=(k&&typeof SPRITES!=='undefined'&&SPRITES[k])?SPRITES[k]:null;
+  if(src)return '<img class="hpor" src="'+src+'" alt="">';
+  return '<canvas class="hpor" width="56" height="56" data-hero="'+i+'"></canvas>';
+}
+function paintHeroPor(){
+  var cs=document.querySelectorAll('#ov canvas.hpor');
+  for(var n=0;n<cs.length;n++){
+    var c=cs[n],i=+c.getAttribute('data-hero'),g=c.getContext('2d');
+    if(!g||isNaN(i)||!HEROES[i])continue;
+    var col=HEROES[i].col;
+    g.clearRect(0,0,56,56);
+    g.fillStyle='#0d0d12';g.beginPath();g.moveTo(10,52);g.lineTo(28,13);g.lineTo(46,52);g.closePath();g.fill();
+    g.fillStyle='#1c1c26';g.fillRect(16,19,24,21);
+    g.fillStyle=col;g.beginPath();g.moveTo(16,19);g.lineTo(7,1);g.lineTo(25,16);g.closePath();g.fill();
+    g.beginPath();g.moveTo(40,19);g.lineTo(49,1);g.lineTo(31,16);g.closePath();g.fill();
+    g.fillStyle='#fc3';g.fillRect(19,25,6,6);g.fillRect(31,25,6,6);
+    g.fillStyle=col;g.fillRect(13,43,30,6);
+    g.strokeStyle='rgba(255,210,63,0.85)';g.lineWidth=2;g.beginPath();g.arc(28,30,24,0,7);g.stroke();
+  }
+}
 function renderMenu(){
   worldRoomsSync();
   var b=loadBest();
@@ -2324,9 +2372,10 @@ function renderMenu(){
   var hh=$('hhero');if(hh)hh.textContent=HEROES[selHero].name;
   var hb='';
   for(var i=0;i<HEROES.length;i++){var H=HEROES[i];
-    hb+='<button class="'+(selHero===i?'sel':'')+'" style="border-color:'+H.col+';color:'+H.col+'" onclick="pickHero('+i+')">'+H.name+'<br><span style="font-size:11px;color:#ccc">'+H.ab+' — '+H.abDesc+'</span>'+(H.lore?'<br><span style="font-size:11px;color:#999;font-style:italic">'+H.lore+'</span>':'')+'</button>';}
+    hb+='<button class="'+(selHero===i?'sel':'')+'" style="border-color:'+H.col+';color:'+H.col+'" onclick="pickHero('+i+')">'+heroPor(i)+'<span>'+H.name+'</span><br><span style="font-size:11px;color:#ccc">'+H.ab+' — '+H.abDesc+'</span>'+(H.lore?'<br><span class="hlore" style="font-size:11px;color:#999;font-style:italic">'+H.lore+'</span>':'')+'</button>';}
   showOv('WRAITH DELVE','ROOM BY ROOM • CLEAR THE ROOM • GRAB THE SIGIL • TAKE THE STAIRS DOWN<br>A LANTERN, HUNGER AND FUEL THAT ALWAYS DRAIN — EAT, CRAFT, HIDE, DIG, THROW<br>HUNTERS THAT HEAR AND HUNTERS THAT SEE • THE BELL TOLLS AND THEY QUICKEN • THE KEEPER GUARDS EVERY 3RD FLOOR<br>ARROWS / WASD MOVE • SPACE STRIKE • Q SKILL • X/F DIG • Z PLACE • C BUILD • V FARM • T THROW • B BARRICADE • G CRAFT • SHIFT SNEAK<br>WAVES SPAWN ON EVERY FLOOR • COMBO KILLS MULTIPLY SCORE • KILLS PAY MOLECULES • SAME SEED = SAME DUNGEON<br>ESCAPE THE HOLLOW — FIND 3 SIGILS • REACH THE GOLD DOOR'+(b.score?'<br>BEST: FLOOR '+b.floor+' • SCORE '+b.score:'')+(mx.wins?'<br>WINS '+mx.wins:'')+(mx.sigilsBest?'<br>BEST SIGILS '+mx.sigilsBest:'')+roomLine+hwMenuLine()+'<br>'+worldLine(),
-  '<div class="hsel">'+hb+'</div><input id="seedIn" placeholder="SEED — BLANK = RANDOM" inputmode="numeric"><br><button onclick="startRun()">▶ DELVE</button><button onclick="enterHangout()">🎉 HANGOUT</button><button onclick="toTown()">🏙 WRAITH TOWN</button><button onclick="toPet()">🏠 PET WORLD</button>');
+  '<div class="hsel">'+hb+'</div><input id="seedIn" placeholder="SEED — BLANK = RANDOM" inputmode="numeric"><br><div class="ov-actions"><button onclick="startRun()">▶ DELVE</button><button onclick="enterHangout()">🎉 HANGOUT</button><button onclick="toTown()">🏙 WRAITH TOWN</button><button onclick="toPet()">🏠 PET WORLD</button></div>');
+  paintHeroPor();
 }
 window.pickHero=function(i){if(i>=0&&i<HEROES.length){selHero=i;saveHero(i);startRun();}else{renderMenu();}};
 window.startRun=function(){
@@ -8467,7 +8516,7 @@ function ckToggleFs(){
     else if(de.webkitRequestFullscreen){de.webkitRequestFullscreen();}
   }catch(e){}
 }
-function ckSyncFs(){var b=$('ckFull');if(b)b.textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'⛶ EXIT FULL':'⛶ FULLSCREEN';}
+function ckSyncFs(){var b=$('ckFull');if(b)b.textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'⛶ EXIT FULL':'⛶ FULL';}
 document.addEventListener('fullscreenchange',ckSyncFs);
 document.addEventListener('webkitfullscreenchange',ckSyncFs);
 
@@ -8487,7 +8536,11 @@ function ckRequestExit(){if(ckRunActive())ckShowExit();else ckDoExit();}
 
 /* ---- tutorial: shown before the first run, only once (delve_tutorial_seen_v1); ? reopens ---- */
 function ckTutSeen(){try{return lsGet(TUT_KEY)==='1';}catch(e){return false;}}
-function ckShowTut(){var o=$('ckTut');if(o)o.classList.add('on');}
+/* TUTORIAL CARDS (2026-11-22): 4 swipeable/tappable cards, phone-first.
+   ckShowTut always restarts on card 0; NEXT on the last card = GOT IT. */
+var ckTutCard=0;
+function ckTutShow(n){var cards=document.querySelectorAll('#ckTutCards .ck-card');var dots=document.querySelectorAll('#ckTutDots button');if(!cards.length)return;ckTutCard=Math.max(0,Math.min(cards.length-1,n));for(var i=0;i<cards.length;i++){cards[i].classList.toggle('on',i===ckTutCard);}for(var j=0;j<dots.length;j++){dots[j].classList.toggle('on',j===ckTutCard);}var pv=$('ckTutPrev'),nx=$('ckTutNext');if(pv)pv.style.visibility=ckTutCard===0?'hidden':'';if(nx)nx.textContent=ckTutCard===cards.length-1?'GOT IT — DELVE!':'NEXT ▶';}
+function ckShowTut(){var o=$('ckTut');if(o)o.classList.add('on');ckTutShow(0);}
 function ckHideTut(){lsSet(TUT_KEY,'1');var o=$('ckTut');if(o)o.classList.remove('on');}
 function ckOnDelveShown(){try{var dg=$('delveGame');if(dg&&dg.style.display&&dg.style.display!=='none'){ckSyncPause();if(!ckTutSeen())ckShowTut();}}catch(e){}}
 
@@ -8517,6 +8570,10 @@ on('ckFull',ckToggleFs);
 on('ckArcade',ckRequestExit);
 on('ckHelp',ckShowTut);
 on('ckTutGotit',ckHideTut);
+on('ckTutNext',function(){var n=document.querySelectorAll('#ckTutCards .ck-card').length;if(ckTutCard>=n-1)ckHideTut();else ckTutShow(ckTutCard+1);});
+on('ckTutPrev',function(){ckTutShow(ckTutCard-1);});
+(function(){var dots=document.querySelectorAll('#ckTutDots button');for(var i=0;i<dots.length;i++){(function(k){dots[k].addEventListener('click',function(){ckTutShow(k);});})(i);}})();
+(function(){var el=$('ckTutCards');if(!el)return;var x0=null;el.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length)x0=e.touches[0].clientX;},{passive:true});el.addEventListener('touchend',function(e){if(x0===null)return;var dx=(e.changedTouches&&e.changedTouches.length?e.changedTouches[0].clientX:0)-x0;x0=null;if(dx<-40)ckTutShow(ckTutCard+1);else if(dx>40)ckTutShow(ckTutCard-1);},{passive:true});})();
 on('ckResumeBtn',ckDoResume);
 on('ckPauseQuitBtn',function(){try{if(ckDelveRun()&&typeof window.resumeRun==='function')window.resumeRun();}catch(e){}ckSyncPause();ckRequestExit();});
 on('ckExitGo',ckDoExit);
@@ -8677,6 +8734,10 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ /* ARC-QUALITY (2026-11-22): never inject inside the hub iframe —
+    the hub has its own pill; a second one stacks on the controls.
+    Standalone (top-level) still gets it. */
+ try{if(window.parent&&window.parent!==window)return;}catch(e){return;}
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};
@@ -8695,7 +8756,7 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 function fxGlowDot(p){try{var ultra=current==='ultra',blur=ultra?12:6,fill=ultra?'#9fe7ff':'#8ecfff',rq=Math.max(.5,Math.round(p.r*2)/2),k=fill+'|'+blur+'|'+rq,e=_fxGlow[k];if(!e){var half=rq+blur*2,sz=Math.ceil(half)*2,s=document.createElement('canvas');s.width=sz;s.height=sz;var g=s.getContext('2d');if(!g)return false;g.fillStyle=fill;g.shadowColor='#63aaff';g.shadowBlur=blur;g.beginPath();g.arc(sz/2,sz/2,rq,0,7);g.fill();e={c:s,h:sz/2};_fxGlow[k]=e;}ctx.drawImage(e.c,p.x-e.h,p.y-e.h);return true;}catch(err){return false;}}
 function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)return;if(t-last<32){raf=requestAnimationFrame(frame);return;}last=t;ctx.clearRect(0,0,w,h);
   for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}p.phase+=.018;ctx.globalAlpha=p.a*(.65+.35*Math.sin(p.phase));if(!fxGlowDot(p)){ctx.fillStyle=current==='ultra'?'#9fe7ff':'#8ecfff';ctx.shadowBlur=current==='ultra'?12:6;ctx.shadowColor='#63aaff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}}
-  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
+  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
   raf=requestAnimationFrame(frame);
  }
  function syncFrame(){if(document.hidden||current==='low'||reduced){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(frame);}

@@ -4,7 +4,7 @@
 .ck-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:2px;color:#a86bff}
 .ck-top b{color:#fff}
 .ck-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.ck-row button{flex:1;padding:10px 4px;background:#111;color:#a86bff;border:1px solid #a86bff;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ck-row button{flex:1;min-height:44px;padding:10px 4px;background:#111;color:#a86bff;border:1px solid #a86bff;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .ck-row button:active{background:#241028}
 #ckBest{font-size:11px;color:#ccc;letter-spacing:1px;margin:6px 0 0}
 #hud{display:flex;justify-content:space-between;padding:6px 12px;font-size:12px;color:#a86bff;letter-spacing:1px;max-width:480px;margin:0 auto}
@@ -13,7 +13,7 @@
 #msg{position:absolute;top:10px;left:0;right:0;text-align:center;font-size:13px;font-weight:700;color:#ffd94d;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
 #ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.85);text-align:center;z-index:2;padding:10px}
 #ov h1{color:#a86bff;letter-spacing:3px;margin:0 0 8px;font-size:20px}#ov p{margin:4px 0;color:#ccc;font-size:12px;line-height:1.5}
-#ov button{margin:4px;padding:10px 16px;background:#a86bff;color:#000;border:0;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer}
+#ov button{margin:4px;min-height:44px;padding:10px 16px;background:#a86bff;color:#000;border:0;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer}
 #ov button.ghost{background:#111;color:#fff;border:1px solid #fff}
 .ck-ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);z-index:10;padding:12px}
 .ck-ov.on{display:flex}
@@ -22,7 +22,7 @@
 .ck-b{font-size:12px;line-height:1.6;color:#ccc;text-align:left}
 .ck-b b{color:#fff}
 .ck-btns{margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.ck-btns button{padding:10px 16px;background:#a86bff;color:#000;border:0;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer}
+.ck-btns button{min-height:44px;padding:10px 16px;background:#a86bff;color:#000;border:0;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer}
 .ck-btns button.ck-ghost{background:#111;color:#fff;border:1px solid #fff}
 #ckOffline{display:none;background:#3a2a00;color:#ffd94d;text-align:center;font-size:11px;letter-spacing:1px;padding:6px}
 #ckOffline.on{display:block}
@@ -30,7 +30,7 @@
 #hubLink a{color:#a86bff;text-decoration:none;font-size:12px}
 html,body{touch-action:none;overscroll-behavior:none}
 </style></head><body>
-<div id="ckBar"><div class="ck-top"><span class="ck-title">WRAITH SLICE</span><span class="ck-mol" id="ckMol">🪙 <b>0</b></span></div><div class="ck-row"><button id="ckPause" type="button">⏸ PAUSE</button><button id="ckRestart" type="button">↻ RESTART</button><button id="ckSound" type="button">🔊 SOUND ON</button><button id="ckFull" type="button">⛶ FULLSCREEN</button><button id="ckArcade" type="button">⌂ ARCADE</button><button id="ckHelp" type="button" aria-label="How to play">?</button></div><div id="ckBest">🏆 BEST: —</div></div>
+<div id="ckBar"><div class="ck-top"><span class="ck-title">WRAITH SLICE</span><span class="ck-mol" id="ckMol">🪙 <b>0</b></span></div><div class="ck-row"><button id="ckPause" type="button">⏸ PAUSE</button><button id="ckRestart" type="button">↻ RESTART</button><button id="ckSound" type="button">🔊 SOUND</button><button id="ckFull" type="button">⛶ FULL</button><button id="ckArcade" type="button">⌂ ARCADE</button><button id="ckHelp" type="button" aria-label="How to play">?</button></div><div id="ckBest">🏆 BEST: —</div></div>
 <div id="ckLoading" class="ck-ov on"><div class="ck-box"><div class="ck-t">LOADING…</div><div class="ck-b" style="text-align:center">Sharpening the wraith blade…</div></div></div>
 <div id="ckOffline">⚠ OFFLINE — YOUR PROGRESS SAVES ON THIS DEVICE.</div>
 <div id="ckTut" class="ck-ov" role="dialog" aria-modal="true" aria-label="How to play"><div class="ck-box"><div class="ck-t">WRAITH SLICE</div><div class="ck-b"><b>GOAL</b> — Slice the fruit flying up, dodge the bombs. You have <b>3 lives</b> — slice a bomb and you lose one. Missed fruit costs nothing.<br><b>CONTROLS</b> — <b>Mouse:</b> drag / swipe across the fruit. <b>Touch:</b> swipe with your finger. <b>P</b> pause · <b>R</b> restart · <b>M</b> mute.<br><b>SCORING</b> — Fruit <b>+10</b> · Golden fruit <b>+50</b> · Slice <b>3+ in one swipe</b> for a <b>COMBO +20</b>. Every slice earns molecules: fruit <b>+1</b>, golden <b>+5</b>, combo <b>+2</b>. Your <b>BEST</b> score is saved on this device. Free to play — no atoms or ions to enter.</div><div class="ck-btns"><button id="ckTutOk" type="button">GOT IT — PLAY!</button></div></div></div>

@@ -1,6 +1,9 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>WRAITH EXCHANGE — AETHERIS'S SHOP</title><style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#07070c;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+/* MOBILE FIT (2026-11-22): never scroll sideways on phones — a wide canvas
+   or a long row must clip, not push the page wider than 390px. */
+@media (max-width:520px){html,body{overflow-x:hidden}}
 body{padding-top:74px;min-height:100vh;min-height:100dvh}
 .wrap{max-width:480px;margin:0 auto;padding:6px 10px 20px}
 h1{margin:4px 0 0;text-align:center;font-size:24px;letter-spacing:3px}
@@ -42,7 +45,7 @@ h1 b{color:#ff2d55}
 #sellBtn{flex:1;background:linear-gradient(90deg,#c81e3f,#ff2d55)}
 #tradeBox button:disabled{opacity:.4;cursor:default}
 .quick{display:flex;gap:6px;margin-top:8px}
-.quick button{flex:1;min-height:40px;background:#111;color:#7fd4ff;border:1px solid #3d5a76;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.quick button{flex:1;min-height:44px;background:#111;color:#7fd4ff;border:1px solid #3d5a76;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
 #tradeMsg{text-align:center;min-height:18px;font-size:12px;font-weight:700;letter-spacing:1px;color:#39ff8a;margin-top:8px}
 #newsLine{background:#0a0714;border:1px solid #5b2ea6;border-radius:10px;padding:10px;font-size:12px;line-height:1.6;color:#d9ccff;margin-top:10px;min-height:38px}
 #newsLine b{color:#ffcc33}
@@ -74,7 +77,7 @@ h1 b{color:#ff2d55}
 #mineRigs .rig .nm{flex:1;font-weight:800;font-size:13px;letter-spacing:1px}
 #mineRigs .rig .nm small{display:block;font-weight:400;font-size:10px;color:#8f7cc9;letter-spacing:0}
 #mineRigs .rig .own{flex:0 0 52px;text-align:center;font-size:12px;color:#b79cff}
-#mineRigs .rig button{flex:0 0 86px;min-height:40px;background:linear-gradient(90deg,#8a6d14,#ffcc33);color:#1a1200;border:0;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit}
+#mineRigs .rig button{flex:0 0 86px;min-height:44px;background:linear-gradient(90deg,#8a6d14,#ffcc33);color:#1a1200;border:0;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit}
 #mineRigs .rig button:disabled{opacity:.4;cursor:default}
 #mineConvert{width:100%;min-height:48px;padding:12px 10px;border:0;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;color:#04140a;background:linear-gradient(90deg,#0a7a3d,#39ff8a)}
 #mineConvert:disabled{opacity:.4;cursor:default}
@@ -112,7 +115,7 @@ body{padding-top:102px!important}
 .ck-btns button.ck-ghost,.ck-box>button.ck-ghost{background:#111;color:#7fd4ff;border:1px solid #3d5a76}
 #ckOffline{display:none;position:fixed;top:0;left:0;right:0;z-index:390;background:#7a2d2d;color:#fff;text-align:center;font-size:12px;letter-spacing:1px;padding:8px;box-sizing:border-box}
 </style>
-<div id="ckBar"><div class="ck-top"><span class="ck-title">WRAITH EXCHANGE</span><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div><div class="ck-row"><button id="ckPause" type="button">⏸ PAUSE</button><button id="ckRestart" type="button">↻ RESTART</button><button id="ckSound" type="button">🔊 SOUND ON</button><button id="ckFull" type="button">⛶ FULLSCREEN</button><button id="ckArcade" type="button">⌂ ARCADE</button><button id="ckHelp" type="button" aria-label="How to play">?</button></div><div id="ckBest">🏆 BEST: —</div></div>
+<div id="ckBar"><div class="ck-top"><span class="ck-title">WRAITH EXCHANGE</span><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div><div class="ck-row"><button id="ckPause" type="button">⏸ PAUSE</button><button id="ckRestart" type="button">↻ RESTART</button><button id="ckSound" type="button">🔊 SOUND</button><button id="ckFull" type="button">⛶ FULL</button><button id="ckArcade" type="button">⌂ ARCADE</button><button id="ckHelp" type="button" aria-label="How to play">?</button></div><div id="ckBest">🏆 BEST: —</div></div>
 <div id="ckLoading" class="ck-ov on"><div class="ck-box"><div class="ck-t">LOADING…</div><div class="ck-b" style="text-align:center">Opening the shop…</div></div></div>
 <div id="ckOffline">⚠ OFFLINE — YOUR PROGRESS SAVES ON THIS DEVICE.</div>
 <div id="ckTut" class="ck-ov" role="dialog" aria-modal="true" aria-label="How to play"><div class="ck-box"><div class="ck-t">WRAITH EXCHANGE</div><div class="ck-b"><b>GOAL</b> — Grow your portfolio. Buy meme coins with <b>atoms</b> when they are cheap, sell when they pump — or buy character <b>stocks</b> with <b>ions</b>. Your <b>BEST</b> portfolio value (in atoms; stocks valued at 2 atoms per ion) is saved on this device.<br><b>TO START</b> — You need at least <b>500 atoms</b> to trade coins. Earn atoms with <b>!daily (+50 atoms a day)</b> in the Tavern, or top up <b>$5 = 500 atoms</b>, or mine ore — rigs from <b>15 atoms</b>, convert up to <b>40 atoms a day</b>. Stocks trade with <b>ions</b> — you need ions in your wallet to buy a share.<br><b>TRADE</b> — Pick a tab — <b>COINS</b> or <b>STOCKS</b> — then tap a product to pick it. Type how many <b>atoms</b> to spend (BUY coins) or how many <b>coins</b> to sell (SELL coins); on STOCKS, type <b>ions</b> to spend (BUY shares) or how many <b>shares</b> to sell (SELL shares). Quick buttons fill the amount for you.<br><b>MARKET</b> — Prices move every few seconds and news moves them more. <b>Coins are play only</b> — no real crypto, winnings stay as atoms. <b>Stocks are real money</b> — ions ($1 = 50 ions), winnings stay as ions in-game, no cash-out beyond your ion balance.<br><b>BITWRAITH (₿)</b> looks Bitcoin-style but is a <b>PLAY coin</b> — not real Bitcoin, worth atoms only, no real money, no cash-out. <b>SPARK</b> is never traded here — it stays the Store's currency.<br><b>PAUSE</b> — Freezes the market. <b>RESTART</b> — Sells everything back at the current prices and opens a fresh market. Your best portfolio is never touched.</div><div class="ck-btns"><button id="ckTutOk" type="button">GOT IT — TRADE!</button></div></div></div>

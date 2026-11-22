@@ -63,6 +63,9 @@ body{padding-top:78px !important}
 .ck-off.on{display:block}
 #ckLoading{background:rgba(0,0,0,.92);z-index:500}
 #ckLoading .ck-box{border-color:#0ff}
+/* CK-ERROR DETAIL (2026-11-22): the last real error, readable on the overlay. */
+#ckErrorDetail{display:none;font:11px/1.5 monospace,sans-serif;text-align:left;color:#ffb3b3;background:#2a0d0d;border:1px solid #5a1f1f;border-radius:8px;padding:8px;margin:8px 0 0;word-break:break-word;white-space:pre-wrap}
+#ckErrorDetail.on{display:block}
 </style><style>
 /*HUD-SHARED 2026-11-05: Fight-HUD language (gold #8a6d14 border, orange #ff8800 title, #ffd94d pill) + read-only molecules pill. See per-file note.*/
 .ck-bar{display:block;border-bottom:1px solid #8a6d14;background:rgba(7,7,13,.97);overflow-x:visible}
@@ -86,7 +89,7 @@ body{padding-top:108px!important}
 <div class="ck-ov" id="ckPaused" role="dialog" aria-modal="true" aria-label="Paused"><div class="ck-box"><h2>&#9208; PAUSED</h2><p>The game is frozen.</p><button type="button" class="ck-primary" id="ckResume">&#9654; RESUME</button><button type="button" id="ckPauseQuit">&#8962; QUIT TO ARCADE</button></div></div>
 <div class="ck-ov" id="ckGuard" role="dialog" aria-modal="true" aria-label="Exit game"><div class="ck-box"><h2>EXIT?</h2><p>Your progress is saved.<br>The run in progress will end.</p><button type="button" class="ck-primary" id="ckGuardYes">EXIT</button><button type="button" id="ckGuardNo">STAY</button></div></div>
 <div class="ck-off" id="ckOffline">&#9888; YOU&rsquo;RE OFFLINE &mdash; your best score still saves on this device.</div>
-<div class="ck-ov" id="ckError" role="alertdialog" aria-modal="true" aria-label="Error"><div class="ck-box"><h2>&#9888; SOMETHING WENT WRONG</h2><p>The game hit a problem. Your best score is saved &mdash; try again.</p><button type="button" class="ck-primary" id="ckErrorRetry">&#8635; RETRY</button></div></div>
+<div class="ck-ov" id="ckError" role="alertdialog" aria-modal="true" aria-label="Error"><div class="ck-box"><h2>&#9888; SOMETHING WENT WRONG</h2><p>The game hit a problem. Your best score is saved &mdash; try again.</p><p id="ckErrorDetail"></p><button type="button" class="ck-primary" id="ckErrorRetry">&#8635; RETRY</button></div></div>
 
 <div id="hud"><span>SCORE <b id="hs">0</b></span><span>WRAITH WINGS</span><span>BEST <b id="hb">0</b></span></div>
 <div id="wrap"><canvas id="cv" width="480" height="270"></canvas><div id="msg"></div>
@@ -423,7 +426,52 @@ on('ckHelp','click',function(){showTut();});
 on('ckTutOk','click',function(){hideTut();});
 on('ckGuardYes','click',function(){var g=$('ckGuard');if(g)g.classList.remove('on');doExit();});
 on('ckGuardNo','click',function(){var g=$('ckGuard');if(g)g.classList.remove('on');});
-on('ckErrorRetry','click',function(){window.location.reload();});
+/* CK-ERROR LOG (2026-11-22): the old handler showed the overlay on any error
+   with no message, so a real phone crash was indistinguishable from a hiccup.
+   Every error is now recorded FIRST — message + source + stack, de-duplicated
+   (same error within 5s counts once), last error kept on window.__ckLastError
+   and localStorage ck_last_error_v1, and shown on the overlay — and only then
+   is the overlay shown. The overlay itself stays (Cee wants it as an Easter
+   egg later); it just no longer hides the real error. RETRY is single-fire
+   and stops after 3 quick retries so a deterministic load crash can't loop
+   reloads against the hub navigation. */
+var __ckErrLast=null,__ckErrSeen={};
+function ckLogError(msg,src,line,col,err){
+  var m=String((err&&err.message)||msg||'unknown error');
+  var key=m+'|'+(src||'')+'|'+(line||0);
+  var now=Date.now();
+  if(__ckErrSeen[key]&&now-__ckErrSeen[key]<5000){if(__ckErrLast)__ckErrLast.count++;return __ckErrLast;}
+  __ckErrSeen[key]=now;
+  var stack='';try{stack=(err&&err.stack)||'';}catch(e){}
+  __ckErrLast={message:m,source:src||'',line:line||0,col:col||0,stack:String(stack).slice(0,2000),count:1,time:now};
+  try{if(window.console&&console.error)console.error('[CK-ERROR]',__ckErrLast);}catch(e){}
+  try{localStorage.setItem('ck_last_error_v1',JSON.stringify(__ckErrLast));}catch(e){}
+  window.__ckLastError=__ckErrLast;
+  return __ckErrLast;
+}
+function ckShowError(){
+  var rec=__ckErrLast;
+  var d=$('ckErrorDetail');
+  if(d&&rec){d.textContent='LAST ERROR: '+rec.message+(rec.source?'\n'+rec.source+':'+rec.line+':'+rec.col:'')+(rec.count>1?'\n(seen x'+rec.count+')':'')+'\nSaved on this device (ck_last_error_v1) — read it back from the console to report it.';d.classList.add('on');}
+  var e2=$('ckError');if(e2)e2.classList.add('on');
+}
+function ckGuardedRetry(){
+  if(window.__ckRetrying)return;window.__ckRetrying=true;
+  var b=$('ckErrorRetry');
+  if(b){b.disabled=true;b.textContent='RETRYING\u2026';}
+  if(document.hidden){window.__ckRetrying=false;if(b){b.disabled=false;b.textContent='\u21bb RETRY';}return;}
+  var n=0,t=0;try{var raw=sessionStorage.getItem('ck_retry_v1');if(raw){var o=JSON.parse(raw);n=o.n||0;t=o.t||0;}}catch(e){}
+  var now=Date.now();if(now-t>60000)n=0;
+  if(n>=3){
+    var d=$('ckErrorDetail');
+    if(d){d.textContent='Still failing after 3 retries — the game keeps hitting the same problem. Head back to the Arcade and try again later.\nLast error: '+((window.__ckLastError&&window.__ckLastError.message)||'');d.classList.add('on');}
+    window.__ckRetrying=false;if(b){b.disabled=false;b.textContent='\u21bb RETRY';}
+    return;
+  }
+  try{sessionStorage.setItem('ck_retry_v1',JSON.stringify({n:n+1,t:now}));}catch(e){}
+  try{window.location.reload();}catch(e){}
+}
+on('ckErrorRetry','click',function(){ckGuardedRetry();});
 document.addEventListener('keydown',function(e){
   if(e.code==='Escape'){try{if(CK_IS_PAUSED()){CK_TOGGLE_PAUSE();}}catch(err){}syncPause();}
   else if(e.code==='KeyP'){setTimeout(syncPause,0);}
@@ -434,7 +482,8 @@ function updOffline(){var b=$('ckOffline');if(!b)return;try{if(navigator.onLine)
 window.addEventListener('offline',function(){var b=$('ckOffline');if(b)b.classList.add('on');});
 window.addEventListener('online',function(){var b=$('ckOffline');if(b)b.classList.remove('on');});
 updOffline();
-window.onerror=function(msg){try{if(window.console&&console.error)console.error(msg);}catch(e){}var e2=$('ckError');if(e2)e2.classList.add('on');return false;};
+window.onerror=function(msg,src,line,col,err){ckLogError(msg,src,line,col,err);ckShowError();return false;};
+window.addEventListener('unhandledrejection',function(ev){var r=ev&&ev.reason;ckLogError(r&&r.message?r.message:String(r||'unhandled rejection'),'',0,0,r instanceof Error?r:null);ckShowError();});
 function hideLoading(){var l=$('ckLoading');if(l)l.classList.remove('on');}
 if(document.readyState==='complete')hideLoading();else{window.addEventListener('load',hideLoading);setTimeout(hideLoading,1500);}
 
@@ -482,14 +531,27 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </style>
 <script id="arc-quality-controller">
 (()=>{
+ /* ARC-QUALITY (2026-11-22): never inject inside the hub iframe —
+    the hub has its own pill; a second one stacks on the controls.
+    Standalone (top-level) still gets it. */
+ try{if(window.parent&&window.parent!==window)return;}catch(e){return;}
  const KEY='arcadio.graphicsQuality.v1',levels=['low','medium','high','ultra'];
  const labels={low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
  const descriptions={low:'Minimal effects · best performance',medium:'Balanced color and ambient sparkle',high:'Animated glow, lighting and particle accents',ultra:'Maximum glow, denser particles and interaction bursts'};
  const counts={low:0,medium:9,high:20,ultra:36};let current='medium';
  try{const saved=localStorage.getItem(KEY);if(levels.includes(saved))current=saved;}catch(e){}
- const widget=document.createElement('div');widget.id='arc-quality-widget';
+ /* IFRAME GUARD (2026-11-22): the hub already injects its own Graphics pill;
+    when this game runs inside the hub iframe (window.parent!==window) never
+    inject a second one. The quality classes + fx canvas below still apply the
+    saved setting (same localStorage key the hub pill writes), so the hub pill
+    keeps controlling quality. Standalone, the pill is injected as before. */
+ const inHubFrame=(function(){try{return window.parent!==window;}catch(e){return true;}})();
+ let widget=null;
+ if(!inHubFrame){
+ const widget0=document.createElement('div');widget0.id='arc-quality-widget';widget=widget0;
  widget.innerHTML='<button id="arc-quality-toggle" type="button" aria-expanded="false" aria-controls="arc-quality-menu">✦ Graphics: <span id="arc-quality-current">Medium</span></button><div id="arc-quality-menu" role="group" aria-label="Graphics quality" aria-hidden="true"><strong>Graphics quality</strong>'+levels.map(v=>'<button type="button" data-quality="'+v+'" aria-pressed="false"><span>'+labels[v]+'</span><span aria-hidden="true">'+(v==='low'?'◌':v==='medium'?'◐':v==='high'?'✧':'✦')+'</span></button>').join('')+'<small id="arc-quality-description"></small></div>';
  document.body.appendChild(widget);
+ }
  const fx=document.createElement('canvas');fx.id='arc-quality-fx';fx.setAttribute('aria-hidden','true');document.body.appendChild(fx);
  const ctx=fx.getContext('2d');let w=0,h=0,dpr=1,particles=[],bursts=[],raf=0,last=0;
  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -498,20 +560,20 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
  function burst(x,y){if(current==='low'||reduced)return;const n=current==='ultra'?22:current==='high'?13:6;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(Math.random()-.5)*.35,s=1+Math.random()*(current==='ultra'?3:2);bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:1+Math.random()*2});}}
  function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)return;if(t-last<32){raf=requestAnimationFrame(frame);return;}last=t;ctx.clearRect(0,0,w,h);
   for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}p.phase+=.018;ctx.globalAlpha=p.a*(.65+.35*Math.sin(p.phase));ctx.fillStyle=current==='ultra'?'#9fe7ff':'#8ecfff';ctx.shadowBlur=current==='ultra'?12:6;ctx.shadowColor='#63aaff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
-  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
+  ctx.shadowBlur=0;bursts=bursts.filter(p=>p.life>0);for(const p of bursts){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#b8eaff';ctx.shadowBlur=10;ctx.shadowColor='#72baff';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
   raf=requestAnimationFrame(frame);
  }
  function syncFrame(){if(document.hidden||current==='low'||reduced){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(frame);}
  document.addEventListener('visibilitychange',syncFrame);window.addEventListener('pageshow',syncFrame);
  resize();addEventListener('resize',resize,{passive:true});
  function apply(value,save=true){if(!levels.includes(value))return;current=value;document.body.classList.remove(...levels.map(v=>'arc-quality-'+v));document.body.classList.add('arc-quality-'+value);
-  widget.querySelector('#arc-quality-current').textContent=labels[value];widget.querySelector('#arc-quality-description').textContent=descriptions[value];widget.querySelectorAll('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===value)));
+  if(widget){widget.querySelector('#arc-quality-current').textContent=labels[value];widget.querySelector('#arc-quality-description').textContent=descriptions[value];widget.querySelectorAll('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===value)));}
   document.querySelectorAll('canvas').forEach(c=>{try{const c2=c.getContext('2d');if(c2){c2.imageSmoothingEnabled=value!=='low';if('imageSmoothingQuality'in c2)c2.imageSmoothingQuality=value==='ultra'?'high':value==='high'?'high':'medium';}}catch(e){}});
   if(save){try{localStorage.setItem(KEY,value)}catch(e){}}seed();if(value==='low'){if(raf)cancelAnimationFrame(raf);raf=0;ctx.clearRect(0,0,w,h);bursts=[];}syncFrame();window.dispatchEvent(new CustomEvent('arcadio:graphicsqualitychange',{detail:{quality:value}}));
  }
- const toggle=widget.querySelector('#arc-quality-toggle'),menu=widget.querySelector('#arc-quality-menu');toggle.addEventListener('click',()=>{const open=menu.getAttribute('aria-hidden')==='true';menu.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));});
+ if(widget){const toggle=widget.querySelector('#arc-quality-toggle'),menu=widget.querySelector('#arc-quality-menu');toggle.addEventListener('click',()=>{const open=menu.getAttribute('aria-hidden')==='true';menu.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));});
  widget.querySelectorAll('[data-quality]').forEach(b=>b.addEventListener('click',()=>{apply(b.dataset.quality);menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}));
- document.addEventListener('click',e=>{if(!widget.contains(e.target)){menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}});
+ document.addEventListener('click',e=>{if(!widget.contains(e.target)){menu.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false')}});}
  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('canvas'))burst(e.clientX,e.clientY)},{passive:true});
  document.addEventListener('keydown',e=>{if([' ','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){const c=document.querySelector('canvas');if(c){const r=c.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2)}}});
  apply(current,false);if(reduced)fx.style.display='none';syncFrame();
