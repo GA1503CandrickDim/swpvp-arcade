@@ -77,19 +77,23 @@ body{max-width:720px;margin:0 auto}
 html{background:#07070d}
 /*FLEX-STAGE: body is a 100dvh column; #wrap grows so the stage fills the
    viewport and the gyro row + controls + joystick pin to the bottom instead
-   of leaving dead space below them. In portrait the wrap hugs the 16:9
-   canvas (see PORTRAIT STAGE below); the landscape cap (max-height:500px)
-   owns short viewports, so exactly one canvas-height rule applies at any
-   viewport height. */
+   of leaving dead space below them. In portrait the wrap grows and the
+   canvas fills it (see PORTRAIT STAGE below); the landscape cap
+   (max-height:500px) owns short viewports, so exactly one canvas-height
+   rule applies at any viewport height. */
 body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 #wrap{flex:1;min-height:0}
-/* PORTRAIT STAGE (2026-11-22): #wrap used to flex-grow to the full viewport
-   height while the 16:9 canvas capped at 100% width — the canvas rendered
-   ~219px tall at the top of a ~587px wrap, leaving a big black band before
-   the controls. Now the wrap hugs the canvas: full-width 16:9 stage,
-   controls directly below, no dead space. Landscape (max-height:500px)
-   keeps its own flex-fill rule below; desktop is unchanged (same 720x405). */
-@media (min-height:501px){#wrap{flex:none}#cv{width:100%;height:auto}}
+/* PORTRAIT STAGE (2026-11-22, fixed 2026-11-22 townband): the wrap-hug
+   did NOT remove the band — it moved it. A 16:9 canvas is ~281px tall at
+   500px wide, so total page content was ~680px vs a ~896px viewport and
+   ~220px of empty body sat BELOW the controls instead of between the
+   canvas and the controls (live check 2026-11-22 17:22 EST). Now the wrap
+   flex-fills the viewport (base #wrap{flex:1} above) and the canvas fills
+   the wrap (height:100%); the camera view height follows the canvas
+   aspect in fitStage() (width stays 480 world units), so the stage
+   itself absorbs the slack and there is no dead space at any viewport
+   height. Landscape (max-height:500px) keeps its own letterbox rule. */
+@media (min-height:501px){#cv{width:100%;height:100%}}
 /*LANDSCAPE PHONE FIX (2026-11-22 redesign): the old 100dvh-290px chrome
    budget was wrong — real chrome is ~340px (HUD ~29 + petBar/gyroBar ~48
    each + #ctl ~68 + #pad ~100 + hub link ~28), so the canvas came out
@@ -756,6 +760,27 @@ var ctx=cv.getContext('2d');
 function $(id){return document.getElementById(id);}
 var S=null,selDriver=0,keys={},paused=false,countT=0,lastTs=0,acc=0;
 var _mmCv=null,_mmCtx=null; /* DOM minimap canvas + its 2d context (cached) */
+/* TALL-STAGE (2026-11-22 townband): the stage is no longer a fixed 480x270
+   view. The canvas element flex-fills #wrap (CSS above), so on a tall
+   portrait phone its box is ~500x490, not 500x281 — and the camera view
+   height follows the box aspect (width stays 480 world units, so the
+   scale stays uniform and nothing stretches). fitStage() resizes the
+   bitmap to match the box aspect and updates VH; every view-size use
+   below (camera, tap mapping, mission arrow, ENTERING beat) reads VH,
+   so at VH=270 the layout is identical to the old one. Throttled:
+   layout only changes on resize/orientation, and draw() calls this. */
+var VH=270,_fitLast=-1e9;
+function fitStage(){
+  if(!cv)return;
+  var now=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+  if(now-_fitLast<250)return;_fitLast=now;
+  var r=(cv.getBoundingClientRect)?cv.getBoundingClientRect():null;if(!r||!r.width||!r.height)return;
+  var vh=Math.max(270,Math.round(480*r.height/r.width));
+  if(vh!==VH)VH=vh;
+  if(cv.height!==vh)cv.height=vh;
+}
+if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',fitStage);window.addEventListener('orientationchange',fitStage);}
+fitStage();
 /* Visual-only effects state: skid segments + drift smoke puffs, recorded in
    draw() only. Never read by physics, AI, missions, or timing. */
 var skids=[],puffs=[],visPrev=[],visS=null;
@@ -1024,8 +1049,8 @@ function tapResume(){if(paused){paused=false;hideOv();lastTs=0;acc=0;}}
 /* Canvas tap: district buildings + trees collect on the road map, and
    on the minimap (bottom-right). The joystick / buttons are separate
    DOM elements, so taps here never steer. Coordinates are canvas
-   pixels (480x270) converted to world pixels via the camera — the
-   same camera draw() uses. */
+   pixels (480xVH, the tall-stage view height) converted to world pixels
+   via the camera — the same camera draw() uses. */
 function collectAt(wx,wy){
   for(var i=0;i<UP.district&&i<DISTRICTS.length;i++){
     var dd=DISTRICTS[i];
@@ -1051,13 +1076,13 @@ function canvasTap(e){
   var r=(cv.getBoundingClientRect)?cv.getBoundingClientRect():null;if(!r||!r.width||!r.height)return;
   /* FLEX-STAGE: canvas is object-fit:contain in a taller wrap, so map the tap
      through the letterbox (ks/offset). No letterbox -> identical to the old
-     math. Taps in the bars are outside the 480x270 field: ignore them. */
-  var ks=Math.min(r.width/480,r.height/270),kx=(r.width-480*ks)/2,ky=(r.height-270*ks)/2;
+     math. Taps in the bars are outside the 480xVH field: ignore them. */
+  var ks=Math.min(r.width/480,r.height/VH),kx=(r.width-480*ks)/2,ky=(r.height-VH*ks)/2;
   var cx=(e.clientX-r.left-kx)/ks,cy=(e.clientY-r.top-ky)/ks;
-  if(cx<0||cx>480||cy<0||cy>270)return;
+  if(cx<0||cx>480||cy<0||cy>VH)return;
   var pl=S.karts[0];
-  var camX=Math.max(0,Math.min(TOWN.W-480,pl.x-240)),camY=Math.max(0,Math.min(TOWN.H-270,pl.y-135));
-  var mw=116,mh=87,mx=480-mw-6,my=270-mh-6;
+  var camX=Math.max(0,Math.min(TOWN.W-480,pl.x-240)),camY=Math.max(0,Math.min(TOWN.H-VH,pl.y-VH/2));
+  var mw=116,mh=87,mx=480-mw-6,my=VH-mh-6;
   if(cx>=mx-2&&cx<=mx+mw+2&&cy>=my-2&&cy<=my+mh+2){
     collectAtMap((cx-mx)*(TOWN.W/mw),(cy-my)*(TOWN.H/mh));
     return;
@@ -1098,11 +1123,12 @@ function missionText(S){
 }
 function draw(){
   var pl=S.karts[0];
-  var camX=Math.max(0,Math.min(TOWN.W-480,pl.x-240)),camY=Math.max(0,Math.min(TOWN.H-270,pl.y-135));
-  ctx.fillStyle='#101018';ctx.fillRect(0,0,480,270);
+  fitStage();
+  var camX=Math.max(0,Math.min(TOWN.W-480,pl.x-240)),camY=Math.max(0,Math.min(TOWN.H-VH,pl.y-VH/2));
+  ctx.fillStyle='#101018';ctx.fillRect(0,0,480,VH);
   ctx.fillStyle='rgba(0,0,0,.18)';
-  for(var sx0=Math.floor(camX/120)*120;sx0<camX+480+120;sx0+=120)ctx.fillRect(sx0-camX,0,2,270);
-  for(var sy0=Math.floor(camY/120)*120;sy0<camY+270+120;sy0+=120)ctx.fillRect(0,sy0-camY,480,2);
+  for(var sx0=Math.floor(camX/120)*120;sx0<camX+480+120;sx0+=120)ctx.fillRect(sx0-camX,0,2,VH);
+  for(var sy0=Math.floor(camY/120)*120;sy0<camY+VH+120;sy0+=120)ctx.fillRect(0,sy0-camY,480,2);
   ctx.save();ctx.translate(-camX,-camY);
   /* Roads. */
   ctx.fillStyle='#33333d';
@@ -1376,8 +1402,8 @@ function draw(){
   /* Off-screen mission arrow (screen space). */
   if(tg){
     var tx2=tg.x-camX,ty2=tg.y-camY;
-    if(tx2<20||tx2>460||ty2<20||ty2>250){
-      var ax=Math.max(20,Math.min(460,tx2)),ay=Math.max(20,Math.min(250,ty2));
+    if(tx2<20||tx2>460||ty2<20||ty2>VH-20){
+      var ax=Math.max(20,Math.min(460,tx2)),ay=Math.max(20,Math.min(VH-20,ty2));
       var ang=Math.atan2(ty2-ay,tx2-ax);
       ctx.save();ctx.translate(ax,ay);ctx.rotate(ang);
       ctx.fillStyle='#ffcc33';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-7);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();
@@ -1392,15 +1418,15 @@ function draw(){
   /* ENTERING beat: dark doorway + destination, Delve-entrance style. */
   if(S.phase==='enter'){
     var _ew=WALKINS[S.enterIdx||0];
-    ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(0,0,480,270);
-    ctx.strokeStyle=_ew.glow;ctx.lineWidth=3;ctx.strokeRect(190,70,100,130);
-    ctx.fillStyle='#0a0a14';ctx.fillRect(193,73,94,124);
+    ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(0,0,480,VH);
+    ctx.strokeStyle=_ew.glow;ctx.lineWidth=3;ctx.strokeRect(190,VH/2-65,100,130);
+    ctx.fillStyle='#0a0a14';ctx.fillRect(193,VH/2-62,94,124);
     ctx.fillStyle=_ew.glow;ctx.font='bold 20px monospace';ctx.textAlign='center';
-    ctx.fillText('ENTERING…',240,50);
+    ctx.fillText('ENTERING…',240,VH/2-85);
     ctx.fillStyle='#fff';ctx.font='bold 13px monospace';
-    ctx.fillText(_ew.name+' → '+_ew.sub,240,225);
+    ctx.fillText(_ew.name+' → '+_ew.sub,240,VH/2+90);
     ctx.fillStyle='#ccc';ctx.font='11px monospace';
-    ctx.fillText('THROUGH THE DOOR…',240,245);
+    ctx.fillText('THROUGH THE DOOR…',240,VH/2+110);
   }
 }
 function hud(){
@@ -1505,7 +1531,7 @@ function loop(ts){
   }
   draw();hud();
 }
-ROOT.__KART__.keys=keys;ROOT.__KART__.loop=loop;ROOT.__KART__.getS=function(){return S;};ROOT.__KART__.collectAt=collectAt;ROOT.__KART__.collectAtMap=collectAtMap;ROOT.__KART__.collectDistrict=collectDistrict;ROOT.__KART__.collectTree=collectTree;ROOT.__KART__.canvasTap=canvasTap;ROOT.__KART__.accrueCollectibles=accrueCollectibles;ROOT.__KART__.dcGet=dcGet;ROOT.__KART__.treeGet=treeGet;ROOT.__KART__.getFloats=function(){return floats;};
+ROOT.__KART__.keys=keys;ROOT.__KART__.loop=loop;ROOT.__KART__.getS=function(){return S;};ROOT.__KART__.collectAt=collectAt;ROOT.__KART__.collectAtMap=collectAtMap;ROOT.__KART__.collectDistrict=collectDistrict;ROOT.__KART__.collectTree=collectTree;ROOT.__KART__.canvasTap=canvasTap;ROOT.__KART__.accrueCollectibles=accrueCollectibles;ROOT.__KART__.dcGet=dcGet;ROOT.__KART__.treeGet=treeGet;ROOT.__KART__.getFloats=function(){return floats;};ROOT.__KART__.fitStage=fitStage;ROOT.__KART__.viewH=function(){return VH;};
 ROOT.__KART__.buyUpgrade=buyUpgrade;ROOT.__KART__.showShop=showShop;ROOT.__KART__.renderMenu=renderMenu;ROOT.__KART__.renderShop=renderShop;
 ROOT.__KART__.missionText=missionText;ROOT.__KART__.getAutoEarned=function(){return autoEarned;};
 ROOT.__KART__.activePetId=kartActivePetId;ROOT.__KART__.ownedPetIds=kartOwnedIds;ROOT.__KART__.switchPet=kartSwitchPet;ROOT.__KART__.showPet=kartShowPet;ROOT.__KART__.petDef=kartPetDef;ROOT.__KART__.petDrive=kartPetDrive;ROOT.__KART__.drawPet=kartDrawPet;

@@ -113,7 +113,7 @@ a.game{text-align:center}
 }
 /* FIGHT HUD FIX 2026-11-05 (Cee: molecules pill truncates in landscape — "⚛ ..."). The pill lives in the hub topbar, not in wraith-survival.html: in landscape it wraps to a second line instead of cutting off with an ellipsis; buttons shrink so the row still fits. */
 @media (orientation:landscape) and (max-height:560px){
-  #topbar{gap:6px;padding:6px 8px}
+  #topbar{gap:6px;padding:6px 8px;flex-wrap:wrap}
   #topbar .menuBtn,#topbar .topGameBtn{padding:6px 10px;font-size:11px}
   #topbar .modeName{font-size:12px;letter-spacing:1px}
   #topbar .wallet{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;line-height:1.3;text-align:right}
@@ -122,6 +122,9 @@ a.game{text-align:center}
 #orientHint{display:none;position:fixed;top:320px;left:50%;transform:translateX(-50%);z-index:50;align-items:center;gap:8px;background:rgba(5,5,5,.94);border:1px solid #ff4040;border-radius:999px;padding:8px 8px 8px 14px;font-size:13px;font-weight:700;letter-spacing:1px;color:#efe6ff;box-shadow:0 4px 16px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 #orientHint.on{display:flex}
 #orientHint .oh-x{pointer-events:auto;background:rgba(255,64,64,.16);border:1px solid rgba(255,64,64,.6);color:#ff4040;font:inherit;font-weight:800;font-size:12px;border-radius:999px;padding:4px 10px;cursor:pointer}
+/* PLAYTEST 2026-11-22: the pill is a slim top strip, never mid-screen. Its top is set by orientHintCheck (just under the hub topbar); these rules keep the dismiss button fully inside and reachable — the text ellipsizes, the button never clips. */
+@media (max-width:520px){#orientHint{left:8px;right:8px;transform:none;max-width:none;justify-content:space-between;padding:6px 8px 6px 12px;font-size:12px}#orientHintText{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#orientHint .oh-x{flex:0 0 auto}}
+@media (orientation:landscape) and (max-height:560px){#orientHint{left:8px;right:8px;transform:none;max-width:none;justify-content:space-between}#orientHintText{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#orientHint .oh-x{flex:0 0 auto}}
 
 /* ===== CARD-GRID REDESIGN 2026-11-04: red/violet neon, hero shuffle, game cards. ===== */
 .arctabs{display:flex;gap:8px;justify-content:center;margin:0 0 16px}
@@ -487,6 +490,8 @@ function orientHintCheck(){
   if(!orientCurrent||orientMatches()||orientDismissed){h.classList.remove('on');return;}
   var t=null;try{t=document.getElementById('orientHintText');}catch(e){}
   if(t)t.textContent='\u{1F504} ROTATE YOUR DEVICE \u2014 '+orientCurrent.toUpperCase()+' GAME';
+  /* PLAYTEST 2026-11-22: dock just under the hub topbar (measured live — the old fixed 320px landed mid-screen over the art/cards in portrait). Taps pass through the pill (pointer-events:none), so the game's top bar stays tappable; only the dismiss button takes taps. */
+  try{var _bar=document.getElementById('topbar');var _bh=_bar&&_bar.classList.contains('on')?_bar.getBoundingClientRect().height:56;h.style.top=Math.round(_bh+6)+'px';}catch(e){}
   h.classList.add('on');
 }
 function orientTryLock(){
@@ -528,7 +533,7 @@ window.addEventListener('resize',function(){orientHintCheck();},{passive:true});
 (function(){var x=null;try{x=document.getElementById('orientHintX');}catch(e){}if(x)x.addEventListener('click',function(){orientDismissed=true;orientHintCheck();});})();
 /* ===== PER-GAME ORIENTATION LOCK — END ===== */
 function walletText(){try{var em='\u{1F996}',nm='BUDDY',ev='';try{var s=JSON.parse(localStorage.getItem('wraith_pet_v1'));var defs={buddy:['\u{1F996}','BUDDY'],dog:['\u{1F436}','DOG'],cat:['\u{1F431}','CAT'],bunny:['\u{1F430}','BUNNY'],ember:['\u{1F525}','EMBER'],frost:['\u2744\uFE0F','FROST'],shadow:['\u{1F311}','SHADOW'],morph:['\u{1F3AD}','MORPH'],apex:['\u{1F451}','APEX']};if(s&&s.pets&&s.pets.buddy){var id=s.active;if(!defs[id]||!s.pets[id]||!s.pets[id].owned)id='buddy';em=defs[id][0];nm=defs[id][1];var evn=['BABY','GROWN','BIG BUDDY'];var e=s.pets[id].evo|0;if(e<0)e=0;if(e>2)e=2;ev=' · '+evn[e];}}catch(e){}return em+' '+nm+ev+' IS WITH YOU';}catch(e){return '';}}
-function updateWallet(){var t=walletText();var w=document.getElementById('wallet');if(w)w.textContent=t;var tw=document.getElementById('topWallet');if(tw)tw.textContent=t;}
+function updateWallet(){var t=walletText();var w=document.getElementById('wallet');if(w)w.textContent=t;var tw=document.getElementById('topWallet');if(tw)tw.textContent=t;try{fitFrame();}catch(e){}}
 var loadFallbackT=null;
 function showLoading(t){var p=document.getElementById('player');if(p)p.classList.add('loading');var lt=document.getElementById('loadingTxt');if(lt)lt.textContent='LOADING — '+(t||'GAME')+'…';if(loadFallbackT)clearTimeout(loadFallbackT);loadFallbackT=setTimeout(hideLoading,30000);}
 function hideLoading(){var p=document.getElementById('player');if(p)p.classList.remove('loading');if(loadFallbackT){clearTimeout(loadFallbackT);loadFallbackT=null;}}
@@ -542,7 +547,7 @@ function playMode(id){
   if(cm.page){window.location.href=cm.page;return;}
   if(!cm.file)return;
   var fr=document.getElementById('gameFrame');
-  lastGameH=0;
+  lastGameH=0;curGameFile=cm.file||'';
   fr.style.height='';
   document.getElementById('modeName').textContent=MODE_TITLES[id]||id;
   document.getElementById('menu').style.display='none';
@@ -670,7 +675,7 @@ function topGameCall(fn){var fr=document.getElementById('gameFrame');var w=null;
 var _topPause=document.getElementById('topPause');if(_topPause)_topPause.addEventListener('click',function(){topGameCall('doPause');});
 var _topExit=document.getElementById('topExit');if(_topExit)_topExit.addEventListener('click',function(){requestExit(function(){topGameCall('goFightModeSelect');});});
 var _menuEl=document.getElementById('menu');if(_menuEl)_menuEl.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('[data-mode]'):null;if(b&&b.getAttribute('data-mode'))playMode(b.getAttribute('data-mode'));});
-var lastGameH=0;
+var lastGameH=0;var curGameFile='';
 function fitFrame(){
   var fr=document.getElementById('gameFrame');
   if(!fr)return;
@@ -679,7 +684,10 @@ function fitFrame(){
   var bar=document.getElementById('topbar');
   var barH=bar&&bar.classList.contains('on')?bar.getBoundingClientRect().height:53;
   var minH=Math.max(viewH-barH,240);
-  fr.style.height=Math.max(lastGameH,minH)+'px';
+  var h=Math.max(lastGameH,minH);
+  /* PLAYTEST 2026-11-22: on phones the frame must never run past the viewport. A taller frame scrolls the hub page, so the sticky topbar slides over the game's own toolbar (BUDDY pill covers SOUND/FULL/ARCADE, PAUSE/RESTART ghost through) and the bottom controls (Delve D-pad) sit below the fold. Flex/overlay games (Delve, Fight, Town) size themselves to the frame, so capping them is safe; other games keep their reported height. */
+  if(window.innerWidth<=1020&&(curGameFile==='wraith-dungeon.html'||curGameFile==='wraith-survival.html'||curGameFile==='wraith-town.html')){h=Math.min(h,Math.max(viewH-barH-16,240));}
+  fr.style.height=h+'px';
 }
 window.addEventListener('resize',fitFrame,{passive:true});
 window.addEventListener('orientationchange',function(){setTimeout(fitFrame,300);});
