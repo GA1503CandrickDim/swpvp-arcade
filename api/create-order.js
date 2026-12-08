@@ -3,8 +3,8 @@
 // (same PayPal call, same env vars) — one endpoint now serves both.
 // The amount comes from the server price table, never from the client.
 // POST { pet }  -> { orderID } (Wraith Pet $ pet; APEX never sold)
-// POST { pack } -> { orderID, pack, atoms } (atom sale: ion1 = $1 = 50 ions =
-// 100 atoms; ion5 = $5 = 250 ions = 500 atoms). The ions turn into atoms —
+// POST { pack } -> { orderID, pack, atoms } (atom sale: ion1 = $2 = 100 ions =
+// 200 atoms; ion5 = $5 = 250 ions = 500 atoms). The ions turn into atoms —
 // the ion wallet is never credited.
 'use strict';
 const { PRICES, PET_NAMES, ION_PACKS, bodyOf, paypalToken } = require('./_lib');

@@ -47,6 +47,9 @@ canvas{display:block;width:100%;height:auto;background:#0a0a14;touch-action:none
 #ov p{margin:4px 0;color:#ccc;font-size:12px;line-height:1.5}
 #ov button{margin:4px;padding:10px 16px;background:#fc3;color:#000;border:0;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer}
 #ov input{margin:6px;padding:9px;width:200px;background:#111;color:#fff;border:1px solid #fc3;border-radius:8px;font-family:monospace;font-size:13px;text-align:center}
+#fpCross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;color:#fff;font-size:22px;font-weight:300;line-height:1;text-shadow:0 0 4px #000,0 0 9px #7b2ff7;display:none}
+#fpHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;pointer-events:none;color:#e8e0ff;background:rgba(10,6,20,.55);border:1px solid rgba(168,107,255,.55);border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:1.5px;display:none;white-space:nowrap}
+#delveGame #cv3d{touch-action:none}
 #msg{position:absolute;top:44px;left:0;right:0;text-align:center;font-size:16px;font-weight:700;color:#ffd94d;letter-spacing:2px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
 /* RETRO PAD — chunky retro-handheld on-screen controls, touch devices only. */
 #pad{display:none;justify-content:space-between;align-items:flex-end;padding:8px 10px;pointer-events:none;max-width:720px;margin:0 auto}
@@ -559,9 +562,9 @@ html,body{touch-action:none;overscroll-behavior:none}
 <div id="modeSel" style="display:none"><h1>CHARACTER SELECTION</h1><p>WRAITH STAND + BRAWL — ONE GAME, ARENA WAVES + TEAM BRAWLS</p><p class="step">1 — PICK YOUR FIGHTER</p><div class="selgrid" id="selGrid"></div><p id="selLine">FIGHTER: KAVIO — FAN SHOT</p><p class="step">2 — PICK A MODE — YOUR FIGHTER CARRIES INTO THE FIGHT</p><div class="mode-row"><button id="mBtnStand" class="sel" onclick="goStand()"><b>STAND</b><span>Arena waves — pick a hero, hold the arena</span></button><button id="mBtnTrio" onclick="goBrawl3()"><b>3V3</b><span>Tag team — pick 3, one fights at a time, TAG to swap</span></button><button id="mBtnBrawl" onclick="goBrawlSolo()"><b>BRAWL</b><span>Solo showdown — 6 brawlers, last one standing</span></button></div><p><button id="selStartBtn" onclick="selStart()">▶ START — STAND</button></p><p>KEYBOARD: ← → PICK FIGHTER · ↑ ↓ PICK MODE · ENTER START · 1–3 JUMP TO A MODE</p><p><button onclick="cycleBrightness()" style="font-size:13px">🔆 BRIGHTNESS: HIGH</button></p><p><button onclick="goModeSelect()" style="background:none;border:0;color:#fc3;text-decoration:none;font-size:12px;cursor:pointer">← WRAITH WORLD</button></p></div>
 <div id="brightOverlay" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9998;display:none"></div>
 <div id="delveGame" style="display:none">
-<div id="ckToolbar" role="toolbar" aria-label="Game controls"><span class="ck-title">WRAITH DELVE</span><button type="button" id="ckPause">⏸ PAUSE</button><button type="button" id="ckRestart">↻ RESTART</button><button type="button" id="ckSound">🔊 SOUND ON</button><button type="button" id="ckFull">⛶ FULL</button><button type="button" id="ckArcade">⌂ ARCADE</button><button type="button" id="ckHelp" aria-label="How to play">?</button><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div>
+<div id="ckToolbar" role="toolbar" aria-label="Game controls"><span class="ck-title">WRAITH DELVE</span><button type="button" id="ckPause">⏸ PAUSE</button><button type="button" id="ckRestart">↻ RESTART</button><button type="button" id="ckSound">🔊 SOUND ON</button><button type="button" id="ckFull">⛶ FULL</button><button type="button" id="ckCam" aria-label="Toggle first-person or classic view">👁 VIEW: FIRST-PERSON</button><button type="button" id="ckArcade">⌂ ARCADE</button><button type="button" id="ckHelp" aria-label="How to play">?</button><span class="ck-mol" id="ckMol">⚛ <b>0</b></span></div>
 <div id="ckBest" role="status">🏆 BEST: —</div>
-<div id="ckTut" class="ck-ov" role="dialog" aria-modal="true" aria-label="How to play Delve"><div class="ck-box"><div class="ck-t">WRAITH DELVE — HOW TO PLAY</div><div class="ck-cards" id="ckTutCards"><div class="ck-card on" data-card="0"><div class="ck-ch">🎯 GOAL</div><div class="ck-cb">Room by room: clear the room, grab the sigil, take the stairs down. The Keeper guards every 3rd floor.<br><br><b>Escape the Hollow:</b> find 3 sigils and reach the gold door.</div></div><div class="ck-card" data-card="1"><div class="ck-ch">🕹️ MOVE</div><div class="ck-cb">Drag the stick to run. Tap <b>▲</b> to jump.<br><br>Tap <b>⚔ STRIKE</b> to hit, <b>✦ SKILL</b> for your hero skill, <b>＋ MORE</b> for the rest — dig, place, build, throw, barricade, craft, farm, sneak.<span class="ck-kb">Keyboard: arrows / WASD move • SPACE strike • Q skill</span></div></div><div class="ck-card" data-card="2"><div class="ck-ch">⛏️ DIG &amp; BUILD</div><div class="ck-cb">Tap <b>⛏ DIG</b> on a block to crack it — it breaks and drops its goods. Hold <b>▼ + DIG</b> to dig straight down.<br><br>Deeper = harder + rarer: soft dirt up top, shard rock in the deep dark. Craft a <b>WRAITH PICK</b> at the workbench to mine 2x faster. Place blocks to build stairs and climb back out.</div></div><div class="ck-card" data-card="3"><div class="ck-ch">🦸 HEROES &amp; RUNS</div><div class="ck-cb">Pick 1 of 7 heroes — each has their own skill. <b>LESTES</b> is the shapeshifter: BELT SHIFT spins BEAR, WOLF, HAWK and FIREFLY — use all 4 to summon the <b>AEGIS MECHA</b>.<br><br>One run = one dungeon seed. Combo kills multiply your score, kills pay molecules. Hunger and fuel always drain — eat, craft, hide.</div></div></div><div class="ck-dots" id="ckTutDots" role="tablist" aria-label="Tutorial pages"><button type="button" class="on" aria-label="Page 1"></button><button type="button" aria-label="Page 2"></button><button type="button" aria-label="Page 3"></button><button type="button" aria-label="Page 4"></button></div><div class="ck-btns"><button type="button" id="ckTutPrev">◀ BACK</button><button type="button" id="ckTutNext">NEXT ▶</button><button type="button" id="ckTutGotit" class="go">GOT IT — DELVE!</button></div></div></div>
+<div id="ckTut" class="ck-ov" role="dialog" aria-modal="true" aria-label="How to play Delve"><div class="ck-box"><div class="ck-t">WRAITH DELVE — HOW TO PLAY</div><div class="ck-cards" id="ckTutCards"><div class="ck-card on" data-card="0"><div class="ck-ch">🎯 GOAL</div><div class="ck-cb">Room by room: clear the room, grab the sigil, take the stairs down. The Keeper guards every 3rd floor.<br><br><b>Escape the Hollow:</b> find 3 sigils and reach the gold door.</div></div><div class="ck-card" data-card="1"><div class="ck-ch">🕹️ MOVE</div><div class="ck-cb">Drag the stick to run. Tap <b>▲</b> to jump.<br><br><b>First-person is the default view</b> — drag to look, tap <b>👁 VIEW</b> for the classic view. Tap <b>⚔ STRIKE</b> to hit, <b>✦ SKILL</b> for your hero skill, <b>＋ MORE</b> for the rest — dig, place, build, throw, barricade, craft, farm, sneak.<span class="ck-kb">Keyboard: arrows / WASD move • SPACE strike • Q skill</span></div></div><div class="ck-card" data-card="2"><div class="ck-ch">⛏️ DIG &amp; BUILD</div><div class="ck-cb">Tap <b>⛏ DIG</b> on a block to crack it — it breaks and drops its goods. Hold <b>▼ + DIG</b> to dig straight down.<br><br>Deeper = harder + rarer: soft dirt up top, shard rock in the deep dark. Craft a <b>WRAITH PICK</b> at the workbench to mine 2x faster. Place blocks to build stairs and climb back out.</div></div><div class="ck-card" data-card="3"><div class="ck-ch">🦸 HEROES &amp; RUNS</div><div class="ck-cb">Pick 1 of 7 heroes — each has their own skill. <b>LESTES</b> is the shapeshifter: BELT SHIFT spins BEAR, WOLF, HAWK and FIREFLY — use all 4 to summon the <b>AEGIS MECHA</b>.<br><br>One run = one dungeon seed. Combo kills multiply your score, kills pay molecules. Hunger and fuel always drain — eat, craft, hide.</div></div></div><div class="ck-dots" id="ckTutDots" role="tablist" aria-label="Tutorial pages"><button type="button" class="on" aria-label="Page 1"></button><button type="button" aria-label="Page 2"></button><button type="button" aria-label="Page 3"></button><button type="button" aria-label="Page 4"></button></div><div class="ck-btns"><button type="button" id="ckTutPrev">◀ BACK</button><button type="button" id="ckTutNext">NEXT ▶</button><button type="button" id="ckTutGotit" class="go">GOT IT — DELVE!</button></div></div></div>
 <div id="ckPaused" class="ck-ov" role="dialog" aria-modal="true" aria-label="Paused"><div class="ck-box"><div class="ck-t">⏸ PAUSED</div><div class="ck-btns"><button type="button" id="ckResumeBtn" class="go">▶ RESUME</button><button type="button" id="ckPauseQuitBtn">⌂ QUIT TO ARCADE</button></div></div></div>
 <div id="ckExit" class="ck-ov" role="dialog" aria-modal="true" aria-label="Exit game?"><div class="ck-box"><div class="ck-t">EXIT?</div><div class="ck-s" style="text-align:center">Your progress is saved.</div><div class="ck-btns"><button type="button" id="ckExitGo" class="go">EXIT</button><button type="button" id="ckExitStay">STAY</button></div></div></div>
 
@@ -572,7 +575,7 @@ html,body{touch-action:none;overscroll-behavior:none}
 <div id="hudEwrap" style="display:none"><div id="hudE"><span>♥ <b id="ehh">3</b></span><span>HUNGER <b id="ehhu">100</b></span><span>FUEL <b id="ehfu">100</b></span><span>SCRAP <b id="ehsc">0</b></span><span>WOOD <b id="ehwo">0</b></span><span>CLOTH <b id="ehcl">0</b></span><span>ROCKS <b id="ehrk">0</b></span><span>SIGILS <b id="ehsg">0/3</b></span><span>MOLECULES <b id="ehco">50</b></span><span>BELL <b id="ehbe">I</b></span></div>
 <div id="hudE2"><span>ORE <b id="ehor">0</b></span><span>SEEDS <b id="ehse">0</b></span><span>BLOCKS <b id="ehbl">0</b></span><span>MOLECULES <b id="ehco2">0</b></span><span>ROOMS <b id="ehro">0</b></span><span>X SHELTER</span></div></div>
 
-<div id="wrap"><canvas id="cv" width="480" height="270"></canvas><canvas id="cv3d" width="480" height="270"></canvas><div id="msg"></div>
+<div id="wrap"><canvas id="cv" width="480" height="270"></canvas><canvas id="cv3d" width="480" height="270"></canvas><div id="fpCross" aria-hidden="true">+</div><div id="fpHint">DRAG TO LOOK</div><div id="msg"></div>
 <div id="ov"><h1 id="ovt">WRAITH DELVE</h1><p id="ovp"></p><div id="ovb"></div></div>
 <div id="craft"><h2>🎒 INVENTORY &amp; CRAFT</h2><p id="crp" style="color:#ccc;font-size:12px;margin:4px 0"></p><div id="craftCols"><div id="invWrap"><div id="invGrid"></div><p id="invTip">TAP A TORCH OR BANDAGE TO USE IT</p></div><div id="craftList"></div></div><p id="craftReq" style="color:#fc3;font-size:11px;margin:6px 0 0">Required objects: WORK BENCH</p><button id="crx">CLOSE</button></div></div>
 <div id="ctl"><div id="nrjBar"><span class="nrj-lab">ENERGY</span><div class="nrj-track"><div id="nrjFill"></div></div><b id="nrjVal">100 / 100</b></div><div id="arrows">
@@ -2373,7 +2376,7 @@ function renderMenu(){
   var hb='';
   for(var i=0;i<HEROES.length;i++){var H=HEROES[i];
     hb+='<button class="'+(selHero===i?'sel':'')+'" style="border-color:'+H.col+';color:'+H.col+'" onclick="pickHero('+i+')">'+heroPor(i)+'<span>'+H.name+'</span><br><span style="font-size:11px;color:#ccc">'+H.ab+' — '+H.abDesc+'</span>'+(H.lore?'<br><span class="hlore" style="font-size:11px;color:#999;font-style:italic">'+H.lore+'</span>':'')+'</button>';}
-  showOv('WRAITH DELVE','ROOM BY ROOM • CLEAR THE ROOM • GRAB THE SIGIL • TAKE THE STAIRS DOWN<br>A LANTERN, HUNGER AND FUEL THAT ALWAYS DRAIN — EAT, CRAFT, HIDE, DIG, THROW<br>HUNTERS THAT HEAR AND HUNTERS THAT SEE • THE BELL TOLLS AND THEY QUICKEN • THE KEEPER GUARDS EVERY 3RD FLOOR<br>ARROWS / WASD MOVE • SPACE STRIKE • Q SKILL • X/F DIG • Z PLACE • C BUILD • V FARM • T THROW • B BARRICADE • G CRAFT • SHIFT SNEAK<br>WAVES SPAWN ON EVERY FLOOR • COMBO KILLS MULTIPLY SCORE • KILLS PAY MOLECULES • SAME SEED = SAME DUNGEON<br>ESCAPE THE HOLLOW — FIND 3 SIGILS • REACH THE GOLD DOOR'+(b.score?'<br>BEST: FLOOR '+b.floor+' • SCORE '+b.score:'')+(mx.wins?'<br>WINS '+mx.wins:'')+(mx.sigilsBest?'<br>BEST SIGILS '+mx.sigilsBest:'')+roomLine+hwMenuLine()+'<br>'+worldLine(),
+  showOv('WRAITH DELVE','ROOM BY ROOM • CLEAR THE ROOM • GRAB THE SIGIL • TAKE THE STAIRS DOWN<br>A LANTERN, HUNGER AND FUEL THAT ALWAYS DRAIN — EAT, CRAFT, HIDE, DIG, THROW<br>HUNTERS THAT HEAR AND HUNTERS THAT SEE • THE BELL TOLLS AND THEY QUICKEN • THE KEEPER GUARDS EVERY 3RD FLOOR<br>WASD MOVE (FIRST-PERSON) • DRAG LOOK • J JUMP • SPACE DIG/STRIKE • Q SKILL • U VIEW FP/CLASSIC • X/F DIG • Z PLACE • C BUILD • V FARM • T THROW • B BARRICADE • G CRAFT • SHIFT SNEAK<br>WAVES SPAWN ON EVERY FLOOR • COMBO KILLS MULTIPLY SCORE • KILLS PAY MOLECULES • SAME SEED = SAME DUNGEON<br>ESCAPE THE HOLLOW — FIND 3 SIGILS • REACH THE GOLD DOOR'+(b.score?'<br>BEST: FLOOR '+b.floor+' • SCORE '+b.score:'')+(mx.wins?'<br>WINS '+mx.wins:'')+(mx.sigilsBest?'<br>BEST SIGILS '+mx.sigilsBest:'')+roomLine+hwMenuLine()+'<br>'+worldLine(),
   '<div class="hsel">'+hb+'</div><input id="seedIn" placeholder="SEED — BLANK = RANDOM" inputmode="numeric"><br><div class="ov-actions"><button onclick="startRun()">▶ DELVE</button><button onclick="enterHangout()">🎉 HANGOUT</button><button onclick="toTown()">🏙 WRAITH TOWN</button><button onclick="toPet()">🏠 PET WORLD</button></div>');
   paintHeroPor();
 }
@@ -3107,7 +3110,7 @@ function delveLoop(ts){
   var dt=ts-lastTs;lastTs=ts;if(tsReset){dt=0;tsReset=false;}acc+=Math.min(dt,100);
   var steps=0;
   while(acc>=16.67&&steps<4){
-    stepRun(S,{left:!!keys.left||!!__pdD.l||keyLatch.left>0,right:!!keys.right||!!__pdD.r||keyLatch.right>0,up:!!keys.up||!!__pdD.u||keyLatch.up>0,down:!!keys.down||!!__pdD.d||keyLatch.down>0,atk:atkEdge,skill:skillEdge,dig:digEdge,build:buildEdge,place:placeEdge,sneak:!!keys.sneak||!!__pdD.snk,throw:throwEdge,barricade:barricadeEdge,farm:spliceEdge});
+    var _inp={left:!!keys.left||!!__pdD.l||keyLatch.left>0,right:!!keys.right||!!__pdD.r||keyLatch.right>0,up:!!keys.up||!!__pdD.u||keyLatch.up>0,down:!!keys.down||!!__pdD.d||keyLatch.down>0,atk:atkEdge,skill:skillEdge,dig:digEdge,build:buildEdge,place:placeEdge,sneak:!!keys.sneak||!!__pdD.snk,throw:throwEdge,barricade:barricadeEdge,farm:spliceEdge};if(typeof window!=='undefined'&&window.__delveFPTranslate)_inp=window.__delveFPTranslate(_inp)||_inp;stepRun(S,_inp);
     atkEdge=false;skillEdge=false;digEdge=false;buildEdge=false;placeEdge=false;spliceEdge=false;throwEdge=false;barricadeEdge=false;if(keyLatch.left>0)keyLatch.left--;if(keyLatch.right>0)keyLatch.right--;if(keyLatch.up>0)keyLatch.up--;if(keyLatch.down>0)keyLatch.down--;acc-=16.67;steps++;
     if(S.phase==='over'||S.phase==='won')break;
   }
@@ -3916,10 +3919,12 @@ function delve3DSync(S){
   if(!D3D||!D3D.ready||!S||!S.p)return;
   var T=D3D.THREE,i;
   D3D.syncs++;
+  var FP=ROOT.__delveFP||null,fpOn=!!(FP&&FP.on);
   var camX=d3Clamp(S.p.x+S.p.w/2-VW/2,0,WW-VW);
   var camY=d3Clamp(S.p.y+S.p.h/2-VH/2,0,WH-VH);
-  var tx0=Math.max(0,Math.floor(camX/TS)-1),tx1=Math.min(TW-1,Math.floor((camX+VW)/TS)+1);
-  var ty0=Math.max(0,Math.floor(camY/TS)-1),ty1=Math.min(TH-1,Math.floor((camY+VH)/TS)+1);
+  var tx0,tx1,ty0,ty1;
+  if(fpOn){var _ptx=Math.floor((S.p.x+S.p.w/2)/TS),_pty=Math.floor((S.p.y+S.p.h/2)/TS);tx0=Math.max(0,_ptx-11);tx1=Math.min(TW-1,_ptx+11);ty0=Math.max(0,_pty-8);ty1=Math.min(TH-1,_pty+8);}
+  else{tx0=Math.max(0,Math.floor(camX/TS)-1);tx1=Math.min(TW-1,Math.floor((camX+VW)/TS)+1);ty0=Math.max(0,Math.floor(camY/TS)-1);ty1=Math.min(TH-1,Math.floor((camY+VH)/TS)+1);}
   var tx,ty,key;
   for(ty=ty0;ty<=ty1;ty++)for(tx=tx0;tx<=tx1;tx++){
     key=tx+','+ty;
@@ -3937,6 +3942,7 @@ function delve3DSync(S){
         bm.material=d3Mat(D3D_BLOCK_COLS[kind]);
         bm.userData.kind=kind;
       }
+      if(bm)bm.scale.z=fpOn?5:1;
     }else if(bm){
       D3D.scene.remove(bm);
       delete D3D._blocks[key];
@@ -3980,7 +3986,7 @@ function delve3DSync(S){
       D3D.scene.add(dg);
       D3D._doors[i]=dg;
     }
-    dg.position.set(dr.tx+0.5,TH-dr.ty-0.5,0);
+    dg.position.set(dr.tx+0.5,TH-dr.ty-0.5,0);dg.scale.set(0.9,0.9,fpOn?4.8:0.5);
     dg.material=d3Mat(dr.open?0x3a3a1c:0x8a6a00);
     dg.visible=true;
   }
@@ -3999,7 +4005,7 @@ function delve3DSync(S){
       D3D.scene.add(rg);
       D3D._rooms[i]=rg;
     }
-    rg.position.set(rm.x+1,TH-(rm.y+1),0.1);
+    rg.position.set(rm.x+1,TH-(rm.y+1),fpOn?0:0.1);if(rg.children[0])rg.children[0].scale.z=fpOn?4.8:0.25;
     rg.visible=true;
   }
   for(;i<D3D._rooms.length;i++)if(D3D._rooms[i])D3D._rooms[i].visible=false;
@@ -4029,7 +4035,7 @@ function delve3DSync(S){
       }
       cm.userData.stage=cp.stage;
     }
-    cm.position.set(ctx2+0.5,TH-cty2-0.5,0.4);
+    cm.position.set(ctx2+0.5,TH-cty2-0.5,fpOn?0:0.4);
   }
   for(i=0;i<S.drops.length;i++){
     var dr2=S.drops[i],dm=D3D._drops[i],dk=dr2.kind;
@@ -4048,7 +4054,7 @@ function delve3DSync(S){
       D3D.scene.add(dm);
       D3D._drops[i]=dm;
     }
-    dm.position.set(d3Wx(dr2.x+7),d3Wy(dr2.y+7),0.7);
+    dm.position.set(d3Wx(dr2.x+7),d3Wy(dr2.y+7),fpOn?0:0.7);
     dm.visible=true;
   }
   for(;i<D3D._drops.length;i++)if(D3D._drops[i])D3D._drops[i].visible=false;
@@ -4061,7 +4067,7 @@ function delve3DSync(S){
       D3D._projs[i]=pm;
     }
     pm.material=d3Mat(pr.kind==='rock'?0xc8c8d4:0xffd23f);
-    pm.position.set(d3Wx(pr.x),d3Wy(pr.y),0.7);
+    pm.position.set(d3Wx(pr.x),d3Wy(pr.y),fpOn?0:0.7);
     pm.visible=true;
   }
   for(;i<D3D._projs.length;i++)if(D3D._projs[i])D3D._projs[i].visible=false;
@@ -4074,7 +4080,7 @@ function delve3DSync(S){
       D3D._bolts[i]=bl2;
     }
     bl2.material=d3Mat(bo.col||'#ffd94d',1);
-    bl2.position.set(d3Wx(bo.x),d3Wy(bo.y),0.7);
+    bl2.position.set(d3Wx(bo.x),d3Wy(bo.y),fpOn?0:0.7);
     bl2.visible=true;
   }
   for(;i<D3D._bolts.length;i++)if(D3D._bolts[i])D3D._bolts[i].visible=false;
@@ -4109,16 +4115,16 @@ function delve3DSync(S){
       var seg=fgm.children[0];
       seg.scale.x=Math.max(0.1,len);
       seg.rotation.z=ang;
-      fgm.position.set((fcx+d3Wx(fx.tx))/2,(fcy+d3Wy(fx.ty))/2,0.7);
+      fgm.position.set((fcx+d3Wx(fx.tx))/2,(fcy+d3Wy(fx.ty))/2,fpOn?0:0.7);
     }else if(fx.kind==='spin'){
       var sa=(20-fx.t)*0.7,rr=(fx.r||14)/24;
       var orb=fgm.children[0];
       orb.position.set(Math.cos(sa)*rr,Math.sin(sa)*rr,0);
-      fgm.position.set(fcx,fcy,0.7);
+      fgm.position.set(fcx,fcy,fpOn?0:0.7);
     }else{
       var ring=fgm.children[0];
       ring.scale.setScalar(Math.max(0.1,(fx.r||14)/24));
-      fgm.position.set(fcx,fcy,0.7);
+      fgm.position.set(fcx,fcy,fpOn?0:0.7);
     }
     fgm.visible=true;
   }
@@ -4132,7 +4138,7 @@ function delve3DSync(S){
       D3D._rings[i]=rm3;
     }
     rm3.scale.setScalar((8+((rg3.ringT%30)/30)*10)/24);
-    rm3.position.set(d3Wx(rg3.x),d3Wy(rg3.y),0.7);
+    rm3.position.set(d3Wx(rg3.x),d3Wy(rg3.y),fpOn?0:0.7);
     rm3.visible=true;
   }
   for(;i<D3D._rings.length;i++)if(D3D._rings[i])D3D._rings[i].visible=false;
@@ -4161,7 +4167,7 @@ function delve3DSync(S){
       D3D.scene.add(grp);
     }
     var mcx=d3Wx(m.x+m.w/2),mfeet=d3Wy(m.y+m.h);
-    mg.g.position.set(mcx,mfeet+Math.sin((S.t+m.anim)*0.3)*0.03,0.9);
+    mg.g.position.set(mcx,mfeet+Math.sin((S.t+m.anim)*0.3)*0.03,fpOn?0:0.9);mg.g.rotation.y=fpOn?Math.atan2(d3Wx(S.p.x+S.p.w/2)-mcx,(FP?FP.z:0)):0;
     var frac=Math.max(0,m.hp/m.maxHp);
     mg.bar.scale.x=0.6*frac;
     mg.bar.position.x=-0.3*(1-frac);
@@ -4185,7 +4191,7 @@ function delve3DSync(S){
       D3D._hunts.set(h,hg);
       D3D.scene.add(hgrp);
     }
-    hg.g.position.set(d3Wx(h.x+h.w/2),d3Wy(h.y+h.h),0.9);
+    hg.g.position.set(d3Wx(h.x+h.w/2),d3Wy(h.y+h.h),fpOn?0:0.9);hg.g.rotation.y=fpOn?Math.atan2(d3Wx(S.p.x+S.p.w/2)-d3Wx(h.x+h.w/2),(FP?FP.z:0)):0;
     var hfrac=Math.max(0,h.hp/h.maxHp);
     hg.bar.scale.x=0.6*hfrac;
     hg.bar.position.x=-0.3*(1-hfrac);
@@ -4209,7 +4215,7 @@ function delve3DSync(S){
       D3D._bossWind=bwind;
       D3D.scene.add(bg2);
     }
-    D3D._boss.position.set(d3Wx(b.x+b.w/2),d3Wy(b.y+b.h),0.9);
+    D3D._boss.position.set(d3Wx(b.x+b.w/2),d3Wy(b.y+b.h),fpOn?0:0.9);D3D._boss.rotation.y=fpOn?Math.atan2(d3Wx(S.p.x+S.p.w/2)-d3Wx(b.x+b.w/2),(FP?FP.z:0)):0;
     var bfrac=Math.max(0,b.hp/b.maxHp);
     D3D._bossBar.scale.x=1.2*bfrac;
     D3D._bossBar.position.x=-0.6*(1-bfrac);
@@ -4221,7 +4227,7 @@ function delve3DSync(S){
   if(S.rooms&&S.rooms.length>0){
     var sp0=S.rooms[0];
     D3D._cameo.visible=true;
-    D3D._cameo.position.set(sp0.cx+0.5,d3Wy((sp0.cy+1)*TS),0.9);
+    D3D._cameo.position.set(sp0.cx+0.5,d3Wy((sp0.cy+1)*TS),fpOn?0:0.9);D3D._cameo.rotation.y=fpOn?Math.atan2(d3Wx(S.p.x+S.p.w/2)-(sp0.cx+0.5),(FP?FP.z:0)):0;
   }else{
     D3D._cameo.visible=false;
   }
@@ -4238,10 +4244,10 @@ function delve3DSync(S){
   var mechaOn=(S.hero===6&&!!S.lesMecha);
   var bob=Math.sin(S.t*0.25)*0.04;
   D3D._player.position.set(pcx,pfeet+bob,0.9);
-  D3D._player.visible=!mechaOn&&!(p.inv>0&&((S.t/4|0)%2===0));
+  D3D._player.visible=!fpOn&&!mechaOn&&!(p.inv>0&&((S.t/4|0)%2===0));
   D3D.playerMesh=D3D._player;
   if(D3D._mecha){
-    D3D._mecha.visible=mechaOn;
+    D3D._mecha.visible=mechaOn&&!fpOn;
     if(mechaOn){
       D3D._mecha.position.set(pcx,pfeet+bob,0.9);
       if(D3D._mecha.userData.face)D3D._mecha.userData.face.visible=(S.lesMecha.t>330);
@@ -4255,12 +4261,12 @@ function delve3DSync(S){
       D3D.scene.add(D3D._clone);
       D3D._cloneForm=cl.form;
     }
-    D3D._clone.position.set(d3Wx(cl.x+7),d3Wy(cl.y+14),0.9);
+    D3D._clone.position.set(d3Wx(cl.x+7),d3Wy(cl.y+14),fpOn?0:0.9);D3D._clone.rotation.y=fpOn?Math.atan2(d3Wx(S.p.x+S.p.w/2)-d3Wx(cl.x+7),(FP?FP.z:0)):0;
     D3D._clone.visible=true;
   }else if(D3D._clone){
     D3D._clone.visible=false;
   }
-  if(S.hero===6&&S.lesAura>0){
+  if(S.hero===6&&S.lesAura>0&&!fpOn){
     D3D._aura.visible=true;
     D3D._aura.material=d3Mat(lesFormCol(S.lesForm||1),1);
     D3D._aura.position.set(pcx,pcy,0.9);
@@ -4273,15 +4279,16 @@ function delve3DSync(S){
     D3D._digBox.visible=true;
     D3D._digBox.position.set(dt.tx+0.5,TH-dt.ty-0.5,0);
     var ds=0.35+0.65*prog;
-    D3D._digBox.scale.set(ds,ds,ds);
-    D3D._digBar.visible=true;
+    if(fpOn){D3D._digBox.scale.set(1.02,1.02,5.02);D3D._digBox.material.opacity=0.12+0.5*prog;}
+    else{D3D._digBox.scale.set(ds,ds,ds);D3D._digBox.material.opacity=0.4;}
+    D3D._digBar.visible=!fpOn;
     D3D._digBar.scale.x=0.8*prog;
-    D3D._digBar.position.set(pcx-0.4*(1-prog),pfeet+1.45,0.9);
+    D3D._digBar.position.set(pcx-0.4*(1-prog),pfeet+1.45,fpOn?0:0.9);
   }else{
     D3D._digBox.visible=false;
     D3D._digBar.visible=false;
   }
-  if(S.atkT>0){
+  if(S.atkT>0&&!fpOn){
     D3D._atkArc.visible=true;
     var ang=Math.atan2(p.fy,p.fx);
     D3D._atkArc.position.set(pcx,pcy,0.9);
@@ -4289,15 +4296,33 @@ function delve3DSync(S){
   }else{
     D3D._atkArc.visible=false;
   }
-  D3D._light.position.set(pcx,pcy+0.5,2.2);
-  var aspect=(D3D._w||480)/(D3D._h||270);
-  var dist=Math.max(8.75,15.6/Math.max(0.3,aspect));
-  var txc=d3Clamp(pcx,7,TW-7),tyc=d3Clamp(pcy,4.5,TH-4.5);
-  if(!D3D._camInit){D3D._camX=txc;D3D._camY=tyc;D3D._camInit=true;}
-  D3D._camX+=(txc-D3D._camX)*0.25;
-  D3D._camY+=(tyc-D3D._camY)*0.25;
-  D3D.camera.position.set(D3D._camX,D3D._camY+2.6*(dist/8.75),dist);
-  D3D.camera.lookAt(D3D._camX,D3D._camY+0.5,0);
+  var _fov=fpOn?75:60;
+  if(D3D.camera.fov!==_fov){D3D.camera.fov=_fov;D3D.camera.updateProjectionMatrix();}
+  if(fpOn){
+    var _moving=(keys.left||keys.right||keys.up||keys.down);
+    var _eyeY=pfeet+0.82+Math.sin(S.t*0.3)*(_moving?0.035:0.008); /* eye inside the 1-tile corridor */
+    D3D.camera.position.set(pcx,_eyeY,FP.z);
+    D3D.camera.rotation.order='YXZ';
+    D3D.camera.rotation.set(FP.pitch,Math.atan2(-Math.cos(FP.yaw),-Math.sin(FP.yaw)),0);
+    D3D._light.position.set(pcx+Math.cos(FP.yaw)*2,_eyeY+0.4,FP.z+Math.sin(FP.yaw)*2);
+    if(FP.pick){
+      FP.pick.visible=true;
+      var _swing=(S.atkT>0?Math.sin((6-S.atkT)/6*Math.PI):0)+(S.digT>0?Math.abs(Math.sin(S.t*0.55))*0.75:0);
+      FP.pick.rotation.set(FP.pickBase.x-_swing*0.95,FP.pickBase.y,FP.pickBase.z-_swing*0.25);
+      FP.pick.position.y=-0.42+_swing*0.07;
+    }
+  }else{
+    if(FP&&FP.pick)FP.pick.visible=false;
+    D3D._light.position.set(pcx,pcy+0.5,2.2);
+    var aspect=(D3D._w||480)/(D3D._h||270);
+    var dist=Math.max(8.75,15.6/Math.max(0.3,aspect));
+    var txc=d3Clamp(pcx,7,TW-7),tyc=d3Clamp(pcy,4.5,TH-4.5);
+    if(!D3D._camInit){D3D._camX=txc;D3D._camY=tyc;D3D._camInit=true;}
+    D3D._camX+=(txc-D3D._camX)*0.25;
+    D3D._camY+=(tyc-D3D._camY)*0.25;
+    D3D.camera.position.set(D3D._camX,D3D._camY+2.6*(dist/8.75),dist);
+    D3D.camera.lookAt(D3D._camX,D3D._camY+0.5,0);
+  }
 }
 function delve3DSetActive(on){
   if(!D3D||!D3D.ready)return;
@@ -4311,6 +4336,7 @@ function delve3DSetActive(on){
   }catch(e){}
 }
 function delve3DPost(ts){
+  if(ROOT.__delveFPPost)ROOT.__delveFPPost();
   if(!D3D||!D3D.ready)return;
   if(typeof mode!=='undefined'&&mode!=='delve'){if(D3D.active)delve3DSetActive(false);return;}
   if(!S){if(D3D.active)delve3DSetActive(false);return;}
@@ -4368,6 +4394,7 @@ ROOT.__delve3DSync=function(s){delve3DSync(s);};
     var bg=new T.Mesh(new T.PlaneGeometry(TW,TH),new T.MeshBasicMaterial({color:0x0d0d18}));
     bg.position.set(TW/2,TH/2,-0.6);
     scene.add(bg);
+    d3._bg=bg;d3._bgMat=bg.material;
     d3.scene=scene;
     d3.camera=camera;
     d3._light=pl;
@@ -4414,6 +4441,276 @@ ROOT.__delve3DSync=function(s){delve3DSync(s);};
     var _dl0=delveLoop;
     delveLoop=function(ts){_dl0(ts);delve3DPost(ts);};
   }
+})();
+/* ===== DELVE FIRST-PERSON — Minecraft-style camera (Cee 2026-12-04) =====
+   Same sim, same state, same balance: only the camera and the input
+   translation change. The dungeon is a side-view slice (x = east/west,
+   y = up/down), so first-person stands inside the slice: blocks render
+   5 deep, entities on the centre plane, camera at eye height looking
+   along the slice (yaw 0 = east, the spawn facing). Strafe / sideways
+   facing drifts the camera across the corridor width (FP.z, visual
+   only — the sim has no z). First-person is the DEFAULT view; the
+   classic angled view stays on the 👁 VIEW toggle (button or U key),
+   choice persisted. If WebGL/THREE fails, the 2D classic view plays
+   exactly as before and the preference is simply kept for next time. */
+var FP_KEY='wraith_delve_view_v1';
+var fpKeys={f:false,b:false,l:false,r:false};
+var fpLatch={f:0,b:0,l:0,r:0};
+var fpBtn={up:false,down:false,left:false,right:false};
+var fpJump=false;
+var FP={on:true,view:'fp',yaw:0,pitch:0,z:0,pick:null,pickBase:{x:-0.25,y:-0.35,z:0.15},
+  keys:fpKeys,btn:fpBtn,_ref:null,_floor:0,_front:null,_wallMat:null};
+try{var _fv=localStorage.getItem(FP_KEY);if(_fv==='classic'){FP.view='classic';FP.on=false;}}catch(e){}
+ROOT.__delveFP=FP;
+function fpClampZ(v){return v<-1.6?-1.6:(v>1.6?1.6:v);}
+function fpClampPitch(v){return v<-1.2?-1.2:(v>1.2?1.2:v);}
+function fpWallTexture(){
+  if(FP._wallMat)return FP._wallMat;
+  try{
+    var T=D3D.THREE,c=document.createElement('canvas');c.width=128;c.height=128;
+    var g=c.getContext('2d');if(!g||!T.CanvasTexture)return null;
+    g.fillStyle='#14101f';g.fillRect(0,0,128,128);
+    var shades=['#1a1428','#171126','#1e1730','#120d1e'];
+    for(var y=0;y<4;y++)for(var x=0;x<4;x++){g.fillStyle=shades[(x*3+y*5)%4];g.fillRect(x*32+1,y*32+1,30,30);}
+    g.fillStyle='rgba(123,47,247,.35)';g.fillRect(0,0,128,2);g.fillRect(0,0,2,128);
+    g.fillStyle='rgba(255,64,64,.20)';g.fillRect(30,62,4,4);g.fillRect(94,30,4,4);
+    var tex=new T.CanvasTexture(c);
+    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(18,12);
+    FP._wallMat=new T.MeshBasicMaterial({map:tex});
+    return FP._wallMat;
+  }catch(e){return null;}
+}
+function fpBuildPick(){
+  if(FP.pick||!D3D||!D3D.ready||!D3D.camera)return;
+  try{
+    var T=D3D.THREE;
+    D3D.scene.add(D3D.camera);
+    var g=new T.Group();
+    var handle=d3Box(0.07,0.58,0.07,d3Mat(0x6b4a2f));handle.rotation.z=0.55;d3Add(g,handle,0,-0.05,0);
+    var head=d3Box(0.46,0.09,0.09,d3Mat(0xc0c8d8));head.rotation.z=0.12;d3Add(g,head,-0.05,0.26,0);
+    var tipL=d3Box(0.09,0.24,0.09,d3Mat(0xc0c8d8));tipL.rotation.z=0.5;d3Add(g,tipL,-0.30,0.18,0);
+    var tipR=d3Box(0.09,0.24,0.09,d3Mat(0xc0c8d8));tipR.rotation.z=-0.35;d3Add(g,tipR,0.20,0.20,0);
+    d3Add(g,d3Box(0.10,0.10,0.11,d3Mat(0x39d353,1)),-0.05,0.26,0);
+    g.position.set(0.42,-0.42,-0.78);
+    g.rotation.set(FP.pickBase.x,FP.pickBase.y,FP.pickBase.z);
+    g.visible=FP.on;
+    D3D.camera.add(g);
+    FP.pick=g;
+  }catch(e){}
+}
+function fpApplyView(){
+  var btn=$('ckCam');
+  if(btn)btn.textContent=FP.on?'👁 VIEW: FIRST-PERSON':'👁 VIEW: CLASSIC';
+  var hint=$('fpHint');
+  if(hint)hint.textContent=FP.on?'DRAG TO LOOK • CLICK DIGS / ATTACKS':'CLASSIC VIEW';
+  if(D3D&&D3D.ready&&D3D.scene){
+    try{
+      var T=D3D.THREE;
+      D3D.scene.fog=FP.on?new T.Fog(0x0a0a14,3.5,17):null;
+      fpBuildPick();
+      if(FP.pick)FP.pick.visible=FP.on;
+      if(D3D._bg){
+        D3D._bg.position.z=FP.on?-2.6:-0.6;
+        var wm=FP.on?fpWallTexture():null;
+        D3D._bg.material=wm||D3D._bgMat;
+        if(FP.on&&!FP._front){
+          FP._front=new T.Mesh(new T.PlaneGeometry(TW,TH),wm||D3D._bgMat);
+          FP._front.position.set(TW/2,TH/2,2.6);
+          FP._front.rotation.y=Math.PI;
+          D3D.scene.add(FP._front);
+        }
+        if(FP._front){FP._front.visible=FP.on;if(wm)FP._front.material=wm;}
+      }
+    }catch(e){}
+  }
+  fpSyncDom();
+}
+function fpSyncDom(){
+  var show=FP.on&&D3D&&D3D.active&&mode==='delve'&&!!S&&S.phase==='run'&&!paused;
+  var cross=$('fpCross'),hint=$('fpHint');
+  if(cross)cross.style.display=show?'block':'none';
+  if(hint)hint.style.display=show?'block':'none';
+}
+function fpSetView(v,save){
+  FP.view=(v==='classic')?'classic':'fp';
+  FP.on=FP.view==='fp';
+  if(save){try{localStorage.setItem(FP_KEY,FP.view);}catch(e){}}
+  fpApplyView();
+  return FP.view;
+}
+function fpToggle(){return fpSetView(FP.on?'classic':'fp',true);}
+function fpTarget(){
+  if(!S||!S.p)return null;
+  var p=S.p,pcx=Math.floor((p.x+p.w/2)/TS),pcy=Math.floor((p.y+p.h/2)/TS),tx=pcx,ty=pcy;
+  if(FP.pitch<-0.55)ty=pcy+1;
+  else if(FP.pitch>0.55)ty=pcy-1;
+  else tx=pcx+(Math.cos(FP.yaw)>=0?1:-1);
+  var dig=false;
+  if(tx>=0&&ty>=0&&tx<TW&&ty<TH){
+    if(S.crops&&S.crops[tx+','+ty])dig=true;
+    else if(featAt(S,tx,ty)==='s')dig=true;
+    else if(S.grid[ty*TW+tx]===1&&tx>0&&ty>0&&tx<TW-1&&ty<TH-1)dig=true;
+  }
+  return {tx:tx,ty:ty,dig:dig};
+}
+function fpSmart(){
+  var t=fpTarget();
+  if(t&&t.dig)digEdge=true;else atkEdge=true;
+  return t;
+}
+/* Input translation — keyboard WASD/arrows and the centre joystick get
+   Minecraft semantics (forward/back/strafe); touch buttons, retro pad
+   and Xbox pad keep their classic semantics (◀▶ move, ▲ jump, ▼ dig
+   modifier) so every existing control keeps working in both views. */
+function fpTranslate(inp){
+  if(!FP.on||mode!=='delve'||!S||!S.p)return inp;
+  var out={},k;
+  for(k in inp)out[k]=inp[k];
+  var joyF=!!keys.up&&!fpKeys.f&&!fpBtn.up&&!__pdD.u;
+  var joyB=!!keys.down&&!fpKeys.b&&!fpBtn.down&&!__pdD.d;
+  var joyL=!!keys.left&&!fpKeys.l&&!fpBtn.left&&!__pdD.l;
+  var joyR=!!keys.right&&!fpKeys.r&&!fpBtn.right&&!__pdD.r;
+  var fwd=fpKeys.f||fpLatch.f>0||joyF;
+  var back=fpKeys.b||fpLatch.b>0||joyB;
+  var sL=fpKeys.l||fpLatch.l>0||joyL;
+  var sR=fpKeys.r||fpLatch.r>0||joyR;
+  if(fwd||back){out.up=fpBtn.up||__pdD.u;out.down=fpBtn.down||__pdD.d;}
+  if(sL||sR){out.left=fpBtn.left||__pdD.l;out.right=fpBtn.right||__pdD.r;}
+  if(fpJump)out.up=true;
+  var cy=Math.cos(FP.yaw),sy=Math.sin(FP.yaw);
+  var fx=cy>0.2?1:(cy<-0.2?-1:0);
+  if(fx)S.p.fx=fx;
+  if(fwd&&!back){
+    if(fx===1)out.right=true;else if(fx===-1)out.left=true;
+    FP.z=fpClampZ(FP.z+sy*0.045);
+  }
+  if(back&&!fwd){
+    if(fx===1)out.left=true;else if(fx===-1)out.right=true;
+    FP.z=fpClampZ(FP.z-sy*0.045);
+  }
+  if(sR&&!sL){
+    if(-sy>0.5)out.right=true;else if(-sy<-0.5)out.left=true;
+    FP.z=fpClampZ(FP.z+cy*0.045);
+  }
+  if(sL&&!sR){
+    if(sy>0.5)out.right=true;else if(sy<-0.5)out.left=true;
+    FP.z=fpClampZ(FP.z-cy*0.045);
+  }
+  if(out.dig||out.place){
+    if(FP.pitch<-0.55){out.down=true;out.up=false;}
+    else if(FP.pitch>0.55){out.up=true;out.down=false;}
+  }
+  if(out.atk||out.throw||out.barricade||out.farm){
+    if(FP.pitch>0.55){S.p.fx=0;S.p.fy=-1;}
+    else if(FP.pitch<-0.55){S.p.fx=0;S.p.fy=1;}
+    else{if(fx)S.p.fx=fx;S.p.fy=0;}
+  }
+  if(fpLatch.f>0)fpLatch.f--;
+  if(fpLatch.b>0)fpLatch.b--;
+  if(fpLatch.l>0)fpLatch.l--;
+  if(fpLatch.r>0)fpLatch.r--;
+  return out;
+}
+function fpPost(){
+  if(S&&(FP._ref!==S||FP._floor!==S.floor)){
+    FP._ref=S;FP._floor=S.floor;FP.yaw=0;FP.pitch=0;FP.z=0;
+  }
+  if(FP.on&&mode==='delve'&&S&&S.phase==='run'&&!paused){
+    var p=__pdGet();
+    if(p){
+      var ax=__pdAx(p,2),ay=__pdAx(p,3);
+      if(ax)FP.yaw+=ax*0.06;
+      if(ay)FP.pitch=fpClampPitch(FP.pitch-ay*0.045);
+      if(__pdEdge(p,11))fpToggle();
+    }
+  }
+  fpSyncDom();
+}
+ROOT.__delveFPTranslate=fpTranslate;
+ROOT.__delveFPPost=fpPost;
+ROOT.__delveFPToggle=fpToggle;
+ROOT.__delveFPSetView=fpSetView;
+ROOT.__delveFPSmart=fpSmart;
+ROOT.__delveFPTarget=fpTarget;
+(function(){
+  var btn=$('ckCam');
+  if(btn)btn.addEventListener('click',function(){fpToggle();});
+  var pairs=[['bu','up'],['bd','down'],['bl','left'],['br','right'],
+             ['padUp','up'],['padDown','down'],['padLeft','left'],['padRight','right']];
+  pairs.forEach(function(pr){
+    var el=$(pr[0]);if(!el)return;
+    var key=pr[1];
+    el.addEventListener('pointerdown',function(){fpBtn[key]=true;});
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+      el.addEventListener(ev,function(){fpBtn[key]=false;});
+    });
+  });
+  document.addEventListener('keydown',function(e){
+    if(mode!=='delve')return;
+    var c=e.code||'';
+    if(c==='KeyW'||c==='ArrowUp'){fpKeys.f=true;fpLatch.f=8;}
+    else if(c==='KeyS'||c==='ArrowDown'){fpKeys.b=true;fpLatch.b=8;}
+    else if(c==='KeyA'||c==='ArrowLeft'){fpKeys.l=true;fpLatch.l=8;}
+    else if(c==='KeyD'||c==='ArrowRight'){fpKeys.r=true;fpLatch.r=8;}
+    else if(c==='KeyJ')fpJump=true;
+    else if(c==='KeyU'&&!craftOpen)fpToggle();
+    else if((c==='Space'||e.key===' ')&&FP.on&&S&&S.phase==='run'&&!paused){
+      var t=fpTarget();
+      if(t&&t.dig){atkEdge=false;digEdge=true;}
+    }
+  });
+  document.addEventListener('keyup',function(e){
+    var c=e.code||'';
+    if(c==='KeyW'||c==='ArrowUp')fpKeys.f=false;
+    else if(c==='KeyS'||c==='ArrowDown')fpKeys.b=false;
+    else if(c==='KeyA'||c==='ArrowLeft')fpKeys.l=false;
+    else if(c==='KeyD'||c==='ArrowRight')fpKeys.r=false;
+    else if(c==='KeyJ')fpJump=false;
+  });
+  var c3=$('cv3d');
+  if(c3){
+    var drag=null;
+    c3.addEventListener('pointerdown',function(e){
+      if(!FP.on||mode!=='delve')return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0,t:Date.now(),wasPaused:paused};
+      try{c3.setPointerCapture(e.pointerId);}catch(err){}
+    });
+    c3.addEventListener('pointermove',function(e){
+      if(document.pointerLockElement===c3&&FP.on&&mode==='delve'){
+        FP.yaw+=(e.movementX||0)*0.0025;
+        FP.pitch=fpClampPitch(FP.pitch-(e.movementY||0)*0.0025);
+        return;
+      }
+      if(!drag||e.pointerId!==drag.id)return;
+      var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      drag.moved+=Math.abs(dx)+Math.abs(dy);
+      drag.x=e.clientX;drag.y=e.clientY;
+      FP.yaw+=dx*0.005;
+      FP.pitch=fpClampPitch(FP.pitch-dy*0.005);
+    });
+    function fpPointerEnd(e){
+      if(!drag||e.pointerId!==drag.id)return;
+      var wasDrag=drag.moved>8||(Date.now()-drag.t)>450;
+      var wasPaused=drag.wasPaused;
+      drag=null;
+      if(wasDrag||wasPaused||e.detail>1)return;
+      if(!FP.on||mode!=='delve'||!S||S.phase!=='run'||paused)return;
+      var ov=$('ov');
+      if(ov&&ov.style.display==='flex')return;
+      fpSmart();
+    }
+    c3.addEventListener('pointerup',fpPointerEnd);
+    c3.addEventListener('pointercancel',function(){drag=null;});
+    c3.addEventListener('dblclick',function(){
+      if(!FP.on||mode!=='delve')return;
+      try{
+        if(document.pointerLockElement===c3)document.exitPointerLock();
+        else if(c3.requestPointerLock)c3.requestPointerLock();
+      }catch(err){}
+    });
+    c3.addEventListener('contextmenu',function(e){if(FP.on&&mode==='delve')e.preventDefault();});
+  }
+  fpApplyView();
 })();
 
 }

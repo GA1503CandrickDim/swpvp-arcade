@@ -11,18 +11,19 @@ const crypto = require('crypto');
 // ===== Wraith Pet $ pets =====
 // Server-side price table, in US cents. Single source of truth — the client
 // never supplies an amount. APEX is deliberately ABSENT: it is never sold.
-const PRICES = { ember: 100, frost: 200, shadow: 300, morph: 400 };
+const PRICES = { ember: 200, frost: 300, shadow: 400, morph: 400 };
 const PET_NAMES = { ember: 'EMBER', frost: 'FROST', shadow: 'SHADOW', morph: 'MORPH' };
 
 // ===== Atom sale =====
 // Server-side atom-sale price table, in US cents. Single source of truth —
 // the client never supplies an amount. Locked rate (Cee 2026-11-01 19:37 EST):
-// $1 = 100 atoms; $5 = 500 atoms.
+// $1 = 50 ions = 100 atoms. Packs: $2 = 100 ions = 200 atoms (small pack
+// raised from $1 on 2026-12-04); $5 = 250 ions = 500 atoms.
 // The buyer pays real $ (PayPal), Cee gets paid,
 // and the buyer gets an ATOM code to redeem on the main site. The atom
 // wallet here is NOT credited by a sale.
 const ION_PACKS = {
-  ion1: { cents: 100, usd: 1, ions: 50, atoms: 100 },
+  ion1: { cents: 200, usd: 2, ions: 100, atoms: 200 },
   ion5: { cents: 500, usd: 5, ions: 250, atoms: 500 },
 };
 
@@ -107,7 +108,7 @@ async function paypalToken() {
 const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
 const FIRESTORE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const FIRESTORE_BASE = 'https://firestore.googleapis.com/v1';
-const ATOM_CODE_AMOUNTS = [100, 500]; // only amounts the sale sells
+const ATOM_CODE_AMOUNTS = [200, 500]; // only amounts the sale sells
 
 let _saCache = null;   // parsed service account, or {ok:false,...}
 let _fsToken = null;   // {token, expMs}
@@ -209,7 +210,7 @@ async function firestoreWriteAtomCode(code, atoms, token) {
 // failure returns {ok:false, error, code} where code is the last code
 // attempted (unwritten) so the caller can show it to the buyer — the
 // buyer was charged, so they keep the code and Cee can add the doc.
-// Only the sold amounts (100 / 500) are ever written.
+// Only the sold amounts (200 / 500) are ever written.
 async function issueAtomCode(atoms) {
   if (ATOM_CODE_AMOUNTS.indexOf(atoms) < 0) return { ok: false, error: 'bad-amount' };
   const sa = parseServiceAccount();

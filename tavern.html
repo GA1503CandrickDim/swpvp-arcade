@@ -7,6 +7,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="/swvp-auth.js"></script>
 <style>
 /* ===== THE WRAITH TAVERN — arcade-home look (tavernlook 2026-11-04) =====
    Same tokens as the arcade home (index.html): system-ui font stack, #050505
@@ -296,6 +297,7 @@ body.paused *{animation-play-state:paused !important}
 </div>
 
 <div id="ion-status">Connecting…</div>
+<div data-swvp-auth></div>
 
 <div class="panel" id="purse-card">
 <h2><span class="n">👛</span> YOUR COIN PURSE — ATOMS</h2>
@@ -349,10 +351,10 @@ body.paused *{animation-play-state:paused !important}
 <div class="col-stack">
 <div class="panel" id="sale-card">
 <h2><span class="n">🪙</span> BUY ATOMS — REAL MONEY</h2>
-<p class="muted">Pay real money (PayPal) for atoms. $1 = 100 atoms. $5 = 500 atoms. You get an ATOM code — redeem it on the main site. Your coin purse here is NOT credited — the atoms go to the main site, not this purse.</p>
+<p class="muted">Pay real money (PayPal) for atoms. $2 = 100 ions = 200 atoms. $5 = 250 ions = 500 atoms. You get an ATOM code — redeem it on the main site. Your coin purse here is NOT credited — the atoms go to the main site, not this purse.</p>
 <div class="pack">
-<span class="amt">$1<small>100 ATOMS</small></span>
-<span class="sats">≈ 1,300 sats</span>
+<span class="amt">$2<small>200 ATOMS</small></span>
+<span class="sats">≈ 2,600 sats</span>
 <button id="sale-pack-ion1" type="button">BUY</button>
 </div>
 <div class="pack">
@@ -955,7 +957,7 @@ async function redeemAtomCode(){
    could write it could mint codes without paying. A failed or declined
    payment writes nothing. */
 const ION_SALE_PACKS = [
-  {id:'ion1', usd:1, ions:50, atoms:100},
+  {id:'ion1', usd:2, ions:100, atoms:200},
   {id:'ion5', usd:5, ions:250, atoms:500},
 ];
 function ionSalePack(id){ return ION_SALE_PACKS.find(function(p){ return p.id === id; }) || null; }
@@ -1586,7 +1588,7 @@ function boot(){
   if (typeof firebase === 'undefined'){ setStatus('Could not load Firebase — offline mode, wallet saved on this device only.', false); return; }
   try { firebase.initializeApp(firebaseConfig); } catch (e) { /* already initialized */ }
   db = firebase.firestore();
-  firebase.auth().signInAnonymously().then(function(cred){
+  (window.SWVPAuth ? SWVPAuth.readyUser() : firebase.auth().signInAnonymously()).then(function(cred){
     myUid = cred.user.uid;
     myName = (function(){ try { return localStorage.getItem('sw_ion_name') || ('guest-' + myUid.slice(0, 5)); } catch (e) { return 'guest-' + myUid.slice(0, 5); } })();
     const nm2 = $('my-name'); if (nm2) nm2.value = myName;
