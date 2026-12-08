@@ -170,34 +170,32 @@ var DRIVERS=[
 {n:'WHITE MASK',body:'#dfe3e6',trim:'#8a8f96',eye:'#ffcc33',top:3.30,acc:.054,grip:1.12,tag:'GRIPPY'},
 {n:'TATTERED',body:'#241a12',trim:'#ffcc33',eye:'#ffcc33',top:3.45,acc:.062,grip:.95,tag:'QUICK OFF THE LINE'}];
 /* ---- Wraith Town: open map, roads on a grid, solid buildings in blocks ---- */
-var TOWN={W:3000,H:2200,roadsH:[300,700,1100,1500,1900],roadsV:[300,800,1300,1800,2200,2700],RW:120,buildings:[],lootPts:[]};
+var TOWN={W:4200,H:3000,roadsH:[300,700,1100,1500,1900,2300,2700],roadsV:[300,800,1300,1800,2200,2700,3200,3700],RW:120,buildings:[],lootPts:[]}; /* MAP EXPANSION 2026-12-08: 4200x3000, long east/south roads */
 (function buildTown(){
-  var BX=[[360,740],[860,1240],[1360,1740],[1860,2140],[0,240],[2440,2640]]; /* west edge column: fills the empty x 0-240 strip so the kart cannot drive off the road grid into void */
-  var BY=[[0,240],[360,640],[760,1040],[1160,1440],[1560,1800],[1960,2200]];
-  var COLS=['#1c2233','#241d2e','#1a2a22','#2a2118'];
+  var BX=[[360,740],[860,1240],[1360,1740],[1860,2140],[0,240],[2440,2640],[2760,3140],[3260,3640],[3760,4200]]; /* west edge column: fills the empty x 0-240 strip so the kart cannot drive off the road grid into void */
+  var BY=[[0,240],[360,640],[760,1040],[1160,1440],[1560,1800],[1960,2240],[2360,2640],[2760,3000]];
+  var COLS=['#6b5a43','#7a6650','#5d4f3d','#8a7355','#4e4234','#75614a']; /* dusty stone */
   for(var bi=0;bi<BX.length;bi++)for(var bj=0;bj<BY.length;bj++){
     if((bi+bj)%3===2)continue; /* plaza block: stays open, loot gathers here */
     TOWN.buildings.push({x:BX[bi][0]+45,y:BY[bj][0]+40,w:BX[bi][1]-BX[bi][0]-90,h:BY[bj][1]-BY[bj][0]-80,c:COLS[(bi*2+bj)%4]});
   }
   /* Loot spots: along every road and in every plaza centre. */
-  for(var h=0;h<TOWN.roadsH.length;h++)for(var x=120;x<=2880;x+=240)TOWN.lootPts.push({x:x,y:TOWN.roadsH[h]});
-  for(var v=0;v<TOWN.roadsV.length;v++)for(var y=120;y<=2080;y+=260)TOWN.lootPts.push({x:TOWN.roadsV[v],y:y});
+  for(var h=0;h<TOWN.roadsH.length;h++)for(var x=120;x<=TOWN.W-120;x+=240)TOWN.lootPts.push({x:x,y:TOWN.roadsH[h]});
+  for(var v=0;v<TOWN.roadsV.length;v++)for(var y=120;y<=TOWN.H-120;y+=260)TOWN.lootPts.push({x:TOWN.roadsV[v],y:y});
   for(var pi=0;pi<BX.length;pi++)for(var pj=0;pj<BY.length;pj++)
     if((pi+pj)%3===2)TOWN.lootPts.push({x:(BX[pi][0]+BX[pi][1])/2,y:(BY[pj][0]+BY[pj][1])/2});
-  /* East edge strip (x 2760-3000): same treatment by hand — the BX
-     margin would put the building on the x=2700 road, so the footprint
-     is set clear of it (x 2770, w 120). Row 1 is a plaza (loot only);
-     the other rows get buildings. */
-  for(var ej=0;ej<BY.length;ej++){
-    if(ej===1){TOWN.lootPts.push({x:2880,y:(BY[ej][0]+BY[ej][1])/2});continue;}
-    TOWN.buildings.push({x:2770,y:BY[ej][0]+40,w:120,h:BY[ej][1]-BY[ej][0]-80,c:COLS[(2+ej)%4]});
-  }
+  /* East strip removed 2026-12-08: BX columns now cover expanded map. */
 })();
 /* ---- MAP EXPANSION (2026-11-20, Town items 10-11): two new named
    districts on the new east plazas (see step 11 in build-town.js). ---- */
 TOWN.buildings.push({x:2310,y:40,w:280,h:160,c:'#3a0f1e',plaza:true,name:'CRIMSON COURT'});
 TOWN.buildings.push({x:2310,y:1200,w:280,h:160,c:'#241d3a',plaza:true,name:'VIOLET MARKET'});
 TOWN.lootPts=TOWN.lootPts.filter(function(p){return !(p.x>2310&&p.x<2590&&((p.y>40&&p.y<200)||(p.y>1200&&p.y<1360)));});
+/* New districts (2026-12-08): dusty stone, original names */
+TOWN.buildings.push({x:3310,y:40,w:280,h:160,c:'#8a7355',plaza:true,name:'SANDSTONE ROW'});
+TOWN.buildings.push({x:3810,y:1200,w:280,h:160,c:'#6b5a43',plaza:true,name:'DUSTY DEPOT'});
+TOWN.buildings.push({x:405,y:2410,w:280,h:160,c:'#7a6650',plaza:true,name:'LONG ROAD YARD'});
+TOWN.buildings.push({x:3310,y:2410,w:280,h:160,c:'#5d4f3d',plaza:true,name:'SOUTH GATE MARKET'});
 /* ---- City upgrades: spend wraith_coins to build Wraith Town up. Nine
    tracks, 3 levels each (Town Hall has 4). Looks (lights / districts /
    decor) render in the town; rewards (fuel / loot / mission payouts /
@@ -383,13 +381,13 @@ function applyUpgradesToTown(){
   if(_wl.missions['hollow:sigils']){TOWN.buildings.push({x:1520,y:90,w:60,h:60,c:'#3d2f10',world:true,name:'HOLLOW LANTERN'});TOWN.lootPts=TOWN.lootPts.filter(function(p){return Math.hypot(p.x-1550,p.y-120)>50;});}
   TOWN.lamps=[];
   if(UP.lights>=1){
-    for(var h=0;h<TOWN.roadsH.length;h++)for(var x=120;x<=2880;x+=240)TOWN.lamps.push({x:x,y:TOWN.roadsH[h]-75});
-    if(UP.lights>=2)for(var v=0;v<TOWN.roadsV.length;v++)for(var y=120;y<=2080;y+=260)TOWN.lamps.push({x:TOWN.roadsV[v]-75,y:y});
+    for(var h=0;h<TOWN.roadsH.length;h++)for(var x=120;x<=TOWN.W-120;x+=240)TOWN.lamps.push({x:x,y:TOWN.roadsH[h]-75});
+    if(UP.lights>=2)for(var v=0;v<TOWN.roadsV.length;v++)for(var y=120;y<=TOWN.H-120;y+=260)TOWN.lamps.push({x:TOWN.roadsV[v]-75,y:y});
   }
   TOWN.decor={trees:[],boards:[],signs:[]};
   if(UP.decor>=1){
-    for(var th=0;th<TOWN.roadsH.length;th++)for(var tx=270;tx<=2880;tx+=300)TOWN.decor.trees.push({x:tx,y:TOWN.roadsH[th]+75});
-    for(var tv=0;tv<TOWN.roadsV.length;tv++)for(var ty=270;ty<=2080;ty+=300)TOWN.decor.trees.push({x:TOWN.roadsV[tv]+75,y:ty});
+    for(var th=0;th<TOWN.roadsH.length;th++)for(var tx=270;tx<=TOWN.W-120;tx+=300)TOWN.decor.trees.push({x:tx,y:TOWN.roadsH[th]+75});
+    for(var tv=0;tv<TOWN.roadsV.length;tv++)for(var ty=270;ty<=TOWN.H-120;ty+=300)TOWN.decor.trees.push({x:TOWN.roadsV[tv]+75,y:ty});
   }
   if(UP.decor>=2){
     var bp=[[500,700],[1100,700],[1700,700],[2100,700],[1300,500],[1300,1300]];
@@ -595,14 +593,14 @@ function stepKart(S,k,inp){
      inside the if(cv) block below (strict-mode block scope). */
   var _pd=null;
   try{if(!k.isAI&&ROOT.__KART__&&ROOT.__KART__.petDrive)_pd=ROOT.__KART__.petDrive();}catch(e){}
-  var _top=D.top*(_pd?_pd.top:1),_acc=D.acc*(_pd?_pd.acc:1),_grip=D.grip*(_pd?_pd.grip:1);
+  var _top=D.top*(_pd?_pd.top:1),_acc=D.acc*(_pd?_pd.acc:1),_grip=D.grip*(_pd?_pd.grip:1),_turn=_pd?_pd.turn:1,_brake=_pd?_pd.brake:1;
   var px0=k.x,py0=k.y;
   var onR=onRoad(k.x,k.y);
   var maxSp=_top*(k.boost>0?1.4:1);
   if(!onR)maxSp*=0.75;
   if(k.fuel!==undefined&&k.fuel<=0)maxSp=Math.min(maxSp,1.2);
   if(inp.gas)k.sp+=_acc*(k.boost>0?1.6:1);
-  if(inp.brake)k.sp-=0.12;
+  if(inp.brake)k.sp-=0.12*_brake;
   /* Drag: base 0.012 while driving (top speed unchanged — equilibrium
      0.056/0.012 = 4.67, above every driver's top). Coasting (no gas, no
      brake) adds 0.033, so the kart stops within ~2s of release instead
@@ -617,8 +615,11 @@ function stepKart(S,k,inp){
   if(k.sp<-1.2)k.sp=-1.2;
   var st=(inp.left?-1:0)+(inp.right?1:0);
   if(inp&&typeof inp.steer==='number'&&isFinite(inp.steer)&&inp.steer!==0)st=Math.max(-1,Math.min(1,inp.steer));
-  if(st!==0&&Math.abs(k.sp)>0.4){
-    k.a+=st*0.05*Math.min(1,Math.abs(k.sp)/1.8)*_grip*(k.sp<0?-1:1);
+  if(st!==0&&(Math.abs(k.sp)>0.05||inp.gas)){
+    /* PET-CAR RETUNE (2026-12-08): walking-like at low speed — steering
+       answers from a crawl (0.38 floor) instead of the old |sp|>0.4 gate,
+       then eases to full authority by 1.8. Pet turn profile multiplies. */
+    k.a+=st*0.05*Math.max(0.38,Math.min(1,Math.abs(k.sp)/1.8))*_grip*_turn*(k.sp<0?-1:1);
     if(inp.gas&&Math.abs(k.sp)>1.9){k.drift++;k.driftOn=true;}else{k.drift=0;k.driftOn=false;}
   }else{
     if(k.drift>=30){k.boost=50;if(!k.isAI){S.msg='DRIFT BOOST!';S.msgT=40;}}
@@ -804,7 +805,7 @@ function renderMenu(){
   /* PET-LINKED DRIVING (2026-11-22): the picker shows the active pet's
      tuning so the effect is visible before the run starts. */
   var _pkd=kartPetDrive();
-  h+='<div style="color:#ffd94d;font-size:12px;line-height:1.5;margin-bottom:6px">YOUR PET: '+_pkd.emoji+' '+_pkd.name+' — TOP ×'+_pkd.top.toFixed(2)+' · ACC ×'+_pkd.acc.toFixed(2)+' · GRIP ×'+_pkd.grip.toFixed(2)+' <span style="color:'+_pkd.trim+'">■ TRIM</span><br><span style="color:#aaa;font-size:10px">Your pet tunes your kart a little — switch pets in the YOUR PET bar while driving.</span></div>';
+  h+='<div style="color:#ffd94d;font-size:12px;line-height:1.5;margin-bottom:6px">YOUR PET: '+_pkd.emoji+' '+_pkd.name+' drives the '+_pkd.car+' — TOP ×'+_pkd.top.toFixed(2)+' · ACC ×'+_pkd.acc.toFixed(2)+' · TURN ×'+(_pkd.grip*_pkd.turn).toFixed(2)+' · BRAKE ×'+_pkd.brake.toFixed(2)+' <span style="color:'+_pkd.trim+'">■ TRIM</span><br><span style="color:#aaa;font-size:10px">Each pet has its own car — swap pets in the YOUR PET bar and the handling changes with it. No extra cost.</span></div>';
   for(var i=0;i<DRIVERS.length;i++){var d=DRIVERS[i];h+='<button class="'+(i===selDriver?'sel':'')+'" onclick="pickDriver('+i+')"><span style="color:'+d.trim+'">■</span> '+d.n+'<br><span style="font-size:10px;color:#aaa">'+d.tag+'</span></button>';}
   h+='<div style="margin:12px 0 8px;color:#ffcc33;letter-spacing:3px;font-weight:700">WRAITH TOWN — OPEN WORLD</div>';
   h+='<div style="color:#ccc;font-size:12px;line-height:1.5">Drive the town freely. Grab loot off the streets,<br>run missions for molecules. Watch your fuel.<br>SHIFT (or BOOST) burns nitro for speed — grab green NITRO cans to refill.<br>Tap a district building or a tree to collect the molecules it grows.<br>Park on a glowing door mat to walk into another game.<br>Stop and hit EXIT CAR (E) to fight on foot — punch, kick, block, special.<br><span class="drv-doors">🥊 FIGHT HALL — Vanix Fight · ⚔️ MOBA HALL — 6v6 MOBA · 🎯 SHOWDOWN PIT — Showdown FPS<br>🕹️ WRAITH ARCADE — Tetris, Star Invader, Pinball, Dino Run + more · ⛏️ DELVE DOOR · 👾 STAR ARCADE<br>Drive through the PET GATE or DUNGEON GATE to visit those games.</span></div>';
@@ -1125,13 +1126,13 @@ function draw(){
   var pl=S.karts[0];
   fitStage();
   var camX=Math.max(0,Math.min(TOWN.W-480,pl.x-240)),camY=Math.max(0,Math.min(TOWN.H-VH,pl.y-VH/2));
-  ctx.fillStyle='#101018';ctx.fillRect(0,0,480,VH);
+  ctx.fillStyle='#171310';ctx.fillRect(0,0,480,VH);
   ctx.fillStyle='rgba(0,0,0,.18)';
   for(var sx0=Math.floor(camX/120)*120;sx0<camX+480+120;sx0+=120)ctx.fillRect(sx0-camX,0,2,VH);
   for(var sy0=Math.floor(camY/120)*120;sy0<camY+VH+120;sy0+=120)ctx.fillRect(0,sy0-camY,480,2);
   ctx.save();ctx.translate(-camX,-camY);
   /* Roads. */
-  ctx.fillStyle='#33333d';
+  ctx.fillStyle='#4a4034';
   for(var h=0;h<TOWN.roadsH.length;h++)ctx.fillRect(0,TOWN.roadsH[h]-60,TOWN.W,120);
   for(var v=0;v<TOWN.roadsV.length;v++)ctx.fillRect(TOWN.roadsV[v]-60,0,120,TOWN.H);
   ctx.strokeStyle='#ffcc33';ctx.lineWidth=2;
@@ -1158,6 +1159,7 @@ function draw(){
   /* Buildings with lit windows. */
   for(var b=0;b<TOWN.buildings.length;b++){
     var bd=TOWN.buildings[b];
+    if(bd.x+bd.w<camX-80||bd.x>camX+560||bd.y+bd.h<camY-80||bd.y>camY+VH+80)continue; /* viewport culling */
     if(bd.dc&&districtBuildingLevel()>=3){ctx.fillStyle='rgba(255,204,51,.18)';ctx.fillRect(bd.x-6,bd.y-6,bd.w+12,bd.h+12);}
     ctx.fillStyle=bd.c;ctx.fillRect(bd.x,bd.y,bd.w,bd.h);
     ctx.strokeStyle='#0a0a14';ctx.lineWidth=2;ctx.strokeRect(bd.x,bd.y,bd.w,bd.h);
@@ -1269,12 +1271,12 @@ function draw(){
     ctx.moveTo(dd2.px,dd2.y+dd2.h/2+10);ctx.lineTo(dd2.px+45,dd2.y+dd2.h/2+10);ctx.stroke();
   }
   /* Street lamps (city upgrade): gold glow along the roads. */
-  for(var li2=0;li2<TOWN.lamps.length;li2++){var lm=TOWN.lamps[li2];
+  for(var li2=0;li2<TOWN.lamps.length;li2++){var lm=TOWN.lamps[li2];if(lm.x<camX-40||lm.x>camX+520||lm.y<camY-40||lm.y>camY+VH+40)continue;
     ctx.fillStyle='rgba(255,204,51,'+(UP.lights>=3?0.35:0.22)+')';ctx.beginPath();ctx.arc(lm.x,lm.y-2,UP.lights>=3?14:8,0,7);ctx.fill();
     ctx.fillStyle='#0a0a14';ctx.fillRect(lm.x-1,lm.y,2,10);
     ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.arc(lm.x,lm.y-2,3,0,7);ctx.fill();}
   /* Decor (city upgrade): trees, billboards, signs. Visual only. */
-  for(var dt=0;dt<TOWN.decor.trees.length;dt++){var tr=TOWN.decor.trees[dt];
+  for(var dt=0;dt<TOWN.decor.trees.length;dt++){var tr=TOWN.decor.trees[dt];if(tr.x<camX-40||tr.x>camX+520||tr.y<camY-40||tr.y>camY+VH+40)continue;
     ctx.fillStyle='#5a3a1a';ctx.fillRect(tr.x-1,tr.y,3,7);
     ctx.fillStyle='#2a5a2a';ctx.beginPath();ctx.arc(tr.x,tr.y-2,6,0,7);ctx.fill();
     ctx.fillStyle='#3a7a3a';ctx.beginPath();ctx.arc(tr.x-2,tr.y-4,3,0,7);ctx.fill();
@@ -1319,7 +1321,7 @@ function draw(){
   }
   /* Loot. */
   for(var li=0;li<S.loot.length;li++){
-    var L=S.loot[li],LT=LOOT_TYPES[L.type],bob=Math.sin(S.time*0.1+L.ph)*2;
+    var L=S.loot[li];if(L.x<camX-40||L.x>camX+520||L.y<camY-40||L.y>camY+VH+40)continue;var _lt=0,LT=LOOT_TYPES[L.type],bob=Math.sin(S.time*0.1+L.ph)*2;
     ctx.save();ctx.translate(L.x,L.y+bob);
     if(L.type==='coin'){ctx.fillStyle='#ffcc33';ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill();ctx.fillStyle='#000';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText('$',0,3);}
     else if(L.type==='fuel'){ctx.fillStyle='#ff4040';ctx.fillRect(-6,-7,12,14);ctx.fillStyle='#fff';ctx.fillRect(-2,-10,4,4);ctx.fillStyle='#000';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText('F',0,4);}
@@ -1451,16 +1453,16 @@ function hud(){
    The companion is a VISUAL rider only: the race has no enemies, so it
    never fights, deals damage, or touches loot/economy. */
 var KART_PETS=[
-{id:'buddy',name:'BUDDY',emoji:'\u{1F996}',body:'#1c1c22',belly:'#ffd23f',tail:'rect',ear:'spike',top:1.00,acc:1.00,grip:1.00,trim:'#ffd23f'},
-{id:'goldraven',name:'GOLDRAVEN',emoji:'\u{1F985}',body:'#14141c',belly:'#ffd23f',tail:'wing',ear:'beak',top:1.03,acc:1.00,grip:0.98,trim:'#ffd700'},
-{id:'dog',name:'DOG',emoji:'\u{1F436}',body:'#8a6b4f',belly:'#e8dcc8',tail:'rect',ear:'flop',top:0.98,acc:1.03,grip:1.02,trim:'#8a6b4f'},
-{id:'cat',name:'CAT',emoji:'\u{1F431}',body:'#6b6b72',belly:'#f0e8dc',tail:'rect',ear:'point',top:1.00,acc:1.02,grip:1.05,trim:'#6b6b72'},
-{id:'bunny',name:'BUNNY',emoji:'\u{1F430}',body:'#d8d8d8',belly:'#ffffff',tail:'puff',ear:'long',top:0.99,acc:1.05,grip:1.00,trim:'#d8d8d8'},
-{id:'ember',name:'EMBER',emoji:'\u{1F525}',body:'#b3541e',belly:'#ffe9b0',tail:'flame',ear:'point',top:1.04,acc:0.97,grip:0.97,trim:'#ff7a1a'},
-{id:'frost',name:'FROST',emoji:'\u2744\uFE0F',body:'#a8c8e0',belly:'#ffffff',tail:'puff',ear:'point',top:0.97,acc:1.00,grip:1.08,trim:'#a8c8e0'},
-{id:'shadow',name:'SHADOW',emoji:'\u{1F311}',body:'#14141c',belly:'#ffd23f',tail:'rect',ear:'horn',top:1.02,acc:1.02,grip:1.00,trim:'#b46bff'},
-{id:'morph',name:'MORPH',emoji:'\u{1F3AD}',body:'#3f3f56',belly:'#cfd2e0',tail:'rect',ear:'horn',top:1.01,acc:1.01,grip:1.01,trim:'#8f9bb3'},
-{id:'apex',name:'APEX',emoji:'\u{1F451}',body:'#0d0d12',belly:'#ffd700',tail:'flame',ear:'horn',top:1.05,acc:1.03,grip:0.98,trim:'#ffd700'}];
+{id:'buddy',name:'BUDDY',emoji:'\u{1F996}',body:'#1c1c22',belly:'#ffd23f',tail:'rect',ear:'spike',car:'DINO BUGGY',top:1.00,acc:1.00,grip:1.05,turn:1.05,brake:1.10,trim:'#ffd23f'},
+{id:'goldraven',name:'GOLDRAVEN',emoji:'\u{1F985}',body:'#14141c',belly:'#ffd23f',tail:'wing',ear:'beak',car:'RAVEN GT',top:1.10,acc:0.95,grip:0.90,turn:0.92,brake:0.95,trim:'#ffd700'},
+{id:'dog',name:'DOG',emoji:'\u{1F436}',body:'#8a6b4f',belly:'#e8dcc8',tail:'rect',ear:'flop',car:'FETCH WAGON',top:0.96,acc:1.10,grip:1.10,turn:1.12,brake:1.15,trim:'#8a6b4f'},
+{id:'cat',name:'CAT',emoji:'\u{1F431}',body:'#6b6b72',belly:'#f0e8dc',tail:'rect',ear:'point',car:'ALLEY DART',top:1.02,acc:1.08,grip:1.18,turn:1.25,brake:1.20,trim:'#6b6b72'},
+{id:'bunny',name:'BUNNY',emoji:'\u{1F430}',body:'#d8d8d8',belly:'#ffffff',tail:'puff',ear:'long',car:'HOP ROD',top:0.94,acc:1.18,grip:0.98,turn:1.15,brake:1.30,trim:'#d8d8d8'},
+{id:'ember',name:'EMBER',emoji:'\u{1F525}',body:'#b3541e',belly:'#ffe9b0',tail:'flame',ear:'point',car:'EMBER MUSCLE',top:1.12,acc:1.02,grip:0.88,turn:0.85,brake:0.85,trim:'#ff7a1a'},
+{id:'frost',name:'FROST',emoji:'\u2744\uFE0F',body:'#a8c8e0',belly:'#ffffff',tail:'puff',ear:'point',car:'FROST CRUISER',top:0.92,acc:0.92,grip:1.22,turn:1.08,brake:1.35,trim:'#a8c8e0'},
+{id:'shadow',name:'SHADOW',emoji:'\u{1F311}',body:'#14141c',belly:'#ffd23f',tail:'rect',ear:'horn',car:'SHADOW SLIP',top:1.06,acc:1.06,grip:0.95,turn:1.18,brake:0.90,trim:'#b46bff'},
+{id:'morph',name:'MORPH',emoji:'\u{1F3AD}',body:'#3f3f56',belly:'#cfd2e0',tail:'rect',ear:'horn',car:'MORPH SHIFT',top:1.00,acc:1.04,grip:1.08,turn:1.02,brake:1.05,trim:'#8f9bb3'},
+{id:'apex',name:'APEX',emoji:'\u{1F451}',body:'#0d0d12',belly:'#ffd700',tail:'flame',ear:'horn',car:'APEX THRONE',top:1.14,acc:1.10,grip:1.00,turn:0.95,brake:1.00,trim:'#ffd700'}];
 var PET_SAVE_KEY='wraith_pet_v1';
 function kartPetDef(id){for(var i=0;i<KART_PETS.length;i++)if(KART_PETS[i].id===id)return KART_PETS[i];return KART_PETS[0];}
 /* PET-LINKED DRIVING (2026-11-22): the active pet tunes the PLAYER kart —
@@ -1468,14 +1470,14 @@ function kartPetDef(id){for(var i=0;i<KART_PETS.length;i++)if(KART_PETS[i].id===
    + a trim colour. AI karts keep pure driver stats. Multipliers apply on
    top of the live DRIVERS values each step, so rain (town-world.js x0.8
    grip on DRIVERS) still composes. Shown in the driver picker. */
-function kartPetDrive(){var d=kartPetDef(kartActivePetId());return{top:d.top||1,acc:d.acc||1,grip:d.grip||1,trim:d.trim||'#ffcc33',name:d.name,emoji:d.emoji};}
+function kartPetDrive(){var d=kartPetDef(kartActivePetId());return{top:d.top||1,acc:d.acc||1,grip:d.grip||1,turn:d.turn||1,brake:d.brake||1,car:d.car||'TOWN KART',trim:d.trim||'#ffcc33',name:d.name,emoji:d.emoji};}
 function kartLoadPet(){try{var r=localStorage.getItem(PET_SAVE_KEY);if(!r)return null;var st=JSON.parse(r);if(!st||typeof st!=='object'||!st.pets||!st.pets.buddy)return null;return st;}catch(e){return null;}}
 function kartActivePetId(){var st=kartLoadPet();if(st&&st.active&&st.pets[st.active]&&st.pets[st.active].owned)return st.active;return 'buddy';}
 function kartOwnedIds(){var st=kartLoadPet(),out=[];for(var i=0;i<KART_PETS.length;i++){var id=KART_PETS[i].id;if(!st){if(id==='buddy')out.push(id);}else if(st.pets[id]&&st.pets[id].owned)out.push(id);}return out;}
 var _petShown='';
-function kartShowPet(){var d=kartPetDef(kartActivePetId()),el=$('petName');if(!el)return;var t=d.emoji+' '+d.name;if(t!==_petShown){el.textContent=t;_petShown=t;}}
+function kartShowPet(){var d=kartPetDef(kartActivePetId()),el=$('petName');if(!el)return;var t=d.emoji+' '+d.name+' · '+(d.car||'');if(t!==_petShown){el.textContent=t;_petShown=t;}}
 function kartPetMsg(m){var el=$('petMsg');if(el)el.textContent=m||'';}
-function kartSwitchPet(dir){var owned=kartOwnedIds();if(owned.length<2){kartPetMsg('ONLY ONE PET OWNED — BUY ANOTHER TO SWITCH!');return false;}var cur=kartActivePetId(),i=owned.indexOf(cur);if(i<0)i=0;var next=owned[(i+dir+owned.length)%owned.length],st=kartLoadPet();if(st){st.active=next;st.lastSeen=Date.now();try{localStorage.setItem(PET_SAVE_KEY,JSON.stringify(st));}catch(e){}}kartPetMsg('');kartShowPet();return true;}
+function kartSwitchPet(dir){var owned=kartOwnedIds();if(owned.length<2){kartPetMsg('ONLY ONE PET OWNED — BUY ANOTHER TO SWITCH!');return false;}var cur=kartActivePetId(),i=owned.indexOf(cur);if(i<0)i=0;var next=owned[(i+dir+owned.length)%owned.length],st=kartLoadPet();if(st){st.active=next;st.lastSeen=Date.now();try{localStorage.setItem(PET_SAVE_KEY,JSON.stringify(st));}catch(e){}}var _nd=kartPetDef(next);kartPetMsg(_nd.car+' — TOP ×'+_nd.top.toFixed(2)+' TURN ×'+(_nd.grip*_nd.turn).toFixed(2)+' BRAKE ×'+_nd.brake.toFixed(2));kartShowPet();return true;}
 function kartDrawPet(c,cx,cy,s,def){
   var hw=s/2;
   c.fillStyle=def.body;c.beginPath();c.arc(cx,cy,hw*0.85,0,7);c.fill();

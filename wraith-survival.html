@@ -5423,4 +5423,44 @@ window.__arcQuality={get:function(){return current;},set:function(v){apply(v);},
 </script>
 
 <script src="/swpvp-skins.js" defer></script>
+<style id="vf-rain-arena">
+/* VANIX FIGHT rain-arena pass 2026-12-08: silver/black/gold, green core, magic circle, broadcast HUD. No logos. */
+#fightRoot{background:radial-gradient(ellipse at 50% -10%,#2a3442 0,#0a0d12 45%,#050608 100%)!important}
+#fightRoot #hud,#fightRoot #bhud{background:linear-gradient(90deg,#050608,#1c232e 30%,#3a4452 50%,#1c232e 70%,#050608);border-bottom:2px solid #c9a227;color:#d7dee8;box-shadow:0 2px 12px rgba(0,0,0,.8)}
+#fightRoot #hud b,#fightRoot #bhud b{color:#f2c94c;text-shadow:0 0 8px rgba(242,201,76,.55)}
+#fightRoot #wrap,#fightRoot #bwrap{box-shadow:0 0 0 2px #c9a227,0 0 26px rgba(57,255,140,.18),inset 0 0 60px rgba(0,0,0,.6);border-radius:6px;overflow:hidden}
+#fightRoot #wrap::after,#fightRoot #bwrap::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(105deg,transparent 0 26px,rgba(190,220,255,.10) 26px 27px,transparent 27px 54px);background-size:120px 220px;animation:vfRain .55s linear infinite;mix-blend-mode:screen}
+@keyframes vfRain{from{background-position:0 -220px}to{background-position:-60px 0}}
+#fightRoot #ov,#fightRoot #fModeSel{background:radial-gradient(circle at 50% 88%,transparent 0 90px,rgba(90,200,255,.20) 91px 93px,transparent 94px 130px,rgba(90,200,255,.14) 131px 133px,transparent 134px),radial-gradient(ellipse at 50% 0,#232c38,#050608 65%)!important}
+#fightRoot #ov h1,#fightRoot #fModeSel h1{background:linear-gradient(180deg,#fff,#aeb9c6 45%,#5c6775 55%,#e8eef5);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;letter-spacing:4px}
+#fightRoot .big-btn,#fightRoot .bbtn{background:linear-gradient(145deg,#2b333f,#0b0e13 60%);border-color:#c9a227;color:#f2c94c;box-shadow:0 4px 14px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}
+#fightRoot .big-btn:active,#fightRoot .bbtn:active{box-shadow:0 0 18px rgba(57,255,140,.65)}
+#fightRoot .cross .pad-btn,#fightRoot .gbtn,#fightRoot .mini{background:linear-gradient(145deg,#232b36,#0a0d11);border-color:#8a6d14;color:#e8eef5}
+#fightRoot .vf-ok{background:linear-gradient(90deg,#0f3d22,#1fae5c)!important;box-shadow:0 0 16px rgba(57,255,140,.55)!important}
+#fightRoot #ov .vf-port.sel .vf-ava{box-shadow:0 0 0 3px #f2c94c,0 0 18px rgba(57,255,140,.8)}
+</style>
+<style id="vf-select-scroll-fix">
+/* SELECT SCROLL FIX 2026-12-08 (Cee screenshot: Kavio select, HERO/SKINS overlapping stage buttons, can't scroll).
+   Root causes: #fightRoot canvas{width:100%;height:100%} outranked #selStage, blowing the preview up to full width and squeezing the flex columns into overlap; html/body/#fightRoot touch-action:none intersected the overlay's pan-y and killed touch scrolling. */
+html,body,#fightRoot{touch-action:pan-y}
+#fightRoot canvas,#fightRoot .big-btn,#fightRoot .bbtn,#fightRoot .cross .pad-btn{touch-action:none}
+#fightRoot #ov{overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#fightRoot #ov #selStage{width:180px;height:200px;flex:0 0 auto;object-fit:contain}
+#fightRoot #ov .vf-stage-row,#fightRoot #ov .vf-map-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+#fightRoot #ov .vf-stage,#fightRoot #ov .vf-map{margin:0;min-height:44px;font-size:10px}
+#fightRoot #ov .vf-tabs{position:static;margin:0 0 6px}
+@media (max-width:700px),(orientation:portrait){
+#fightRoot #ov{padding:10px 12px 28px;justify-content:flex-start}
+#fightRoot #ov>*:first-child{margin-top:0}
+#fightRoot #ovb{flex:none!important;overflow:visible!important;width:100%;min-height:0}
+#fightRoot #ov .vf-sel{flex:none;width:100%;max-width:100%}
+#fightRoot #ov .vf-sel-main{flex:none;flex-direction:column;gap:14px;width:100%}
+#fightRoot #ov .vf-sel-center{order:1;width:100%;flex:none}
+#fightRoot #ov .vf-sel-right{order:2;width:100%;flex:none}
+#fightRoot #ov .vf-sel-left{order:3;width:100%;flex:none}
+#fightRoot #ov #selStage{width:min(46vw,170px);height:auto;aspect-ratio:9/10}
+#fightRoot #ov .vf-grid{overflow:visible;max-height:none}
+#fightRoot #ov .vf-sel-bottom{flex-wrap:wrap;margin-top:12px;padding-bottom:8px}
+}
+</style>
 </body></html>

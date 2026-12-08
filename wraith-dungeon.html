@@ -9072,6 +9072,228 @@ function frame(t){raf=0;if(!ctx||document.hidden||current==='low'||reduced)retur
  apply(current,false);if(reduced)fx.style.display='none';syncFrame();
 })();
 </script>
+<!-- CORE RUSH (2026-12-08): original top-down room-clear shooter variant for Delve.
+     Mechanism inspiration only (room-clear dungeon shooter); all names/art/code original.
+     Self-contained overlay: does not modify the existing Delve run/state. -->
+<style>
+#crWrap{position:fixed;inset:0;z-index:9000;background:#07070d;display:none;flex-direction:column;align-items:center;color:#fff;font-family:inherit}
+#crWrap.on{display:flex}
+#crHud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px;font-size:12px;letter-spacing:1px;color:#fc3}
+#crHud b{color:#fff}
+#crCv{width:min(96vw,720px);height:auto;background:#0d0a18;border:2px solid #7b2ff7;border-radius:10px;touch-action:none}
+#crCtl{display:flex;gap:8px;padding:10px;flex-wrap:wrap;justify-content:center}
+#crCtl button,#crTeam button{background:#14141f;color:#fff;border:1px solid #7b2ff7;border-radius:10px;padding:12px 16px;font-weight:700;letter-spacing:1px;cursor:pointer}
+#crCtl button:active,#crTeam button.sel{background:#7b2ff7}
+#crFire{background:#3a0d1e!important;border-color:#ff4d6d!important;min-width:110px}
+#crMsg{min-height:20px;color:#7dff9a;font-size:13px;text-align:center;padding:2px 8px}
+</style>
+<div id="crWrap" role="dialog" aria-label="Core Rush room-clear mode">
+ <div id="crHud"><span>🟩 CORE RUSH</span><span>FLOOR <b id="crFloor">1</b></span><span>ROOM <b id="crRoom">1</b></span><span>♥ <b id="crHp">6</b></span><span>WEAPON <b id="crWep">CORE PISTOL</b></span><span>FOES <b id="crFoes">0</b></span><span>⚛ <b id="crMol">0</b></span></div>
+ <canvas id="crCv" width="480" height="270"></canvas>
+ <div id="crMsg">Clear the room — the green door opens. Boss every 3rd floor.</div>
+ <div id="crTeam" style="display:flex;gap:8px;padding:4px">
+  <button type="button" data-crteam="1" class="sel">SOLO</button>
+  <button type="button" data-crteam="3">3V3 BOTS</button>
+  <button type="button" data-crteam="6">6V6 BOTS</button>
+ </div>
+ <div id="crCtl">
+  <button type="button" id="crStart">▶ START RUN</button>
+  <button type="button" id="crFire">🔥 FIRE (hold)</button>
+  <button type="button" id="crSwap">🔀 SWAP WEAPON</button>
+  <button type="button" id="crExit">← DELVE</button>
+ </div>
+ <div style="font-size:11px;color:#aaa;padding-bottom:8px">Move: WASD / arrows / drag on canvas · Fire auto-aims nearest foe · Walk over loot to take it</div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=480,H=270,wrap=document.getElementById('crWrap'),cv=document.getElementById('crCv');
+if(!wrap||!cv)return;
+var ctx=cv.getContext('2d');
+var WEPS=[
+ {id:'pistol',name:'CORE PISTOL',dmg:1,rate:14,spd:5,n:1,spread:0,col:'#7dff9a'},
+ {id:'scatter',name:'VOID SCATTER',dmg:1,rate:26,spd:4.6,n:5,spread:.42,col:'#c07dff'},
+ {id:'lance',name:'RIFT LANCE',dmg:3,rate:30,spd:7,n:1,spread:0,col:'#6ee7ff'},
+ {id:'ember',name:'EMBER REPEATER',dmg:1,rate:7,spd:5.4,n:1,spread:.09,col:'#ffb347'},
+ {id:'halo',name:'HALO RING',dmg:2,rate:20,spd:4.4,n:8,spread:6.28,col:'#ffd94d'}
+];
+var S=null,team=1,keys={},firing=false,drag=null,raf=0;
+function el(id){return document.getElementById(id);}
+function msg(t){el('crMsg').textContent=t;}
+function roomPlan(floor,room){
+ var boss=(floor%3===0&&room===3);
+ return {boss:boss,foes:boss?1:Math.min(3+floor+room,12)};
+}
+function newRun(){
+ S={floor:1,room:1,hp:6,maxHp:6,mol:0,t:0,cd:0,inv:0,over:false,clear:false,
+    p:{x:60,y:H/2,r:9},wep:WEPS[0],alt:null,bots:[],foes:[],shots:[],eshots:[],loot:[]};
+ for(var i=1;i<team;i++)S.bots.push({x:40,y:H/2+(i-2)*26,r:8,cd:20+i*7,hp:5});
+ spawnRoom();msg('Floor 1 — clear the room!');loop();
+}
+function spawnRoom(){
+ var plan=roomPlan(S.floor,S.room);S.foes=[];S.shots=[];S.eshots=[];S.clear=false;S.p.x=50;S.p.y=H/2;
+ S.bots.forEach(function(b,i){b.x=34;b.y=H/2+(i-1)*30;});
+ if(plan.boss){
+  S.foes.push({x:380,y:H/2,r:24,hp:36+S.floor*8,maxHp:36+S.floor*8,boss:true,cd:50,ph:0});
+  msg('👑 THE HOLLOW WARDEN — boss floor!');
+ }else{
+  for(var i=0;i<plan.foes;i++){
+   var kind=i%3;
+   S.foes.push({x:220+Math.random()*210,y:36+Math.random()*(H-72),r:kind===2?13:10,
+     hp:2+S.floor+(kind===2?4:0),maxHp:2+S.floor+(kind===2?4:0),kind:kind,cd:40+Math.random()*50,ph:Math.random()*6});
+  }
+ }
+ hud();
+}
+function hud(){
+ el('crFloor').textContent=S?S.floor:1;el('crRoom').textContent=S?S.room:1;
+ el('crHp').textContent=S?Math.max(0,S.hp):6;el('crWep').textContent=S?S.wep.name:'CORE PISTOL';
+ el('crFoes').textContent=S?S.foes.length:0;el('crMol').textContent=S?S.mol:0;
+}
+function nearest(x,y,list){var b=null,bd=1e9;list.forEach(function(e){var d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=e;}});return b;}
+function shoot(x,y,wep,friendly){
+ var tgt=friendly?nearest(x,y,S.foes):S.p;if(!tgt)return;
+ var base=Math.atan2(tgt.y-y,tgt.x-x);
+ for(var i=0;i<wep.n;i++){
+  var a=base+(wep.n>1?(i/(wep.n-1)-.5)*wep.spread:(Math.random()-.5)*wep.spread);
+  if(wep.spread>6)a=(i/wep.n)*6.283;
+  S.shots.push({x:x,y:y,vx:Math.cos(a)*wep.spd,vy:Math.sin(a)*wep.spd,dmg:wep.dmg,col:wep.col,friendly:friendly,r:3});
+ }
+}
+function hurt(d){
+ if(S.inv>0||S.over)return;S.hp-=d;S.inv=45;hud();
+ if(S.hp<=0){S.over=true;msg('💀 Run over — floor '+S.floor+', +'+S.mol+' molecules banked. START for another run.');bank();}
+}
+function bank(){if(S&&S.mol>0&&typeof payCoins==='function'){try{payCoins(S.mol);}catch(e){}S.mol=0;hud();}}
+function killFoe(f){
+ S.mol+=f.boss?40:3;
+ if(f.boss||Math.random()<.28){
+  var w=WEPS[1+((Math.random()*(WEPS.length-1))|0)];
+  S.loot.push({x:f.x,y:f.y,wep:w});
+ }else if(Math.random()<.18)S.loot.push({x:f.x,y:f.y,heart:true});
+ if(S.foes.length===0&&!S.clear){S.clear=true;msg('✅ Room clear — take the green door →');}
+ hud();
+}
+function step(){
+ if(!S||S.over)return;S.t++;if(S.cd>0)S.cd--;if(S.inv>0)S.inv--;
+ var dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+ var dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+ if(drag){dx=drag.x-S.p.x;dy=drag.y-S.p.y;var m=Math.hypot(dx,dy);if(m>8){dx/=m;dy/=m;}else{dx=0;dy=0;}}
+ var mm=Math.hypot(dx,dy)||1;S.p.x+=dx/mm*2.6*(dx||dy?1:0);S.p.y+=dy/mm*2.6*(dx||dy?1:0);
+ S.p.x=Math.max(18,Math.min(W-18,S.p.x));S.p.y=Math.max(18,Math.min(H-18,S.p.y));
+ if(firing&&S.cd<=0&&S.foes.length){shoot(S.p.x,S.p.y,S.wep,true);S.cd=S.wep.rate;}
+ /* bot teammates: follow formation, auto-fire nearest */
+ S.bots.forEach(function(b,i){
+  var tx=S.p.x-26,ty=S.p.y+(i-(S.bots.length-1)/2)*34;
+  b.x+=(tx-b.x)*.06;b.y+=(ty-b.y)*.06;if(b.cd>0)b.cd--;
+  if(b.cd<=0&&S.foes.length){shoot(b.x,b.y,WEPS[0],true);b.cd=26;}
+ });
+ /* foes */
+ S.foes.forEach(function(f){
+  f.ph+=.05;var tgt=nearest(f.x,f.y,[S.p].concat(S.bots))||S.p;
+  var d=Math.hypot(tgt.x-f.x,tgt.y-f.y),sp=f.boss?.55:(f.kind===1?1.15:.75);
+  if(d>(f.boss?120:70)){f.x+=(tgt.x-f.x)/d*sp;f.y+=(tgt.y-f.y)/d*sp;}
+  else{f.x+=Math.cos(f.ph)*.5;f.y+=Math.sin(f.ph)*.5;}
+  if(--f.cd<=0){f.cd=f.boss?46:80;
+   var n=f.boss?8:1;
+   for(var i=0;i<n;i++){var a=f.boss?(i/n)*6.283+S.t*.01:Math.atan2(tgt.y-f.y,tgt.x-f.x);
+    S.eshots.push({x:f.x,y:f.y,vx:Math.cos(a)*2.2,vy:Math.sin(a)*2.2,r:3});}
+  }
+  if(d<f.r+S.p.r+2)hurt(1);
+ });
+ /* shots */
+ S.shots=S.shots.filter(function(s){
+  s.x+=s.vx;s.y+=s.vy;if(s.x<8||s.x>W-8||s.y<8||s.y>H-8)return false;
+  for(var i=0;i<S.foes.length;i++){var f=S.foes[i];
+   if(Math.hypot(f.x-s.x,f.y-s.y)<f.r+s.r){f.hp-=s.dmg;
+    if(f.hp<=0){S.foes.splice(i,1);killFoe(f);}return false;}}
+  return true;
+ });
+ S.eshots=S.eshots.filter(function(s){
+  s.x+=s.vx;s.y+=s.vy;if(s.x<8||s.x>W-8||s.y<8||s.y>H-8)return false;
+  if(Math.hypot(S.p.x-s.x,S.p.y-s.y)<S.p.r+s.r){hurt(1);return false;}
+  return true;
+ });
+ /* loot pickup */
+ S.loot=S.loot.filter(function(l){
+  if(Math.hypot(l.x-S.p.x,l.y-S.p.y)<22){
+   if(l.heart){S.hp=Math.min(S.maxHp,S.hp+2);msg('♥ +2');}
+   else{S.alt=S.wep;S.wep=l.wep;msg('🔫 '+l.wep.name+' — SWAP keeps your old one');}
+   hud();return false;
+  }return true;
+ });
+ /* door */
+ if(S.clear&&S.p.x>W-34&&Math.abs(S.p.y-H/2)<34){
+  S.room++;if(S.room>3){S.room=1;S.floor++;S.hp=Math.min(S.maxHp,S.hp+2);msg('⬇ Floor '+S.floor+(S.floor%3===0?' — boss floor!':''));}
+  spawnRoom();
+ }
+ hud();
+}
+function draw(){
+ ctx.fillStyle='#0d0a18';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#241a3d';for(var x=0;x<W;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+ for(var y=0;y<H;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ ctx.strokeStyle='#7b2ff7';ctx.lineWidth=4;ctx.strokeRect(4,4,W-8,H-8);ctx.lineWidth=1;
+ if(!S){ctx.fillStyle='#fff';ctx.font='bold 22px sans-serif';ctx.textAlign='center';
+  ctx.fillText('🟩 CORE RUSH',W/2,H/2-10);ctx.font='13px sans-serif';
+  ctx.fillText('Pick SOLO / 3V3 / 6V6, then START RUN',W/2,H/2+16);return;}
+ /* door */
+ ctx.fillStyle=S.clear?'#39ff6a':'#333';ctx.fillRect(W-14,H/2-32,10,64);
+ ctx.fillStyle='#000';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('➜',W-9,H/2+4);
+ S.loot.forEach(function(l){ctx.font='16px sans-serif';ctx.fillText(l.heart?'♥':'🔫',l.x,l.y+5);
+  if(l.wep){ctx.fillStyle=l.wep.col;ctx.font='8px sans-serif';ctx.fillText(l.wep.name,l.x,l.y+16);}});
+ S.bots.forEach(function(b){ctx.fillStyle='#6ee7ff';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();
+  ctx.fillStyle='#000';ctx.font='9px sans-serif';ctx.fillText('🤖',b.x,b.y+3);});
+ S.foes.forEach(function(f){
+  ctx.fillStyle=f.boss?'#ff4d6d':(f.kind===2?'#c07dff':'#ff8c42');
+  ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.283);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font=(f.boss?'20px':'13px')+' sans-serif';
+  ctx.fillText(f.boss?'👑':'👾',f.x,f.y+5);
+  ctx.fillStyle='#333';ctx.fillRect(f.x-f.r,f.y-f.r-8,f.r*2,4);
+  ctx.fillStyle='#39ff6a';ctx.fillRect(f.x-f.r,f.y-f.r-8,f.r*2*Math.max(0,f.hp/f.maxHp),4);
+ });
+ S.shots.forEach(function(s){ctx.fillStyle=s.col;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.283);ctx.fill();});
+ S.eshots.forEach(function(s){ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.283);ctx.fill();});
+ if(!(S.inv>0&&S.t%6<3)){
+  ctx.fillStyle='#7dff9a';ctx.beginPath();ctx.arc(S.p.x,S.p.y,S.p.r,0,6.283);ctx.fill();
+  ctx.font='14px sans-serif';ctx.fillText('🟩',S.p.x,S.p.y+5);
+ }
+ if(S.over){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';
+  ctx.font='bold 24px sans-serif';ctx.fillText('RUN OVER',W/2,H/2);}
+}
+function loop(){cancelAnimationFrame(raf);var f=function(){if(!wrap.classList.contains('on'))return;step();draw();raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);}
+function open(){wrap.classList.add('on');draw();if(S&&!S.over)loop();}
+function close(){bank();wrap.classList.remove('on');cancelAnimationFrame(raf);}
+el('crStart').addEventListener('click',newRun);
+el('crExit').addEventListener('click',close);
+el('crSwap').addEventListener('click',function(){if(S&&S.alt){var t=S.wep;S.wep=S.alt;S.alt=t;msg('🔫 '+S.wep.name);hud();}});
+var fireBtn=el('crFire');
+['pointerdown'].forEach(function(e){fireBtn.addEventListener(e,function(ev){ev.preventDefault();firing=true;});});
+['pointerup','pointerleave','pointercancel'].forEach(function(e){fireBtn.addEventListener(e,function(){firing=false;});});
+document.querySelectorAll('[data-crteam]').forEach(function(b){
+ b.addEventListener('click',function(){team=parseInt(b.getAttribute('data-crteam'),10)||1;
+  document.querySelectorAll('[data-crteam]').forEach(function(x){x.classList.toggle('sel',x===b);});
+  msg(team===1?'Solo run':'Team of '+team+' — bots fight beside you');});
+});
+addEventListener('keydown',function(e){keys[e.key]=true;if(e.key===' ')firing=true;});
+addEventListener('keyup',function(e){keys[e.key]=false;if(e.key===' ')firing=false;});
+function cvPos(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+cv.addEventListener('pointerdown',function(e){drag=cvPos(e);firing=true;});
+cv.addEventListener('pointermove',function(e){if(drag)drag=cvPos(e);});
+['pointerup','pointercancel'].forEach(function(e){cv.addEventListener(e,function(){drag=null;firing=false;});});
+/* entry points: Delve toolbar + mode select */
+var bar=document.getElementById('ckToolbar');
+if(bar&&!document.getElementById('ckCoreRush')){
+ var btn=document.createElement('button');btn.type='button';btn.id='ckCoreRush';
+ btn.textContent='🟩 CORE RUSH';btn.setAttribute('aria-label','Core Rush room-clear mode');
+ btn.addEventListener('click',open);bar.appendChild(btn);
+}
+window.openCoreRush=open;
+window.__coreRushTest={roomPlan:roomPlan,weapons:WEPS.map(function(w){return w.id;})};
+draw();
+})();
+</script>
+
 <script src="arcadio-mode-progression.js"></script>
 <script src="/swpvp-skins.js" defer></script>
 </body></html>
