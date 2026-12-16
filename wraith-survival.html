@@ -1869,10 +1869,45 @@ var F=[],P=null,projs=[],cubes=[];
 var FX=[];
 function addFx(x,y,kind,col){if(FX.length>vfFxCap())FX.shift();FX.push({x:x,y:y,t:0,ttl:kind==='boom'?450:(kind==='super'?520:(kind==='muzzle'?150:220)),kind:kind,col:col||'#fff'});}
 /* SHARED JUICE (2026-11-14, Cee: VFX is the hook — and the same animation every time gets boring, so every event twists it: random shake size, flash colour/intensity by event, hitstop only on the big moments. Pure visuals, no stats or balance change.) */
-function vfJuiceScale(){var q='medium';try{if(window.__arcQuality)q=window.__arcQuality.get();}catch(e){}return q==='low'?0.5:(q==='high'?1.25:(q==='ultra'?1.5:1));}
-function vfFxCap(){var q='medium';try{if(window.__arcQuality)q=window.__arcQuality.get();}catch(e){}return q==='low'?40:(q==='high'?100:(q==='ultra'?120:80));}
+/* OPT 2026-12-16: quality was re-read (try/catch + get()) on every addFx/juice call — cache 500ms. Same values, fewer per-hit lookups. */
+var _vfQ='medium',_vfQT=0;
+function vfQuality(){var now=Date.now();if(now-_vfQT>500){_vfQT=now;try{if(window.__arcQuality)_vfQ=window.__arcQuality.get();}catch(e){}}return _vfQ;}
+function vfJuiceScale(){var q=vfQuality();return q==='low'?0.5:(q==='high'?1.25:(q==='ultra'?1.5:1));}
+function vfFxCap(){var q=vfQuality();return q==='low'?40:(q==='high'?100:(q==='ultra'?120:80));}
 function juiceShake(m){bShake=Math.max(bShake,m*vfJuiceScale());}
 function juiceFlash(ms,col){bFlash=Math.max(bFlash,ms*vfJuiceScale());bFlashCol=col||'#ffd94d';}
+/* CROWD METER (2026-12-16, Cee "both": new system + optimization).
+ * The crowd is watching, so the fight exists harder: hits build hype,
+ * same-attacker combos build it faster, KOs spike it, quiet seconds decay
+ * it. At 100 the crowd CHANTS for 6s: player super instantly charged,
+ * player hits grant double charge while chanting. No economy change —
+ * hype is not currency, no atoms/ions/molecules move. VFX variety rule:
+ * random shake size, flash colour = victim/attacker colour, hitstop only
+ * on the chant trigger (big moment), never on ordinary hits. */
+var crowd=0,crowdChantT=0,crowdCombo=0,crowdComboT=0,crowdFrom=null;
+function crowdReset(){crowd=0;crowdChantT=0;crowdCombo=0;crowdComboT=0;crowdFrom=null;}
+function crowdAdd(n,from){
+  if(state!=='fight')return;
+  if(from&&from===crowdFrom&&crowdComboT>0){crowdCombo++;n+=Math.min(6,crowdCombo*0.8);}
+  else if(from){crowdCombo=1;crowdFrom=from;}
+  crowdComboT=2500;
+  crowd=Math.min(100,crowd+n);
+  if(crowd>=100&&crowdChantT<=0){
+    crowd=0;crowdChantT=6000;
+    if(P&&P.alive)P.charge=100;
+    juiceShake(3+Math.random()*3);
+    juiceFlash(200+Math.random()*80,(from&&from.col)||'#39ff6a');
+    bHitStop=Math.max(bHitStop,40+Math.random()*20);
+    showMsg('👥 CROWD CHANT — '+(P?P.n:'YOU')+' SUPER CHARGED! 👥');
+    if(P)addFx(P.x,P.y,'super','#39ff6a');
+  }
+}
+function crowdTick(dt){
+  if(crowdComboT>0){crowdComboT-=dt;if(crowdComboT<=0){crowdCombo=0;crowdFrom=null;}}
+  if(crowdChantT>0){crowdChantT-=dt;if(crowdChantT<0)crowdChantT=0;}
+  else if(crowd>0)crowd=Math.max(0,crowd-dt*0.0018);
+}
+
 function drawFx(){for(var i=0;i<FX.length;i++){var fx=FX[i],k=1-fx.t/fx.ttl;if(k<=0)continue;ctx.save();ctx.globalAlpha=Math.max(0,k);if(fx.kind==='hit'||fx.kind==='muzzle'){ctx.fillStyle=fx.col;ctx.shadowColor=fx.col;ctx.shadowBlur=8;var r=(fx.kind==='muzzle'?9:11)*k+2;ctx.beginPath();ctx.arc(fx.x,fx.y,r,0,7);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(fx.x-r*1.6,fx.y);ctx.lineTo(fx.x+r*1.6,fx.y);ctx.moveTo(fx.x,fx.y-r*1.6);ctx.lineTo(fx.x,fx.y+r*1.6);ctx.stroke();}else if(fx.kind==='cross'){ctx.save();ctx.strokeStyle=fx.col;ctx.lineWidth=6*(1-k)+2;ctx.beginPath();ctx.moveTo(fx.x-96,fx.y);ctx.lineTo(fx.x+96,fx.y);ctx.moveTo(fx.x,fx.y-96);ctx.lineTo(fx.x,fx.y+96);ctx.stroke();ctx.restore();}else{var rr=fx.kind==='super'?10+(1-k)*52:6+(1-k)*30;ctx.strokeStyle=fx.col;ctx.lineWidth=fx.kind==='super'?4:3;ctx.beginPath();ctx.arc(fx.x,fx.y,rr,0,7);ctx.stroke();ctx.fillStyle=fx.col;for(var s2=0;s2<6;s2++){var sa=s2*1.047+fx.t/90;ctx.beginPath();ctx.arc(fx.x+Math.cos(sa)*rr,fx.y+Math.sin(sa)*rr,2.5,0,7);ctx.fill();}}ctx.restore();}}
 var elapsed=0,sudden=false,msgT=0,lastTs=0,hudT=0;
 var bShake=0,bHitStop=0,bFlash=0,bFlashCol='#ffd94d';
@@ -2283,7 +2318,7 @@ function spawnMatch(){
   }
   if(isMoba()){mobaApplyMap(typeof mobaMapSel==='number'?mobaMapSel:0);mobaBuildStructures();mobaBuildCamps();}else if(isArena())arenaBuild();else{mobaTowers=[];mobaNexus=[null,null];mobaMinions=[];mobaCamps=[];}
   if(!isArena())for(var c=0;c<CUBESPOTS.length;c++){var _cs=isMoba()?1.5:1;cubes.push({x:CUBESPOTS[c].x*_cs,y:CUBESPOTS[c].y*_cs,taken:false});}
-  elapsed=0;sudden=false;paused=false;state='fight';
+  elapsed=0;sudden=false;paused=false;state='fight';crowdReset();
   beast.alive=false;beast.hp=beast.maxhp;beast.x=beastPitPos().x;beast.y=beastPitPos().y;beast.flash=0;beast.windup=0;beast.windTgt=null;beast.atkCd=0;beast.spawnFx=0;beast.aiT=0;beast.wx=beast.x;beast.wy=beast.y;beastNext=isArena()?1e9:20000;beastWarned=false;teamBeast=[false,false,false,false,false,false];
   ov.style.display='none';hud.style.display='';var _sb=document.getElementById('bShopBtn');if(_sb)_sb.style.display=isMoba()?'inline-block':'none';if(typeof rvShow==='function')rvShow(false);msgEl.style.display='';supWrap.style.display='';ctl.style.display='block';keysBar.style.display='';if(mode==='six'){if(skillBar)skillBar.style.display='none';if(mobaSkillBar)mobaSkillBar.style.display='flex';}else{if(skillBar)skillBar.style.display='flex';if(mobaSkillBar)mobaSkillBar.style.display='none';}showMsg(isMoba()?'6V6 MOBA — DESTROY THE ENEMY NEXUS · 2 LANES + JUNGLE · TOWERS · MINIONS':(MODES[mode].label+(MODES[mode].teamSize>1?' — LAST TEAM STANDING':' — LAST ONE STANDING')+' · BEAST IN THE JUNGLE'));vfPovSync();
 }
@@ -2295,12 +2330,12 @@ function killF(o,from){
   /* MOBA: no elimination — the fighter respawns at base after 5s. The nexus decides the match, not takedowns. */
   if(isMoba()){
     o.hp=0;o.alive=false;o.respawnT=5000;addFx(o.x,o.y,'boom',o.col);juiceShake(4+Math.random()*2);juiceFlash(180+Math.random()*60,o.col);bHitStop=Math.max(bHitStop,35);
-    if(from&&from!==o)from.kills++;if(from&&from!==o&&F.indexOf(from)>=0){mobaGainGold(from,100);mobaGainXp(from,60);for(var _ki=0;_ki<F.length;_ki++){var _kf=F[_ki];if(_kf!==from&&_kf.alive&&_kf.team===from.team&&dist(_kf,o)<200)mobaGainXp(_kf,20);}}
+    if(from&&from!==o){from.kills++;crowdAdd(18,from);}if(from&&from!==o&&F.indexOf(from)>=0){mobaGainGold(from,100);mobaGainXp(from,60);for(var _ki=0;_ki<F.length;_ki++){var _kf=F[_ki];if(_kf!==from&&_kf.alive&&_kf.team===from.team&&dist(_kf,o)<200)mobaGainXp(_kf,20);}}
     showMsg(o===P?'YOU ARE DOWN — RESPAWN IN 5s':(o.n+' IS DOWN — RESPAWN IN 5s'));
     return;
   }
   o.hp=0;o.alive=false;addFx(o.x,o.y,'boom',o.col);juiceShake(5+Math.random()*2);juiceFlash(280+Math.random()*90,o.col);bHitStop=Math.max(bHitStop,60+Math.random()*15);
-  if(from&&from!==o)from.kills++;
+  if(from&&from!==o){from.kills++;crowdAdd(18,from);}
   showMsg(o.n+' IS OUT');
   if(MODES[mode]&&MODES[mode].tag&&reserves[o.team]&&reserves[o.team].length){
     var nf=tagIn(o.team,o.team===0);
@@ -2326,7 +2361,8 @@ function hurt(o,dmg,from,kind){
   o.hp-=dmg;o.flash=120;if(from&&from!==o)sorCrackB(from,dmg*0.8);sorCrackB(o,dmg);if(from&&from.n==='SORROW'&&(from.sorForm||0)>=1&&!blocked&&o.alive){o.burnT=1500;o.burnTick=0;o.burnDmg=1;}addFx(o.x+(Math.random()-.5)*6,o.y+(Math.random()-.5)*6,'hit',from?from.col:'#fff');if(kind!=='dot')juiceShake(1+Math.min(1.5,(dmg||10)/12)+(kind==='melee'?0.5:0)+Math.random()*0.5);
   if(kind==='melee'&&from&&from!==o){var ka=Math.atan2(o.y-from.y,o.x-from.x),nx2=o.x+Math.cos(ka)*6,ny2=o.y+Math.sin(ka)*6;if(!hitWall(nx2,o.y,o.r))o.x=nx2;if(!hitWall(o.x,ny2,o.r))o.y=ny2;}
   if(blocked)o.blkFx=120;
-  if(from&&from!==o)from.charge=Math.min(100,from.charge+6);
+  if(from&&from!==o)from.charge=Math.min(100,from.charge+(crowdChantT>0&&from===P?12:6));
+  if(from&&from!==o&&kind!=='dot')crowdAdd(2+dmg*0.15,from);
   o.charge=Math.min(100,o.charge+3);
   /* 2ND PHASE (Wraith Verdict): the first time a fighter's finisher (super) is fully charged and STILL UNUSED, they enter a 2nd phase — visual aura only, no stat or move change. Spending the super first means no 2nd phase. */
   if(o.charge>=100&&!o.supUsed&&!o.phase2){o.phase2=true;if(o===P)showMsg('★ 2ND PHASE — '+o.n+' ★');}
@@ -2616,6 +2652,7 @@ function update(dt){
   /* SHARED JUICE: hitstop freezes the sim for a beat (draw still runs, so the frozen frame shakes) — big moments only, never every hit. Clamped at 0 so it never goes negative. */
   if(bHitStop>0){bHitStop-=dt;if(bHitStop>0)return;bHitStop=0;}
   bShake=Math.max(0,bShake-dt*0.03);
+  crowdTick(dt);
   bFlash=Math.max(0,bFlash-dt);
   elapsed+=dt;
   for(var _si2=0;_si2<F.length;_si2++){if(F[_si2].alive&&F[_si2].n==='SORROW')sorTickB(F[_si2],dt);}
@@ -2781,7 +2818,7 @@ function renderHud(){
     hudR.textContent='MANA '+Math.floor(P?P.mn:0);
   }else{
     hudL.innerHTML='<b>'+aliveCount()+' LEFT</b> · '+mm+':'+ss+(sudden?' · ☠':'');
-    hudR.textContent='SUPER '+Math.floor(P?P.charge:0)+'%';
+    hudR.textContent='SUPER '+Math.floor(P?P.charge:0)+'% · 👥 '+(crowdChantT>0?'CHANT!':Math.floor(crowd)+'%');
   }
   if(P){hpFill.style.width=Math.max(0,P.hp/P.maxhp*100)+'%';supFill.style.width=(P.charge||0)+'%';}
   if(btnSpec){if(P&&(P.charge||0)>=100)btnSpec.classList.add('ready');else btnSpec.classList.remove('ready');}
@@ -2807,7 +2844,7 @@ function renderHud(){
     if(skGrap){if(_skG>0){skGrap.classList.add('dim');skGrap.classList.remove('ready');}else{skGrap.classList.remove('dim');}}
     /* SUPER meter = the finisher target: label + ready glow at charge 100. */
     var _mVerdict=!!(P&&isMoba()&&(P.charge||0)>=100);
-    if(bsupLbl)bsupLbl.textContent=(_skReady&&!isMoba())||_mVerdict?'★ WRAITH VERDICT — TAP ★':(isMoba()?(P&&(P.mn||0)>=10?'MANA '+(P.mn||0)+' — SKILL 5 PLANTS CHARGE':'SUPER '+_skC+'% — CHARGE FOR PLANT'):'SUPER '+_skC+'%');
+    if(bsupLbl)bsupLbl.textContent=crowdChantT>0?'👥 CROWD CHANT — SUPER CHARGED 👥':((_skReady&&!isMoba())||_mVerdict?'★ WRAITH VERDICT — TAP ★':(isMoba()?(P&&(P.mn||0)>=10?'MANA '+(P.mn||0)+' — SKILL 5 PLANTS CHARGE':'SUPER '+_skC+'% — CHARGE FOR PLANT'):'SUPER '+_skC+'%'));
     /* 6V6 MOBA SKILL BAR: cooldowns + special name + ready glow. Only visible in 6v6 mode. */
     if(mobaSkillBar&&mode==='six'){
       var _mR=P?ROSTER[P.ti]:null;
@@ -5462,5 +5499,14 @@ html,body,#fightRoot{touch-action:pan-y}
 #fightRoot #ov .vf-grid{overflow:visible;max-height:none}
 #fightRoot #ov .vf-sel-bottom{flex-wrap:wrap;margin-top:12px;padding-bottom:8px}
 }
+</style>
+<style id="fit-pass-2026-12-16">
+/* FIT PASS 2026-12-16 (Cee: site just needs to fit screen, smoother): additive only */
+html,body{max-width:100%;overflow-x:hidden}
+img,video,iframe{max-width:100%}
+canvas{max-width:100%}
+[id*="hud" i],.hud{flex-wrap:wrap;font-size:clamp(11px,2.8vw,14px)}
+@media (pointer:coarse){.dash-nav button,.hub-tab{min-height:48px}}
+@media (max-width:480px){[id*="hud" i],.hud{gap:4px 8px}}
 </style>
 </body></html>

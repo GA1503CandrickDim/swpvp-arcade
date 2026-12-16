@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SWPVP TAVERN</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
@@ -2506,5 +2506,14 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </script>
 
 <script src="/swpvp-skins.js" defer></script>
+<style id="fit-pass-2026-12-16">
+/* FIT PASS 2026-12-16 (Cee: site just needs to fit screen, smoother): additive only */
+html,body{max-width:100%;overflow-x:hidden}
+img,video,iframe{max-width:100%}
+canvas{max-width:100%}
+[id*="hud" i],.hud{flex-wrap:wrap;font-size:clamp(11px,2.8vw,14px)}
+@media (pointer:coarse){.dash-nav button,.hub-tab{min-height:48px}}
+@media (max-width:480px){[id*="hud" i],.hud{gap:4px 8px}}
+</style>
 </body>
 </html>

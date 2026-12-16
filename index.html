@@ -335,7 +335,7 @@ body:not(.tavern-view) #tavern-section{display:none}
 </style></head><body>
 <canvas id="matrix"></canvas>
 <div id="topbar"><div class="modeName" id="modeName">SWPVP ARCADE</div><button class="menuBtn" id="modesBtn" type="button">☰ MODES</button><button class="topGameBtn" id="topPause" type="button">❚❚ PAUSE</button><button class="topGameBtn exit" id="topExit" type="button">✕ EXIT</button><span class="wallet" id="topWallet"></span><span data-swvp-auth></span></div>
-<div id="player"><iframe id="gameFrame" title="SWPVP game" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allow="autoplay; gamepad; microphone"></iframe><div id="loading"><div class="spin"></div><div id="loadingTxt">LOADING…</div><div class="sub">One moment — the game is starting.</div></div></div>
+<div id="player"><iframe id="gameFrame" title="SWPVP game" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allow="autoplay; gamepad; microphone; fullscreen" allowfullscreen></iframe><div id="loading"><div class="spin"></div><div id="loadingTxt">LOADING…</div><div class="sub">One moment — the game is starting.</div></div></div>
 <div id="exitGuard" role="dialog" aria-modal="true" aria-label="Exit game?"><div class="eg-box"><div class="eg-t">EXIT?</div><div class="eg-s">Your progress is saved.</div><div class="eg-btns"><button type="button" id="egExit">EXIT</button><button type="button" id="egStay">STAY</button></div></div></div>
 <div id="orientHint" role="status"><span id="orientHintText">🔄 ROTATE YOUR DEVICE</span><button class="oh-x" id="orientHintX" type="button" aria-label="Dismiss">✕</button></div>
 <aside id="dashSide" aria-label="Dashboard navigation">
@@ -354,6 +354,7 @@ body:not(.tavern-view) #tavern-section{display:none}
 <button type="button" data-nav="face">😀 Pick Your Face</button>
 <button type="button" data-nav="room">👥 The Common Room</button>
 <button type="button" data-nav="suggest-section">💡 Suggestion Box</button>
+<button type="button" id="fsBtn" aria-label="Toggle fullscreen">⛶ Fullscreen</button>
 </nav>
 </aside>
 <div class="wrap" id="menu">
@@ -1649,4 +1650,28 @@ window.__suggestBox={triage:triage,botReply:botReply,boardItems:boardItems,rende
 })();
 </script>
 <script src="/swpvp-skins.js" defer></script>
+<style id="fit-pass-2026-12-16">
+/* FIT PASS 2026-12-16 (Cee: site just needs to fit screen, smoother): additive only */
+html,body{max-width:100%;overflow-x:hidden}
+img,video,iframe{max-width:100%}
+canvas{max-width:100%}
+[id*="hud" i],.hud{flex-wrap:wrap;font-size:clamp(11px,2.8vw,14px)}
+@media (pointer:coarse){.dash-nav button,.hub-tab{min-height:48px}}
+@media (max-width:480px){[id*="hud" i],.hud{gap:4px 8px}}
+</style>
+<style id="fs-fit-2026-12-16">
+:fullscreen #dashSide,html.fs-fallback #dashSide{display:none}
+html.fs-fallback #menu{margin-left:0}
+</style>
+<script>
+(function(){var b=document.getElementById('fsBtn');if(!b)return;
+function sync(){var on=!!document.fullscreenElement||document.documentElement.classList.contains('fs-fallback');b.textContent=on?'⛶ Exit Fullscreen':'⛶ Fullscreen';}
+b.addEventListener('click',function(){
+ if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}
+ else if(document.documentElement.classList.contains('fs-fallback')){document.documentElement.classList.remove('fs-fallback');}
+ else if(document.documentElement.requestFullscreen){var p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(function(){document.documentElement.classList.add('fs-fallback');sync();});}
+ else{document.documentElement.classList.add('fs-fallback');}
+ sync();});
+document.addEventListener('fullscreenchange',sync);sync();})();
+</script>
 </body></html>
