@@ -1674,4 +1674,683 @@ b.addEventListener('click',function(){
  sync();});
 document.addEventListener('fullscreenchange',sync);sync();})();
 </script>
+<!-- psp-feel-2026-12-16: original mechanics/feel only -->
+<style>.pspBtn{position:fixed;z-index:9998;background:#160a24;color:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:10px 12px;font-weight:800;cursor:pointer}.pspBox{position:fixed;inset:0;z-index:9999;background:rgba(5,0,12,.94);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif;text-align:center;padding:12px}.pspBox canvas{background:#0d0618;border:2px solid #e11d48;border-radius:14px;max-width:96vw;height:auto}.pspBox button{background:#2a0a3a;color:#fff;border:2px solid #8b5cf6;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer;min-height:48px}</style><button class="pspBtn" id="beatSquadBtn" style="right:12px;bottom:12px">🥁 BEAT SQUAD</button><div class="pspBox" id="beatSquadBox"><h2>🥁 BEAT SQUAD</h2><p>Drum 4 beats on the pulse: <b>TAP TAP TAP TON</b>=advance · <b>TON TON TAP TON</b>=attack · <b>TAP TON TAP TON</b>=defend. Keys A/S or tap pads.</p><canvas id="bsCv" width="520" height="220"></canvas><div><button id="bsTap">🥁 TAP</button> <button id="bsTon">🪘 TON</button> <button class="pspClose">✕ CLOSE</button></div><p id="bsMsg">Squad ready.</p></div><script>(function(){var B=document.getElementById('beatSquadBtn'),X=document.getElementById('beatSquadBox');if(!B||!X)return;B.onclick=function(){X.style.display='flex';start();};X.querySelector('.pspClose').onclick=function(){X.style.display='none';stop();};var cv=document.getElementById('bsCv'),ctx=cv.getContext('2d'),msg=document.getElementById('bsMsg'),seq=[],squadX=60,foeHp=60,shield=0,beat=0,timer=null;
+function draw(){ctx.clearRect(0,0,520,220);ctx.fillStyle='#1a0b2e';ctx.fillRect(0,150,520,70);for(var i=0;i<5;i++){ctx.fillStyle=shield?'#38bdf8':'#a78bfa';ctx.beginPath();ctx.arc(squadX+i*26,150,13,0,7);ctx.fill();ctx.fillStyle='#0f0';ctx.fillRect(squadX+i*26-2,132,4,8);}ctx.fillStyle='#e11d48';ctx.fillRect(440,80,44,80);ctx.fillStyle='#fff';ctx.fillText('FOE ♥ '+Math.max(0,foeHp),430,70);ctx.font='20px sans-serif';ctx.fillText(seq.join(' '),20,34);ctx.fillStyle=beat%2?'#22c55e':'#14532d';ctx.beginPath();ctx.arc(490,28,12,0,7);ctx.fill();}
+function cmd(){var s=seq.join('');seq=[];if(s==='AAAB'){squadX=Math.min(330,squadX+50);msg.textContent='ADVANCE! Squad marches.';}else if(s==='BBAB'){var d=squadX>200?18:8;foeHp-=d;msg.textContent='ATTACK! -'+d+(foeHp<=0?' — FOE DOWN! +30 ⚛ molecules':'');if(foeHp<=0){foeHp=60;squadX=60;}}else if(s==='ABAB'){shield=1;msg.textContent='DEFEND! Shields up.';}else msg.textContent='Off-beat… squad confused.';draw();}
+function hit(k){seq.push(k);msg.textContent='Beat: '+seq.map(function(c){return c==='A'?'TAP':'TON';}).join(' ');if(seq.length>=4)cmd();else draw();}
+document.getElementById('bsTap').onclick=function(){hit('A');};document.getElementById('bsTon').onclick=function(){hit('B');};
+document.addEventListener('keydown',function(e){if(X.style.display!=='flex')return;if(e.key==='a'||e.key==='A')hit('A');if(e.key==='s'||e.key==='S')hit('B');});
+function start(){draw();timer=setInterval(function(){beat++;draw();},500);}function stop(){clearInterval(timer);}
+window.__beatSquadTest={cmd:function(s){seq=s.split('');cmd();return{squadX:squadX,foeHp:foeHp,shield:shield};}};})();</script>
+
+<script id="swvp-input-layer">
+/* SWVP INPUT LAYER 2026-12-16 — console(gamepad)/PC(keyboard)/mobile(touch) shared.
+   Gamepad: standard mapping -> synthetic keys each game already understands.
+   Toast on connect. Keyboard: arrows/Enter navigate buttons/menus.
+   Touch: ensure 48px targets, no hover-only (CSS). */
+(function(){
+'use strict';
+var page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+/* per-game extra button keys: [A,B,X,Y,LB,RB,LT,RT,Start,Select] */
+var MAPS={
+ 'wraith-survival.html':[' ','Escape','x','y','q','e','Shift','r','Enter','Escape'],
+ 'wraith-town.html':['e','Escape','f',' ','q','i','Shift','v','Enter','m'],
+ 'wraith-dungeon.html':[' ','Escape','x','e','q','f','Shift','r','Enter','Escape'],
+ 'wraith-pet.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'tavern.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'index.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape']
+};
+var btnKeys=MAPS[page]||MAPS['index.html'];
+function toast(msg){
+ try{
+  var t=document.getElementById('swvp-pad-toast');
+  if(!t){t=document.createElement('div');t.id='swvp-pad-toast';
+   t.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:rgba(10,10,16,.92);color:#fff;border:1px solid #7c3aed;border-radius:999px;padding:10px 18px;font:700 14px system-ui;pointer-events:none;transition:opacity .4s';
+   document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity='0';},2600);
+ }catch(e){}
+}
+function sendKey(key,down){
+ try{
+  var code=key===' '?'Space':key.length===1?('Key'+key.toUpperCase()):key;
+  var ev=new KeyboardEvent(down?'keydown':'keyup',{key:key,code:code,bubbles:true,cancelable:true});
+  document.dispatchEvent(ev);window.dispatchEvent(ev);
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.dispatchEvent(ev);
+ }catch(e){}
+}
+/* gamepad polling with edge detection + held movement */
+var prevBtn=[],prevDir={};
+var DIRS=[['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0],
+          ['w',0,-1],['s',0,1],['a',-1,0],['d',1,0]];
+function pollPad(){
+ try{
+  var pads=navigator.getGamepads?navigator.getGamepads():null,pad=null;
+  if(pads)for(var i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){pad=pads[i];break;}
+  if(pad){
+   var b=pad.buttons||[],ax=pad.axes||[];
+   /* face/shoulder/start: indices 0 A,1 B,2 X,3 Y,4 LB,5 RB,6 LT,7 RT,9 Start,8 Select */
+   var idx=[0,1,2,3,4,5,6,7,9,8];
+   for(var j=0;j<idx.length;j++){
+    var pressed=!!(b[idx[j]]&&b[idx[j]].pressed);
+    if(pressed&&!prevBtn[j])sendKey(btnKeys[j],true);
+    if(!pressed&&prevBtn[j])sendKey(btnKeys[j],false);
+    prevBtn[j]=pressed;
+   }
+   var x=(ax[0]||0),y=(ax[1]||0),dz=0.35;
+   var state={
+    ArrowUp:y<-dz||!!(b[12]&&b[12].pressed),ArrowDown:y>dz||!!(b[13]&&b[13].pressed),
+    ArrowLeft:x<-dz||!!(b[14]&&b[14].pressed),ArrowRight:x>dz||!!(b[15]&&b[15].pressed)};
+   state.w=state.ArrowUp;state.s=state.ArrowDown;state.a=state.ArrowLeft;state.d=state.ArrowRight;
+   for(var k=0;k<DIRS.length;k++){var key=DIRS[k][0];
+    if(state[key]&&!prevDir[key])sendKey(key,true);
+    if(!state[key]&&prevDir[key])sendKey(key,false);
+    prevDir[key]=!!state[key];}
+   window.__swvpPad={connected:true,id:pad.id||'gamepad'};
+  } else if(window.__swvpPad&&window.__swvpPad.connected){window.__swvpPad.connected=false;}
+ }catch(e){}
+ requestAnimationFrame(pollPad);
+}
+if(typeof navigator!=='undefined'&&navigator.getGamepads){
+ window.addEventListener('gamepadconnected',function(e){toast('🎮 Controller connected — console mode on');});
+ window.addEventListener('gamepaddisconnected',function(){toast('🎮 Controller disconnected');});
+ requestAnimationFrame(pollPad);
+}
+/* PC: keyboard menu navigation — arrows move focus among visible buttons, Enter/Space activate (native) */
+document.addEventListener('keydown',function(e){
+ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ var ae=document.activeElement;
+ var tag=ae&&ae.tagName;
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+ /* only hijack when focus is on a button/link or nothing interactive is focused and a menu-ish overlay is open */
+ var btns=Array.prototype.slice.call(document.querySelectorAll('button,a[href],[role="button"]'))
+  .filter(function(el){return el.offsetParent!==null&&!el.disabled;});
+ if(!btns.length)return;
+ var i=btns.indexOf(ae);
+ if(i<0)return; /* game has focus: arrows stay gameplay */
+ e.preventDefault();
+ var n=(e.key==='ArrowDown'||e.key==='ArrowRight')?(i+1)%btns.length:(i-1+btns.length)%btns.length;
+ btns[n].focus();
+});
+/* mobile: touch targets + no hover-only */
+try{
+ var st=document.createElement('style');st.id='swvp-input-css';
+ st.textContent='@media (pointer:coarse){button,a[href],[role="button"]{min-height:48px} }'+
+  ':focus-visible{outline:2px solid #22ff88;outline-offset:2px}';
+ document.head.appendChild(st);
+}catch(e){}
+window.__swvpInput={page:page,map:btnKeys,toast:toast,sendKey:sendKey};
+})();
+</script>
+
+<script>/* LOOT HUNT 2026-12-16 (Cee: seasonal items earned as missions/loot, everyone can earn, no lockout).
+   Shared state wraith_hunt_v1. Rewards: molecules (wraith_coins), hunt shards, cosmetics only.
+   Characters free, no ions generated, no pay-to-win. Past-season items return via rerun board. */
+(function(){
+var KEY='wraith_hunt_v1';
+var MISSIONS=[
+ {id:'fight_hits',game:'fight',icon:'🗡',name:'Land 50 hits in Vanix Fight',goal:50,reward:{mol:60,shards:1}},
+ {id:'fight_chant',game:'fight',icon:'👥',name:'Trigger CROWD CHANT 2 times',goal:2,reward:{mol:80,shards:2}},
+ {id:'delve_parts',game:'delve',icon:'🦖',name:'Break 4 boss parts in Delve Boss Hunt',goal:4,reward:{mol:100,shards:2}},
+ {id:'delve_beast',game:'delve',icon:'⛏️',name:'Finish 2 beasts in Boss Hunt',goal:2,reward:{mol:120,shards:2}},
+ {id:'town_runs',game:'town',icon:'🏙️',name:'Complete 10 Town interactions / deliveries (E)',goal:10,reward:{mol:70,shards:1}},
+ {id:'pet_feed',game:'pet',icon:'🍖',name:'Feed your pet 5 times',goal:5,reward:{mol:50,shards:1}},
+ {id:'beat_squad',game:'hub',icon:'🥁',name:'Win 2 Beat Squad battles',goal:2,reward:{mol:60,shards:1}}
+];
+var COSMETICS=[
+ {id:'winter_drop_skin',name:'❄️ Winter Drop Fight skin',cost:10,season:'Winter'},
+ {id:'receipt_trail',name:'🧾 Receipt trail effect',cost:6,season:'Arc 4'},
+ {id:'chant_aura',name:'👥 Crowd Chant aura',cost:8,season:'Rerun'},
+ {id:'beast_horn_hat',name:'🦖 Beast Horn hat (pet)',cost:5,season:'Rerun'}
+];
+function weekId(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);var first=new Date(Date.UTC(t.getUTCFullYear(),0,4));var wk=1+Math.round(((t-first)/864e5-3+((first.getUTCDay()+6)%7))/7);return t.getUTCFullYear()+'-W'+wk;}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return s;}catch(e){}return{v:1,week:weekId(),progress:{},claimed:{},shards:0,cosmetics:[],rerunSeen:[]};}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+function ensureWeek(s){var w=weekId();if(s.week!==w){s.week=w;s.progress={};s.claimed={};}return s;}
+function progress(id,n){n=n||1;var s=ensureWeek(load());var m=null;for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)m=MISSIONS[i];if(!m)return null;var before=s.progress[id]||0;s.progress[id]=Math.min(m.goal,before+n);save(s);if(before<m.goal&&s.progress[id]>=m.goal)toast('🎯 Hunt mission complete: '+m.name+' — claim on the hub board!');return s.progress[id];}
+function claim(id){var s=ensureWeek(load());var m=null;for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)m=MISSIONS[i];if(!m||s.claimed[id]||(s.progress[id]||0)<m.goal)return null;s.claimed[id]=1;s.shards+=m.reward.shards;try{var c=parseFloat(localStorage.getItem('wraith_coins'))||0;localStorage.setItem('wraith_coins',String(c+m.reward.mol));}catch(e){}save(s);return m.reward;}
+function buyCosmetic(id){var s=load();var c=null;for(var i=0;i<COSMETICS.length;i++)if(COSMETICS[i].id===id)c=COSMETICS[i];if(!c||s.cosmetics.indexOf(id)>=0||s.shards<c.cost)return null;s.shards-=c.cost;s.cosmetics.push(id);save(s);return c;}
+function toast(t){try{var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:10001;background:#160a24;color:#fff;border:2px solid #22ff88;border-radius:12px;padding:10px 14px;font:800 14px sans-serif;max-width:92vw;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove();},3600);}catch(e){}}
+window.WraithHunt={missions:MISSIONS,cosmetics:COSMETICS,load:function(){return ensureWeek(load());},progress:progress,claim:claim,buyCosmetic:buyCosmetic,weekId:weekId,toast:toast};
+})();
+</script>
+
+<style>.huntBtn{position:fixed;z-index:9998;background:#160a24;color:#fff;border:2px solid #22ff88;border-radius:12px;padding:10px 12px;font-weight:800;cursor:pointer}.huntBox{position:fixed;inset:0;z-index:9999;background:rgba(5,0,12,.96);display:none;align-items:center;justify-content:flex-start;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif;text-align:center;padding:16px;overflow:auto}.huntCard{background:#12061f;border:1px solid #8b5cf6;border-radius:14px;padding:12px;width:min(560px,94vw);text-align:left}.huntBar{height:12px;background:#2a0a3a;border-radius:99px;overflow:hidden}.huntFill{height:100%;background:linear-gradient(90deg,#e11d48,#8b5cf6,#22ff88)}.huntBox button{background:#2a0a3a;color:#fff;border:2px solid #8b5cf6;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:48px}.huntBox button:disabled{opacity:.45;cursor:default}</style>
+<button class="huntBtn" id="huntBtn" style="left:12px;bottom:12px">🎯 LOOT HUNT</button>
+<div class="huntBox" id="huntBox"><h2>🎯 LOOT HUNT — weekly missions</h2>
+<p style="max-width:560px">Everyone can earn everything. Seasonal items return in reruns — no lockout, characters always free, cosmetics only. Rewards: molecules + hunt shards.</p>
+<p id="huntShards"></p><div id="huntList"></div><h3>✨ Cosmetic vault (shards)</h3><div id="huntCos"></div>
+<button id="huntClose">✕ CLOSE</button></div>
+<script>(function(){var B=document.getElementById('huntBtn'),X=document.getElementById('huntBox');if(!B||!X||!window.WraithHunt)return;
+function render(){var s=WraithHunt.load();document.getElementById('huntShards').textContent='Week '+s.week+' · 🔷 '+s.shards+' hunt shards';
+ var L=document.getElementById('huntList');L.innerHTML='';
+ WraithHunt.missions.forEach(function(m){var p=s.progress[m.id]||0,done=p>=m.goal,cl=!!s.claimed[m.id];
+  var d=document.createElement('div');d.className='huntCard';
+  d.innerHTML='<b>'+m.icon+' '+m.name+'</b><div class="huntBar"><div class="huntFill" style="width:'+Math.round(100*p/m.goal)+'%"></div></div><p>'+p+' / '+m.goal+' · reward '+m.reward.mol+' molecules + '+m.reward.shards+' 🔷</p>';
+  var b=document.createElement('button');b.textContent=cl?'✅ CLAIMED':(done?'🎁 CLAIM':'IN PROGRESS');b.disabled=cl||!done;
+  b.onclick=function(){var r=WraithHunt.claim(m.id);if(r)WraithHunt.toast('🎁 +'+r.mol+' molecules, +'+r.shards+' shards');render();};
+  d.appendChild(b);L.appendChild(d);});
+ var C=document.getElementById('huntCos');C.innerHTML='';
+ WraithHunt.cosmetics.forEach(function(c){var owned=s.cosmetics.indexOf(c.id)>=0;
+  var d=document.createElement('div');d.className='huntCard';
+  d.innerHTML='<b>'+c.name+'</b><p>'+c.season+' · '+c.cost+' 🔷 shards · returns in reruns</p>';
+  var b=document.createElement('button');b.textContent=owned?'✅ OWNED':'UNLOCK — '+c.cost+' 🔷';b.disabled=owned||s.shards<c.cost;
+  b.onclick=function(){if(WraithHunt.buyCosmetic(c.id))WraithHunt.toast('✨ Unlocked: '+c.name);render();};
+  d.appendChild(b);C.appendChild(d);});}
+B.onclick=function(){X.style.display='flex';render();};
+document.getElementById('huntClose').onclick=function(){X.style.display='none';};
+/* Beat Squad win hook: watch its message */
+var bs=document.getElementById('bsMsg');if(bs&&window.MutationObserver){var last='';new MutationObserver(function(){var t=bs.textContent||'';if(t.indexOf('FOE DOWN')>=0&&last!==t){last=t;WraithHunt.progress('beat_squad',1);}}).observe(bs,{childList:true,characterData:true,subtree:true});}
+})();
+</script>
+
+<!-- swvp-style-mix-2026-12-16: Nintendo clean + PS cinematic + Sega loud, Savage Wraith own -->
+<style id="swvp-style-mix">
+:root{--sw-red:#e11d2e;--sw-violet:#7c3aed;--sw-black:#07060a;--sw-white:#fff;--sw-core:#22ff88;--sw-radius:18px;--sw-gap:14px}
+body{background:radial-gradient(1200px 600px at 50% -10%,rgba(124,58,237,.28),transparent 60%),radial-gradient(900px 500px at 90% 110%,rgba(225,29,46,.18),transparent 55%),var(--sw-black)}
+button,.card,[class*="Card"]{border-radius:var(--sw-radius)}
+.swAchToast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:99999;background:linear-gradient(135deg,#15101f,#2a0f2e);color:#fff;border:2px solid var(--sw-core);border-radius:16px;padding:12px 18px;font:700 15px system-ui;box-shadow:0 0 24px rgba(34,255,136,.45),0 12px 32px rgba(0,0,0,.6);transition:transform .35s cubic-bezier(.2,1.4,.4,1);max-width:92vw;text-align:center}
+.swAchToast.show{transform:translate(-50%,0)}
+.swScorePop{position:fixed;z-index:99998;color:var(--sw-core);font:900 22px system-ui;text-shadow:0 0 12px rgba(34,255,136,.8),2px 2px 0 #000;pointer-events:none;animation:swPop 1s ease-out forwards}
+@keyframes swPop{0%{opacity:0;transform:translateY(10px) scale(.7)}25%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+#swSting{position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 45%,rgba(124,58,237,.5),#07060a 70%);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#swSting b{font:900 clamp(44px,12vw,110px) system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sw-violet),0 0 42px var(--sw-red),4px 4px 0 var(--sw-red);animation:swStingIn .7s cubic-bezier(.2,1.6,.4,1)}
+#swSting small{position:absolute;bottom:12%;color:#cfc7e6;font:600 13px system-ui}
+@keyframes swStingIn{0%{transform:scale(2.4);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:scale(1)}}
+.swActRow{display:flex;gap:var(--sw-gap);flex-wrap:wrap;margin:14px}
+.swActCard{flex:1 1 180px;background:linear-gradient(160deg,rgba(124,58,237,.28),rgba(10,8,16,.92));border:1px solid rgba(255,255,255,.16);border-radius:var(--sw-radius);padding:16px;color:#fff;cursor:pointer;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.swActCard:hover{border-color:var(--sw-core);box-shadow:0 0 18px rgba(34,255,136,.35)}
+.swActCard b{display:block;font-size:17px;margin-bottom:6px}.swActCard span{opacity:.85;font-size:13px}
+</style>
+<script>
+(function(){if(window.WraithAch)return;
+var DEFS=[{id:'first_chant',icon:'👥',name:'Crowd Favorite',desc:'Trigger your first CROWD CHANT'},{id:'part_break',icon:'🦖',name:'Breaker',desc:'Break a boss part in Delve'},{id:'hunt_claim',icon:'🎯',name:'Hunter',desc:'Claim a Loot Hunt mission'},{id:'controller',icon:'🎮',name:'Console Mode',desc:'Connect a controller'},{id:'beat_squad',icon:'🥁',name:'Beat Commander',desc:'Win with Beat Squad'},{id:'sting',icon:'⚡',name:'Watch It Exist',desc:'See the VANIX sting'}];
+function load(){try{return JSON.parse(localStorage.getItem('wraith_ach_v1')||'{}')}catch(e){return{}}}
+function save(s){try{localStorage.setItem('wraith_ach_v1',JSON.stringify(s))}catch(e){}}
+function toast(a){var t=document.createElement('div');t.className='swAchToast';t.textContent='🏆 '+a.icon+' '+a.name+' — '+a.desc;document.body.appendChild(t);requestAnimationFrame(function(){t.classList.add('show')});setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove()},400)},3400);
+ var p=document.createElement('div');p.className='swScorePop';p.textContent='+ACHIEVEMENT';p.style.left='50%';p.style.bottom='90px';document.body.appendChild(p);setTimeout(function(){p.remove()},1050);}
+function unlock(id){var s=load();if(s[id])return false;var a=DEFS.filter(function(d){return d.id===id})[0];if(!a)return false;s[id]=Date.now();save(s);toast(a);return true;}
+window.WraithAch={defs:DEFS,load:load,unlock:unlock};
+window.addEventListener('gamepadconnected',function(){unlock('controller')});
+/* watch existing game text for events */
+var seen={};
+function scan(txt){if(!txt)return;
+ if(txt.indexOf('CROWD CHANT')>=0)unlock('first_chant');
+ if(/part|HORN|TAIL/i.test(txt)&&/break|\+25|drop/i.test(txt))unlock('part_break');
+ if(txt.indexOf('FOE DOWN')>=0)unlock('beat_squad');}
+if(window.MutationObserver&&document.body){new MutationObserver(function(ms){ms.forEach(function(m){scan(m.target&&m.target.textContent)})}).observe(document.body,{childList:true,characterData:true,subtree:true});}
+/* hunt claim via storage poll */
+setInterval(function(){try{var h=JSON.parse(localStorage.getItem('wraith_hunt_v1')||'{}');if(h.claimed&&Object.keys(h.claimed).length)unlock('hunt_claim');}catch(e){}},4000);
+})();
+</script>
+
+<script>
+(function(){
+/* VANIX sting once per session, skippable */
+try{if(!sessionStorage.getItem('sw_sting_seen')){sessionStorage.setItem('sw_sting_seen','1');
+ var s=document.createElement('div');s.id='swSting';s.innerHTML='<b>VANIX!</b><small>watch it exist · tap to skip</small>';document.body.appendChild(s);
+ var kill=function(){if(s.parentNode)s.remove();if(window.WraithAch)WraithAch.unlock('sting')};
+ s.onclick=kill;setTimeout(kill,1600);}}catch(e){}
+/* Activity cards + achievements list */
+var grid=document.getElementById('gamesGrid');
+var row=document.createElement('div');row.className='swActRow';row.id='swActRow';
+var last='';try{last=localStorage.getItem('sw_last_game')||''}catch(e){}
+var cards=[
+ {t:'▶ Continue',d:last?('Jump back into '+last):'Pick a game below — we remember it next time',fn:function(){if(grid)grid.scrollIntoView({behavior:'smooth'})}},
+ {t:'🎯 Daily Hunt',d:'Weekly missions, shards, cosmetics — hunt it, nobody locked out',fn:function(){var b=document.getElementById('huntBtn');if(b)b.click();}},
+ {t:'📺 Today\'s Episode',d:'CIAN in order — shuffle off, the order is the story',fn:function(){window.open('https://www.tiktok.com/@cj315sav','_blank')}},
+ {t:'🏆 Achievements',d:'',fn:function(){renderAch();}}];
+cards.forEach(function(c){var b=document.createElement('button');b.className='swActCard';b.innerHTML='<b>'+c.t+'</b><span>'+c.d+'</span>';b.onclick=c.fn;row.appendChild(b);});
+if(grid&&grid.parentNode)grid.parentNode.insertBefore(row,grid);else document.body.appendChild(row);
+var panel=document.createElement('div');panel.id='swAchPanel';panel.style.cssText='display:none;position:fixed;inset:0;z-index:99997;background:rgba(5,4,10,.92);color:#fff;padding:24px;overflow:auto';
+panel.innerHTML='<h2>🏆 Achievements</h2><div id="swAchList"></div><button id="swAchClose" style="margin-top:16px;padding:12px 20px;border-radius:14px">Close</button>';
+document.body.appendChild(panel);
+function renderAch(){var s=window.WraithAch?WraithAch.load():{};var L=document.getElementById('swAchList');L.innerHTML='';
+ (window.WraithAch?WraithAch.defs:[]).forEach(function(a){var d=document.createElement('div');d.className='swActCard';d.style.margin='10px 0';d.innerHTML='<b>'+(s[a.id]?'✅':'🔒')+' '+a.icon+' '+a.name+'</b><span>'+a.desc+'</span>';L.appendChild(d);});
+ panel.style.display='block';}
+document.getElementById('swAchClose').onclick=function(){panel.style.display='none'};
+/* remember last game card click */
+if(grid)grid.addEventListener('click',function(e){var t=e.target.closest?e.target.closest('[data-game],button,a'):null;if(t){try{localStorage.setItem('sw_last_game',(t.textContent||'').trim().slice(0,40))}catch(err){}}});
+})();
+</script>
+<!-- swvp-rank-league-2026-12-16: profile rank + Bot League + hand-eye, disk stack -->
+<style id="swvp-rank-css">
+#swRankBtn{position:fixed;right:12px;bottom:76px;z-index:9990;background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:48px}
+#swRankPanel{position:fixed;inset:auto 12px 132px auto;z-index:9991;width:min(360px,92vw);max-height:72vh;overflow:auto;background:rgba(10,6,18,.97);color:#fff;border:2px solid #7b2ff7;border-radius:18px;padding:16px;display:none;box-shadow:0 0 32px rgba(123,47,247,.45)}
+#swRankPanel h3{margin:10px 0 6px;color:#ff4d6d}#swRankPanel button{background:#24103d;color:#fff;border:1px solid #7b2ff7;border-radius:12px;padding:10px;margin:4px;cursor:pointer;min-height:48px}
+.swRankBar{height:12px;background:#2a173f;border-radius:99px;overflow:hidden}.swRankBar i{display:block;height:100%;background:linear-gradient(90deg,#ff2e4d,#7b2ff7,#39ff88)}
+.swBotRow{display:flex;justify-content:space-between;padding:5px 6px;border-bottom:1px solid #33204d}.swBotRow.you{background:#2a0f22;border:1px solid #ff2e4d;border-radius:8px}
+#swHandEye{height:190px;border:2px dashed #7b2ff7;border-radius:14px;position:relative;overflow:hidden;background:#0d0716;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;user-select:none}
+#swAimDot{position:absolute;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#ff2e4d 20% 55%,#7b2ff7 57%);display:none;cursor:pointer}
+</style>
+<script id="swvp-rank-league">
+(function(){
+var TIERS=[{name:'Bronze',xp:0,icon:'🥉'},{name:'Guardian',xp:300,icon:'🛡️'},{name:'Witness',xp:900,icon:'👁️'},{name:'Domain King',xp:2000,icon:'👑'}];
+var BOTNAMES=['🤖 Bot Kavio-7','🤖 Bot Vex-3','🤖 Bot Grim-9','🤖 Bot Taka-2','🤖 Bot Akta-5','🤖 Bot Sorrow-1','🤖 Bot Lestes-4','🤖 Bot Glavio-8','🤖 Bot Aetheris-0','🤖 Bot Hoover-6'];
+function load(){try{return JSON.parse(localStorage.getItem('wraith_rank_v1')||'{}')}catch(e){return{}}}
+function save(s){try{localStorage.setItem('wraith_rank_v1',JSON.stringify(s))}catch(e){}}
+function baseXP(){var xp=0;try{var a=JSON.parse(localStorage.getItem('wraith_ach_v1')||'{}');xp+=Object.keys(a).length*100;}catch(e){}
+ try{var h=JSON.parse(localStorage.getItem('wraith_hunt_v1')||'{}');if(h.claimed)xp+=Object.keys(h.claimed).length*50;if(h.shards)xp+=h.shards*5;}catch(e){}return xp;}
+function totalXP(){return baseXP()+(load().bonusXP||0);}
+function tierFor(xp){var t=TIERS[0],next=null;for(var i=0;i<TIERS.length;i++){if(xp>=TIERS[i].xp)t=TIERS[i];else{next=TIERS[i];break;}}return{tier:t,next:next};}
+function addXP(n,why){var s=load();s.bonusXP=(s.bonusXP||0)+n;save(s);render();return totalXP();}
+function addMol(n){try{var c=parseInt(localStorage.getItem('wraith_coins')||'0',10)||0;localStorage.setItem('wraith_coins',String(c+n));}catch(e){}}
+function seeded(day,i){var x=Math.sin(day*97+i*131)*10000;return x-Math.floor(x);}
+function botLeague(xp){var day=Math.floor(Date.now()/86400000);var rows=BOTNAMES.map(function(n,i){return{name:n,xp:Math.round(120+i*170+seeded(day,i)*260),bot:true};});
+ rows.push({name:'⭐ YOU',xp:xp,you:true});rows.sort(function(a,b){return b.xp-a.xp;});return rows;}
+window.WraithRank={tiers:TIERS,totalXP:totalXP,tierFor:tierFor,addXP:addXP,botLeague:botLeague};
+if(!document.body)return;
+var btn=document.createElement('button');btn.id='swRankBtn';btn.textContent='👑 Wraith Rank';document.body.appendChild(btn);
+var panel=document.createElement('div');panel.id='swRankPanel';document.body.appendChild(panel);
+function achLine(){try{var a=JSON.parse(localStorage.getItem('wraith_ach_v1')||'{}');return Object.keys(a).length;}catch(e){return 0;}}
+function render(){var xp=totalXP(),tf=tierFor(xp),s=load();
+ var pct=tf.next?Math.min(100,Math.round((xp-tf.tier.xp)/(tf.next.xp-tf.tier.xp)*100)):100;
+ var rows=botLeague(xp).map(function(r,i){return '<div class="swBotRow'+(r.you?' you':'')+'"><span>#'+(i+1)+' '+r.name+'</span><b>'+r.xp+' XP</b></div>';}).join('');
+ panel.innerHTML='<h3>'+tf.tier.icon+' '+tf.tier.name+' — '+xp+' XP</h3><div class="swRankBar"><i style="width:'+pct+'%"></i></div><p>'+(tf.next?((tf.next.xp-xp)+' XP to '+tf.next.icon+' '+tf.next.name):'Top rank. Domain is yours.')+' · 🏆 '+achLine()+' achievements</p>'
+ +'<h3>🤖 Bot League</h3><p>Practice league vs bots — not real players, no money, no pots. Bots climb and fall daily.</p>'+rows
+ +'<h3>⚡ Hand-Eye</h3><div id="swHandEye"><span id="swHandMsg">Reaction Duel: tap Start, wait for green, tap fast!</span><div id="swAimDot"></div></div>'
+ +'<button id="swReactStart">⚡ Reaction Duel</button><button id="swAimStart">🎯 Aim Trainer</button><button id="swRankClose">Close</button>'
+ +'<p>Best reaction: '+(s.bestMs?s.bestMs+'ms':'—')+' · Best aim streak: '+(s.bestStreak||0)+'</p>';
+ wire();}
+var react={state:'idle',t0:0,timer:null},aim={left:0,streak:0,score:0};
+function wire(){var c=document.getElementById('swRankClose');if(c)c.onclick=function(){panel.style.display='none';};
+ var rs=document.getElementById('swReactStart'),as=document.getElementById('swAimStart'),box=document.getElementById('swHandEye'),msg=document.getElementById('swHandMsg'),dot=document.getElementById('swAimDot');
+ if(rs)rs.onclick=function(e){e.stopPropagation();react.state='wait';box.style.background='#3a0a14';msg.textContent='Wait for green…';
+  react.timer=setTimeout(function(){react.state='go';react.t0=performance.now();box.style.background='#0a3a1c';msg.textContent='TAP!';},900+Math.random()*2200);};
+ if(as)as.onclick=function(e){e.stopPropagation();aim={left:15,streak:0,score:0};msg.textContent='Hit the targets!';moveDot();};
+ function moveDot(){if(!dot)return;if(aim.left<=0){dot.style.display='none';var s=load();s.bestStreak=Math.max(s.bestStreak||0,aim.streak);save(s);
+   var mol=Math.min(30,aim.score);addMol(mol);addXP(aim.score,'aim');msg.textContent='Aim done! Score '+aim.score+' · +'+mol+' molecules · +'+aim.score+' XP';return;}
+  dot.style.display='block';dot.style.left=Math.random()*78+'%';dot.style.top=Math.random()*68+'%';}
+ if(dot)dot.onclick=function(e){e.stopPropagation();aim.left--;aim.streak++;aim.score+=2+(aim.streak>=5?2:0);msg.textContent='Hit! '+aim.left+' left · streak '+aim.streak;moveDot();};
+ if(box)box.onclick=function(){if(react.state==='wait'){clearTimeout(react.timer);react.state='idle';box.style.background='#0d0716';msg.textContent='Too soon! Try again.';}
+  else if(react.state==='go'){var ms=Math.round(performance.now()-react.t0);react.state='idle';box.style.background='#0d0716';
+   var s=load();if(!s.bestMs||ms<s.bestMs)s.bestMs=ms;save(s);var mol=ms<250?15:ms<350?10:5;addMol(mol);addXP(20,'reaction');
+   msg.textContent=ms+'ms! +'+mol+' molecules · +20 XP';}};}
+btn.onclick=function(){panel.style.display=panel.style.display==='block'?'none':'block';if(panel.style.display==='block')render();};
+setInterval(function(){if(panel.style.display==='block')render();},8000);
+})();
+</script>
+
+<!-- swvp-fusion-2026-12-16: wild catch + cage arena + dex, original only, disk stack -->
+<style id="swvp-fusion-css">
+#swFusionBtn{position:fixed;left:12px;bottom:132px;z-index:9990;background:#160a24;color:#fff;border:2px solid #ff2e4d;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:48px}
+#swFusionPanel{position:fixed;inset:auto 12px 190px auto;z-index:9992;width:min(390px,94vw);max-height:76vh;overflow:auto;background:rgba(10,6,18,.97);color:#fff;border:2px solid #ff2e4d;border-radius:18px;padding:16px;display:none;box-shadow:0 0 32px rgba(255,46,77,.4);font-family:system-ui}
+#swFusionPanel h3{margin:10px 0 6px;color:#ff4d6d}#swFusionPanel button{background:#24103d;color:#fff;border:1px solid #7b2ff7;border-radius:12px;padding:10px;margin:4px;cursor:pointer;min-height:48px;font-weight:700}
+#swFusionPanel select{background:#24103d;color:#fff;border:1px solid #7b2ff7;border-radius:10px;padding:10px;min-height:48px}
+.swFusBar{height:12px;background:#2a173f;border-radius:99px;overflow:hidden;margin:4px 0}.swFusBar i{display:block;height:100%;background:linear-gradient(90deg,#ff2e4d,#7b2ff7,#39ff88)}
+.swDexGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.swDexCell{background:#1a0f2e;border:1px solid #3a2360;border-radius:14px;padding:10px;text-align:center}.swDexCell.locked{opacity:.45}
+.swOrb{display:inline-block;font-size:34px}.swOrb.shake{animation:swOrbShake .45s ease-in-out 3}
+@keyframes swOrbShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-18deg) translateX(-4px)}75%{transform:rotate(18deg) translateX(4px)}}
+.swCrowd{font-weight:900;color:#39ff88}
+</style>
+<script id="swvp-fusion">
+(function(){
+if(window.WraithFusion)return;
+var SPECIES=[
+ {id:'ember_slime',name:'Ember Slime',icon:'🔥',rarity:'common',district:'Sandstone Row',hp:60,atk:12},
+ {id:'frost_slime',name:'Frost Slime',icon:'❄️',rarity:'common',district:'South Gate Market',hp:66,atk:11},
+ {id:'dust_hound',name:'Dust Hound',icon:'🐾',rarity:'common',district:'Dusty Depot',hp:70,atk:13},
+ {id:'road_runner',name:'Road Runner',icon:'🛣️',rarity:'rare',district:'Long Road Yard',hp:78,atk:15},
+ {id:'shadow_slime',name:'Shadow Slime',icon:'🌑',rarity:'rare',district:'Dusty Depot',hp:84,atk:16},
+ {id:'morph_slime',name:'Morph Slime',icon:'🌀',rarity:'epic',district:'South Gate Market',hp:96,atk:18},
+ {id:'auricub',name:'Auricub',icon:'🦁',rarity:'epic',district:'Sandstone Row',hp:100,atk:19},
+ {id:'apex_slime',name:'Apex Slime',icon:'👑',rarity:'legend',district:'Long Road Yard',hp:130,atk:24}];
+var RARITY_W={common:62,rare:25,epic:10,legend:3};
+var RARITY_CATCH={common:.45,rare:.32,epic:.2,legend:.1};
+function loadTeam(){try{var s=JSON.parse(localStorage.getItem('wraith_team_v1')||'{}');if(!s.team)s.team=[];if(!s.dex)s.dex={};if(!s.cage)s.cage={wins:0,losses:0};return s;}catch(e){return{team:[],dex:{},cage:{wins:0,losses:0}};}}
+function saveTeam(s){try{localStorage.setItem('wraith_team_v1',JSON.stringify(s));}catch(e){}}
+function catchChance(hp,maxHp,rarity){var frac=maxHp>0?Math.max(0,Math.min(1,hp/maxHp)):1;var base=RARITY_CATCH[rarity]||.3;var c=base+(1-frac)*.55;return Math.max(.03,Math.min(.95,c));}
+function spawnFor(district,roll){roll=(roll==null?Math.random()*100:roll);var pool=SPECIES.filter(function(s){return !district||s.district===district;});if(!pool.length)pool=SPECIES;
+ var rar=roll<3?'legend':roll<13?'epic':roll<38?'rare':'common';
+ var opts=pool.filter(function(s){return s.rarity===rar;});if(!opts.length)opts=pool;
+ var sp=opts[Math.floor(Math.random()*opts.length)];
+ return{speciesId:sp.id,name:sp.name,icon:sp.icon,rarity:sp.rarity,district:sp.district,hp:sp.hp,maxHp:sp.hp,atk:sp.atk};}
+function addMol(n){try{var c=parseFloat(localStorage.getItem('wraith_coins'))||0;localStorage.setItem('wraith_coins',String(c+n));}catch(e){}}
+function addRankXP(n){try{if(window.WraithRank&&WraithRank.addXP){WraithRank.addXP(n,'catch');return;}
+ var s=JSON.parse(localStorage.getItem('wraith_rank_v1')||'{}');s.bonusXP=(s.bonusXP||0)+n;localStorage.setItem('wraith_rank_v1',JSON.stringify(s));}catch(e){}}
+function tryCatch(wild,roll){roll=(roll==null?Math.random():roll);var chance=catchChance(wild.hp,wild.maxHp,wild.rarity);
+ if(roll>=chance)return{caught:false,chance:chance};
+ var s=loadTeam();var first=!s.dex[wild.speciesId];s.dex[wild.speciesId]=(s.dex[wild.speciesId]||0)+1;
+ var member={speciesId:wild.speciesId,name:wild.name,icon:wild.icon,rarity:wild.rarity,hp:wild.maxHp,maxHp:wild.maxHp,atk:wild.atk,bond:1,evo:0,caughtAt:Date.now()};
+ var joined=false;if(s.team.length<3){s.team.push(member);joined=true;}
+ saveTeam(s);addRankXP(first?40:15);addMol(10);
+ return{caught:true,chance:chance,joined:joined,first:first,teamSize:s.team.length};}
+function cageDamage(atk,defRarity,roll){roll=(roll==null?Math.random():roll);var mult=defRarity==='legend'?.8:defRarity==='epic'?.9:1;return Math.max(1,Math.round(atk*mult*(0.8+roll*0.5)));}
+function applyCageWin(s){s.cage.wins=(s.cage.wins||0)+1;s.team.forEach(function(m){m.bond=(m.bond||1)+1;if(m.bond>=5&&m.evo<2){m.evo++;m.bond=1;m.maxHp+=15;m.hp=m.maxHp;m.atk+=3;}});saveTeam(s);addMol(60);addRankXP(30);return s;}
+window.WraithFusion={species:SPECIES,spawnFor:spawnFor,catchChance:catchChance,tryCatch:tryCatch,cageDamage:cageDamage,applyCageWin:applyCageWin,loadTeam:loadTeam,saveTeam:saveTeam};
+if(!document.body)return;
+var isTown=/wraith-town/.test(location.pathname);
+var btn=document.createElement('button');btn.id='swFusionBtn';btn.textContent=isTown?'🟢 Wild Catch':'🥊 Cage + Dex';document.body.appendChild(btn);
+var panel=document.createElement('div');panel.id='swFusionPanel';document.body.appendChild(panel);
+var wild=null,cage=null;
+function teamLine(s){return s.team.length?s.team.map(function(m,i){return (i+1)+'. '+m.icon+' '+m.name+' Lv Evo '+m.evo+' Bond '+m.bond+' HP '+m.hp+'/'+m.maxHp;}).join('<br>'):'No team yet — catch wild creatures in Town.';}
+function dexHTML(s){var caught=Object.keys(s.dex).length;
+ return '<h3>📖 Dex — '+caught+'/'+SPECIES.length+' species</h3><div class="swDexGrid">'+SPECIES.map(function(sp){var n=s.dex[sp.id]||0;
+  return '<div class="swDexCell'+(n?'':' locked')+'"><div style="font-size:28px">'+(n?sp.icon:'❓')+'</div><b>'+(n?sp.name:'???')+'</b><br><small>'+sp.rarity+' · '+sp.district+(n?' · caught ×'+n:'')+'</small></div>';}).join('')+'</div>';}
+function render(msg){var s=loadTeam();
+ var wildHTML=wild?('<h3>'+wild.icon+' Wild '+wild.name+' <small>('+wild.rarity+' · '+wild.district+')</small></h3>'
+  +'<div class="swFusBar"><i style="width:'+Math.round(wild.hp/wild.maxHp*100)+'%"></i></div><p>HP '+wild.hp+'/'+wild.maxHp+' · Core Orb chance '+Math.round(catchChance(wild.hp,wild.maxHp,wild.rarity)*100)+'% — weaken it first!</p>'
+  +'<button id="swFusWeaken">👊 Weaken</button><button id="swFusOrb">🟢 Throw Core Orb</button> <span class="swOrb" id="swOrbIcon">🟢</span>'):'';
+ var cageHTML='';
+ if(cage){var me=s.team[cage.me],foe=cage.foes[cage.foeIdx];
+  cageHTML='<h3>🥊 Cage Arena — Round '+cage.round+'</h3><p class="swCrowd">👥 Crowd hype '+cage.crowd+'%'+(cage.crowd>=100?' — CROWD CHANT! Your next hit is doubled!':'')+'</p>'
+  +'<p>'+(me?me.icon+' '+me.name+' HP '+me.hp+'/'+me.maxHp:'No fighter')+'<br>VS '+foe.icon+' '+foe.name+' HP '+foe.hp+'/'+foe.maxHp+' <small>(bot trainer team '+(cage.foeIdx+1)+'/3)</small></p>'
+  +'<button id="swCageHit">🥊 Strike</button><button id="swCageSwitch">🔁 Switch</button><button id="swCageQuit">Quit</button>';}
+ panel.innerHTML='<h3>🟢 Wild Catch + Cage Arena</h3><p>Drive Town, weaken wild creatures on foot, catch with a Core Orb. Team of 3. Cage wins grow bond + evolution. Molecules only.</p>'
+ +(msg?'<p><b>'+msg+'</b></p>':'')
+ +'<label>District <select id="swFusDistrict"><option>Sandstone Row</option><option>Dusty Depot</option><option>Long Road Yard</option><option>South Gate Market</option></select></label>'
+ +'<button id="swFusSpawn">🔍 Find Wild</button>'
+ +wildHTML
+ +'<h3>⭐ Your Team ('+s.team.length+'/3)</h3><p>'+teamLine(s)+'</p>'
+ +'<button id="swCageStart">🥊 Enter Cage Arena</button><span> Cage record '+s.cage.wins+'W / '+s.cage.losses+'L</span>'
+ +cageHTML+dexHTML(s)+'<button id="swFusClose">Close</button>';
+ wire(s);}
+function wire(s){var q=function(id){return document.getElementById(id);};
+ if(q('swFusClose'))q('swFusClose').onclick=function(){panel.style.display='none';};
+ if(q('swFusSpawn'))q('swFusSpawn').onclick=function(){var d=q('swFusDistrict');wild=spawnFor(d?d.value:null);render('A wild '+wild.name+' appeared in '+wild.district+'!');};
+ if(q('swFusWeaken'))q('swFusWeaken').onclick=function(){if(!wild)return;var dmg=8+Math.floor(Math.random()*8);wild.hp=Math.max(1,wild.hp-dmg);
+  render('Weakened '+wild.name+' for '+dmg+'. Orb chance rising…');};
+ if(q('swFusOrb'))q('swFusOrb').onclick=function(){if(!wild)return;var orb=q('swOrbIcon');if(orb)orb.classList.add('shake');
+  var w=wild;setTimeout(function(){var r=tryCatch(w);
+   if(r.caught){wild=null;render('Caught '+w.name+'! '+(r.joined?'Joined your team ('+r.teamSize+'/3).':'Team full — added to Dex.')+' +10 molecules, +Rank XP.');}
+   else{w.hp=Math.min(w.maxHp,w.hp+4);render(w.name+' broke out of the Core Orb! Weaken it more.');}},650);};
+ if(q('swCageStart'))q('swCageStart').onclick=function(){var st=loadTeam();if(!st.team.length){render('Catch a wild creature first — your cage team is empty.');return;}
+  st.team.forEach(function(m){m.hp=m.maxHp;});saveTeam(st);
+  cage={me:0,foeIdx:0,round:1,crowd:20,foes:[spawnFor(null,50),spawnFor(null,30),spawnFor(null,15)]};cage.foes.forEach(function(f){f.hp=f.maxHp;});
+  render('Cage door closes. Bot trainer sends out '+cage.foes[0].name+'!');};
+ if(q('swCageQuit'))q('swCageQuit').onclick=function(){cage=null;render('Left the cage.');};
+ if(q('swCageSwitch'))q('swCageSwitch').onclick=function(){if(!cage)return;var st=loadTeam();var alive=st.team.map(function(m,i){return m.hp>0?i:-1;}).filter(function(i){return i>=0&&i!==cage.me;});
+  if(!alive.length){render('No teammate left to switch to!');return;}cage.me=alive[0];cage.crowd=Math.min(100,cage.crowd+10);render('Switched to '+st.team[cage.me].name+'! Crowd loves it.');};
+ if(q('swCageHit'))q('swCageHit').onclick=function(){if(!cage)return;var st=loadTeam();var me=st.team[cage.me],foe=cage.foes[cage.foeIdx];if(!me||me.hp<=0){render('Your fighter is down — switch!');return;}
+  var dmg=cageDamage(me.atk,foe.rarity);if(cage.crowd>=100){dmg*=2;cage.crowd=30;}else cage.crowd=Math.min(100,cage.crowd+18);
+  foe.hp-=dmg;var log=me.name+' strikes '+foe.name+' for '+dmg+'!';
+  if(foe.hp<=0){cage.foeIdx++;cage.crowd=Math.min(100,cage.crowd+25);
+   if(cage.foeIdx>=cage.foes.length){applyCageWin(st);cage=null;render(log+' CAGE WINNER! +60 molecules, bond up, evolution progress saved. 👥 CROWD CHANT!');return;}
+   log+=' Foe down! Bot trainer sends '+cage.foes[cage.foeIdx].name+'.';}
+  else{var back=cageDamage(foe.atk,me.rarity);me.hp=Math.max(0,me.hp-back);log+=' '+foe.name+' hits back for '+back+'.';
+   if(me.hp<=0){var anyAlive=st.team.some(function(m){return m.hp>0;});
+    if(!anyAlive){st.cage.losses=(st.cage.losses||0)+1;saveTeam(st);cage=null;render(log+' Team wiped — cage loss. Heal by re-entering.');return;}
+    log+=' '+me.name+' is down — switch!';}}
+  cage.round++;saveTeam(st);render(log);};}
+btn.onclick=function(){panel.style.display=panel.style.display==='block'?'none':'block';if(panel.style.display==='block')render();};
+})();
+</script>
+
+<!-- platform-nav-2026-12-19 additive layer: wraps hub, replaces nothing -->
+<style id="swvp-platform-nav">
+#swPlat{position:sticky;top:0;z-index:9000;background:rgba(8,4,18,.96);border-bottom:2px solid #7c3aed;color:#fff;font-family:system-ui,sans-serif;padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+#swPlat .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#swPlat .brand{font-weight:900;letter-spacing:.06em;margin-right:4px}#swPlat .brand i{color:#22ff88;font-style:normal}
+#swPlat button{min-height:44px;border:1px solid #7c3aed;background:#1b0f33;color:#fff;border-radius:14px;padding:8px 12px;font-weight:800;cursor:pointer}
+#swPlat button.on{background:#dc2626;border-color:#fff}
+#swPlat .wal{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;font-size:13px}
+#swPlat .wal span{background:#120826;border:1px solid #4c1d95;border-radius:999px;padding:8px 10px}
+#swPlatPanel{display:none;background:linear-gradient(160deg,#160a2e,#090414);color:#fff;border-bottom:2px solid #dc2626;padding:14px;font-family:system-ui,sans-serif}
+#swPlatPanel.open{display:block}
+#swPlatPanel .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+#swPlatPanel .card{background:rgba(255,255,255,.06);border:1px solid #7c3aed;border-radius:18px;padding:12px}
+#swPlatPanel .card b{display:block;margin-bottom:6px}#swPlatPanel small{opacity:.85;line-height:1.45}
+#swPlatPanel button{min-height:44px;border-radius:12px;border:1px solid #22ff88;background:#10240f;color:#fff;padding:8px 12px;font-weight:800;cursor:pointer;margin-top:8px}
+@media(max-width:560px){#swPlat .wal{margin-left:0;width:100%}#swPlat button{padding:8px 9px}}
+</style>
+<nav id="swPlat" aria-label="Savage Wraith platform">
+ <div class="row"><span class="brand">SAVAGE <i>WRAITH</i></span>
+ <button type="button" data-swplat="home" class="on">HOME</button><button type="button" data-swplat="store">STORE</button><button type="button" data-swplat="library">LIBRARY</button><button type="button" data-swplat="cian">CIAN</button><button type="button" data-swplat="vault">VAULT</button>
+ <span class="wal"><span>🪙 <b id="swPlatMol">—</b></span><span>⚛ <b id="swPlatAtom">—</b> atoms</span><span>◆ <b id="swPlatIon">—</b> ions</span><span id="swPlatRank">👑 Rank</span></span></div>
+</nav>
+<section id="swPlatPanel" aria-live="polite"></section>
+<script id="swvp-platform-nav-js">
+(function(){
+"use strict";
+function el(id){return document.getElementById(id);}
+function txt(id){var e=el(id);return e&&e.textContent?e.textContent.trim():"";}
+function ls(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function num(v){var n=parseFloat(v);return isNaN(n)?null:Math.floor(n);}
+function wallet(){
+ var mol=num(txt("pillMolecules")); if(mol===null)mol=num(ls("wraith_coins"));
+ var atom=num(txt("pillAtoms")); if(atom===null)atom=num(ls("wraith_atom_balance_v1"));
+ var ion=num(ls("sw_ion_wallet"));
+ if(el("swPlatMol"))el("swPlatMol").textContent=mol===null?"—":mol;
+ if(el("swPlatAtom"))el("swPlatAtom").textContent=atom===null?"—":atom;
+ if(el("swPlatIon"))el("swPlatIon").textContent=ion===null?"—":ion;
+}
+function weekKey(){var d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/86400000)+1)/7);return y+"-W"+w;}
+var DROPS=["Receipt Trail cosmetic","Chant Aura cosmetic","Beast Horn Hat cosmetic","Winter Drop skin shard pack","Kavio card frame cosmetic"];
+function dropName(){var k=weekKey(),h=0;for(var i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return DROPS[h%DROPS.length];}
+function scrollToId(id){var e=el(id);if(e&&e.scrollIntoView)e.scrollIntoView({behavior:"smooth"});return !!e;}
+function card(t,d,btn,fn){return '<div class="card"><b>'+t+'</b><small>'+d+'</small>'+(btn?'<br><button type="button" data-act="'+fn+'">'+btn+'</button>':"")+"</div>";}
+var VIEWS={
+ home:function(){var claimed=ls("swvp_weekly_drop")==weekKey();return "<h2>🏠 HOME — featured</h2><small>Games, Tavern and Suggestion Box stay right below — this layer wraps the hub, it replaces nothing.</small><div class='cards'>"+
+  card("🎁 Free weekly drop",dropName()+" · "+weekKey()+" · cosmetics only, reruns later so nobody is locked out.",claimed?"Claimed ✓":"Claim free drop","claim")+
+  card("▶ Continue","Jump to your games grid below.","Open games","games")+
+  card("🍺 Tavern","Chat, showcase and duels — existing hub section.","Open Tavern","tavern")+
+  card("💡 Suggestion Box","Suggest it, we build it, you get credited.","Suggest","suggest")+"</div>";},
+ store:function(){return "<h2>🛒 STORE</h2><small>Characters free. Power never sold. $1 = 50 ions = 100 atoms. Checkout lives in Tavern when payments are live — no fake buy buttons here.</small><div class='cards'>"+
+  card("Ion pack $2","100 ions = 200 atoms","Open Tavern checkout","tavern")+
+  card("Ion pack $5","250 ions = 500 atoms","Open Tavern checkout","tavern")+
+  card("Pets $","Ember $2 · Frost $3 · Shadow $4 · Morph $4 · Apex locked, never sold","Open Tavern","tavern")+
+  card("Skins","Atoms or Loot Hunt shards. Seasonal items rerun as missions/loot — no lockout.","Open Loot Hunt","hunt")+"</div>";},
+ library:function(){var team=[];try{team=JSON.parse(ls("wraith_team_v1")||"[]");}catch(e){}var tn=Array.isArray(team)&&team.length?team.map(function(m){return m&&m.name?m.name:"?";}).join(", "):"No team yet — catch in Town.";return "<h2>📚 LIBRARY</h2><small>Your games, team and cosmetics on this device.</small><div class='cards'>"+
+  card("🎮 Games","Full arcade grid below.","Open games","games")+
+  card("🟢 Team",tn,"","")+
+  card("🏆 Rank + achievements","Wraith Rank and Bot League live on the hub below.","See hub","games")+"</div>";},
+ cian:function(){return "<h2>📺 CIAN</h2><small>Win the game, take the domain. Episodes in locked order — the order is the story, shuffle off always. Watch on TikTok @cj315sav / YouTube @sav2070 as episodes drop.</small><div class='cards'>"+
+  card("Ep 1 →","Start at the beginning. Votes collapse what happens next.","Back to hub","games")+
+  card("Mirror line","You've felt this when nobody was watching — and it still counted.","","")+"</div>";},
+ vault:function(){return "<h2>🔐 VAULT</h2><small>Wallet, QR and inventory. Tips: Cash App $CeeWraith · Square → Chime. QR vault lives on the main site.</small><div class='cards'>"+
+  card("👛 Wallet","Molecules, atoms and ions in the top bar — same balances as the hub pills.","Refresh wallet","wallet")+
+  card("🎒 Inventory","Team, hunt shards and cosmetics stay on this device until cloud saves.","Open library","library")+"</div>";}
+};
+function render(name){
+ var p=el("swPlatPanel");if(!p)return;
+ document.querySelectorAll("[data-swplat]").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-swplat")===name);});
+ p.innerHTML=(VIEWS[name]||VIEWS.home)();p.classList.add("open");wallet();
+ p.querySelectorAll("[data-act]").forEach(function(b){b.onclick=function(){act(b.getAttribute("data-act"),name);};});
+}
+function act(a,view){
+ if(a==="claim"){try{localStorage.setItem("swvp_weekly_drop",weekKey());}catch(e){}render("home");}
+ else if(a==="games")scrollToId("gamesGrid");
+ else if(a==="tavern"){if(!scrollToId("tavern-section"))scrollToId("tabTavern");}
+ else if(a==="suggest")scrollToId("suggest-section");
+ else if(a==="hunt"){var b=el("huntBtn");if(b)b.click();else scrollToId("gamesGrid");}
+ else if(a==="wallet")wallet();
+ else if(a==="library")render("library");
+}
+function init(){
+ var nav=el("swPlat");if(!nav||!document.body)return;var panel=el("swPlatPanel");document.body.insertBefore(nav,document.body.firstChild);if(panel)document.body.insertBefore(panel,nav.nextSibling);
+ document.querySelectorAll("[data-swplat]").forEach(function(b){b.onclick=function(){render(b.getAttribute("data-swplat"));};});
+ wallet();setInterval(wallet,4000);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+window.__swPlat={render:render,wallet:wallet,weekKey:weekKey,dropName:dropName};
+})();
+</script>
+
+
+<!-- bond-system-2026-12-19 additive: bond earned, never bought -->
+<style id="swvp-bond-css">
+#swBondBtn{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:9998;background:#160a24;color:#fff;border:2px solid #8b5cf6;border-radius:999px;padding:12px 16px;font-weight:900;box-shadow:0 0 18px rgba(139,92,246,.55);cursor:pointer}
+#swBondPanel{position:fixed;inset:auto 12px max(72px,env(safe-area-inset-bottom)) 12px;z-index:9999;max-width:520px;margin:auto;background:linear-gradient(160deg,#12071f,#1d0b2e 55%,#2a0a12);color:#fff;border:2px solid #8b5cf6;border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.65);font-family:system-ui,sans-serif;max-height:78dvh;overflow:auto}
+#swBondPanel[hidden]{display:none}
+#swBondPanel h2{margin:0 0 4px;font-size:22px}#swBondPanel small{color:#d8ccff}
+.swBondBar{height:14px;background:#2b2140;border-radius:99px;overflow:hidden;margin:10px 0}.swBondBar i{display:block;height:100%;background:linear-gradient(90deg,#e11d48,#8b5cf6,#22ff88);transition:width .4s}
+.swBondRow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.swBondRow button,#swBondNameBtn{background:#fff;color:#160a24;border:0;border-radius:12px;padding:11px 13px;font-weight:900;cursor:pointer;min-height:48px}
+.swBondRow button:disabled{opacity:.45}#swBondName{flex:1;min-width:150px;border-radius:12px;border:1px solid #8b5cf6;padding:11px;background:#0d0618;color:#fff}
+#swBondLog{margin:8px 0;padding-left:18px;color:#efe9ff;font-size:14px;line-height:1.45}.swBondEvo{font-size:54px;text-align:center;filter:brightness(0) drop-shadow(0 0 14px #22ff88);opacity:.85}
+.swBondCos{display:flex;gap:6px;flex-wrap:wrap}.swBondCos span{border:1px solid #55406f;border-radius:99px;padding:5px 9px;font-size:12px}.swBondCos span.on{border-color:#22ff88;color:#b6ffd2}
+</style>
+<button id="swBondBtn" type="button">❤️ BOND</button>
+<section id="swBondPanel" hidden aria-label="Bond system">
+<h2>❤️ <span id="swBondTitle">Your Bond</span></h2>
+<small>Characters free. Bond is earned by care — never bought, never pay-to-win. Skins/pets keep existing prices.</small>
+<div id="swBondMeta"></div><div class="swBondBar"><i id="swBondFill"></i></div>
+<div class="swBondRow"><input id="swBondName" maxlength="24" placeholder="Name your pet"><button id="swBondNameBtn" type="button">NAME</button></div>
+<div class="swBondRow">
+<button id="swBondFeed" type="button">🍖 FEED · 5 molecules</button>
+<button id="swBondTrain" type="button">🥊 TRAIN</button>
+<button id="swBondPlay" type="button">🎾 PLAY</button>
+<button id="swBondCheck" type="button">📅 DAILY CHECK-IN</button>
+</div>
+<div id="swBondMsg" role="status"></div>
+<h3>✨ Bond cosmetics</h3><div class="swBondCos" id="swBondCos"></div>
+<h3>🥚 Evolution tease</h3><div class="swBondEvo" id="swBondEvo">🦁</div><div id="swBondEvoTxt" style="text-align:center"></div>
+<h3>📖 Journey memories</h3><ul id="swBondLog"></ul>
+</section>
+<script id="swvp-bond-js">
+(function(){
+"use strict";
+var KEY="wraith_bond_v1";
+var LEVELS=[{xp:0,t:"New Friend"},{xp:30,t:"Friend"},{xp:80,t:"Partner"},{xp:150,t:"Family"},{xp:250,t:"Soulbound"},{xp:400,t:"Domain Family"}];
+var COS=[{lv:2,n:"💗 Heart Trail"},{lv:3,n:"🧾 Receipt Scarf"},{lv:4,n:"👥 Chant Aura"},{lv:5,n:"🥚 Evolution Silhouette"},{lv:6,n:"👑 Golden Nameplate"}];
+function el(id){return document.getElementById?document.getElementById(id):null;}
+function today(){return (typeof window!=="undefined"&&window.__swBondToday)||new Date().toISOString().slice(0,10);}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&typeof s==="object")return norm(s);}catch(e){}return norm({});}
+function norm(s){s.name=s.name||"Auricub";s.xp=+s.xp||0;s.log=Array.isArray(s.log)?s.log:[];s.counts=s.counts||{};s.streak=+s.streak||0;s.lastCheckin=s.lastCheckin||"";s.named=!!s.named;if(!s.log.length)s.log.push({d:today(),t:"Day 1 — you met "+s.name+". The journey starts."});return s;}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+function levelFor(xp){var lv=1;for(var i=0;i<LEVELS.length;i++)if(xp>=LEVELS[i].xp)lv=i+1;return lv;}
+function log(s,t){s.log.unshift({d:today(),t:t});s.log=s.log.slice(0,30);}
+function msg(t){var m=el("swBondMsg");if(m)m.textContent=t;}
+function counts(s){var d=today();if(s.counts.date!==d)s.counts={date:d,feed:0,train:0,play:0};return s.counts;}
+function award(kind,xp,label){
+ var s=load(),c=counts(s),before=levelFor(s.xp);
+ if(kind!=="check"&&kind!=="name"&&(c[kind]||0)>=3){msg("Daily bond cap for "+kind+" — come back tomorrow. Bond grows with days, not grinding.");render();return false;}
+ if(kind==="check"&&s.lastCheckin===today()){msg("Already checked in today ❤️ Streak: "+s.streak+" day(s).");render();return false;}
+ if(kind==="feed"&&!el("btnFeed")){
+   var mol=0;try{mol=parseFloat(localStorage.getItem("wraith_coins"))||0;}catch(e){}
+   if(mol<5){msg("Need 5 molecules to feed. Earn them playing — bond itself is never sold.");render();return false;}
+   try{localStorage.setItem("wraith_coins",String(mol-5));}catch(e){}
+ }
+ if(kind==="check"){
+   var y=new Date(today()+"T12:00:00");y.setDate(y.getDate()-1);
+   s.streak=(s.lastCheckin===y.toISOString().slice(0,10))?s.streak+1:1;s.lastCheckin=today();
+   log(s,"Check-in streak day "+s.streak+" — "+s.name+" was waiting for you.");
+ }else if(kind!=="name"){c[kind]=(c[kind]||0)+1;log(s,label+" with "+s.name+" (+"+xp+" bond).");}
+ s.xp+=xp;var after=levelFor(s.xp);
+ if(after>before)log(s,"Bond level "+after+" — "+LEVELS[after-1].t+"! Cosmetic unlocked, power unchanged.");
+ save(s);msg("+"+xp+" bond ❤️ "+s.name+" is now Lv "+after+" "+LEVELS[after-1].t+".");render();return true;
+}
+function render(){
+ var s=load(),lv=levelFor(s.xp),cur=LEVELS[lv-1],next=LEVELS[lv]||null;
+ var title=el("swBondTitle");if(title)title.textContent=s.name+" · Lv "+lv+" "+cur.t;
+ var meta=el("swBondMeta");if(meta)meta.textContent="Bond XP "+s.xp+(next?" / "+next.xp+" to Lv "+(lv+1):" · MAX")+" · 🔥 "+s.streak+" day streak";
+ var fill=el("swBondFill");if(fill)fill.style.width=(next?Math.min(100,Math.round((s.xp-cur.xp)/(next.xp-cur.xp)*100)):100)+"%";
+ var name=el("swBondName");if(name&&document.activeElement!==name)name.value=s.named?s.name:"";
+ var cos=el("swBondCos");if(cos){cos.textContent="";COS.forEach(function(c){var sp=document.createElement("span");sp.textContent=(lv>=c.lv?"✅ ":"🔒 Lv"+c.lv+" ")+c.n;if(lv>=c.lv)sp.className="on";cos.appendChild(sp);});}
+ var evo=el("swBondEvo"),et=el("swBondEvoTxt");
+ if(evo)evo.style.filter=lv>=5?"drop-shadow(0 0 16px #22ff88)":"brightness(0) drop-shadow(0 0 14px #22ff88)";
+ if(et)et.textContent=lv>=5?"The silhouette is stirring… final evolution reveal is Cee's pick.":"Reach Bond Lv 5 to stir the evolution silhouette. ("+Math.max(0,250-s.xp)+" XP to go)";
+ var ul=el("swBondLog");if(ul){ul.textContent="";s.log.slice(0,12).forEach(function(e){var li=document.createElement("li");li.textContent=e.d+" — "+e.t;ul.appendChild(li);});}
+ var c=counts(s);
+ [["swBondFeed","feed"],["swBondTrain","train"],["swBondPlay","play"]].forEach(function(p){var b=el(p[0]);if(b)b.disabled=(c[p[1]]||0)>=3;});
+ var chk=el("swBondCheck");if(chk)chk.disabled=s.lastCheckin===today();
+ var feed=el("swBondFeed");if(feed&&el("btnFeed"))feed.textContent="🍖 FEED (use pet FEED below)";
+}
+function init(){
+ var btn=el("swBondBtn"),panel=el("swBondPanel");
+ if(btn&&panel)btn.onclick=function(){panel.hidden=!panel.hidden;render();};
+ var nb=el("swBondNameBtn");
+ if(nb)nb.onclick=function(){var inp=el("swBondName"),v=inp?inp.value.trim().slice(0,24):"";if(!v){msg("Type a name first.");return;}var s=load(),first=!s.named;s.name=v;s.named=true;log(s,"You named your partner "+v+". Names make bonds real.");save(s);msg(v+" it is ❤️");if(first)award("name",5,"Naming");else render();};
+ var f=el("swBondFeed");if(f)f.onclick=function(){if(el("btnFeed")){msg("Use the pet page FEED button — bond counts automatically.");}else award("feed",10,"Fed");};
+ var tr=el("swBondTrain");if(tr)tr.onclick=function(){award("train",12,"Trained");};
+ var pl=el("swBondPlay");if(pl)pl.onclick=function(){award("play",10,"Played");};
+ var ck=el("swBondCheck");if(ck)ck.onclick=function(){award("check",15,"Checked in");};
+ /* pet page: existing care buttons also grow bond, no double cost */
+ var pf=el("btnFeed");if(pf&&pf.addEventListener)pf.addEventListener("click",function(){setTimeout(function(){award("feed",10,"Fed");},50);});
+ var pp=el("btnPlay");if(pp&&pp.addEventListener)pp.addEventListener("click",function(){setTimeout(function(){award("play",10,"Played");},50);});
+ render();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+window.__swBond={load:load,award:award,levelFor:levelFor,render:render,KEY:KEY};
+})();
+</script>
+<!-- domain-fund-gift-security-2026-12-19 additive: wraps hub, replaces nothing, buy options untouched -->
+<style id="swvp-domain-fund">
+#swFundBtn{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9998;background:#160a24;color:#fff;border:1px solid #7c3aed;border-radius:999px;padding:10px 14px;font-weight:800;box-shadow:0 0 18px rgba(124,58,237,.55)}
+#swFundPanel{position:fixed;inset:auto 12px calc(128px + env(safe-area-inset-bottom)) 12px;z-index:9999;max-width:560px;margin:auto;background:rgba(10,6,18,.97);color:#fff;border:1px solid #7c3aed;border-radius:18px;padding:16px;max-height:72dvh;overflow:auto}
+#swFundPanel h2{margin:0 0 6px}#swFundPanel small{color:#cbb8ff}
+.swFundBar{height:16px;background:#241133;border-radius:999px;overflow:hidden;margin:10px 0}
+#swFundFill{height:100%;width:0;background:linear-gradient(90deg,#dc2626,#7c3aed,#22ff88);transition:width .4s}
+.swFundRow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.swFundRow a,.swFundRow button{background:#2a1145;color:#fff;border:1px solid #7c3aed;border-radius:12px;padding:10px 12px;text-decoration:none;font-weight:700;cursor:pointer}
+#swFundMiles{list-style:none;padding:0;margin:8px 0}#swFundMiles li{padding:6px 0;border-bottom:1px solid #33204d}
+</style>
+<button id="swFundBtn" type="button">💚 DOMAIN FUND</button>
+<section id="swFundPanel" hidden aria-label="Domain Fund, gift drop and security">
+<h2>💚 DOMAIN FUND</h2>
+<small>Shared goal everyone watches grow. Donations are gifts — no power, no ions, no pay-to-win. Buy options stay as they are.</small>
+<div class="swFundBar"><div id="swFundFill"></div></div>
+<p><b id="swFundTotal">$0</b> / $500 goal · <span id="swFundPct">0%</span></p>
+<small id="swFundNote">Total starts at $0. This meter is a local/manual demo until Cee wires a live total — donations go direct to the accounts below, nothing is auto-credited in game yet.</small>
+<ul id="swFundMiles"></ul>
+<div class="swFundRow">
+<a href="https://cash.app/$CeeWraith" target="_blank" rel="noopener noreferrer">💵 Donate Cash App</a>
+<a href="https://squareup.com/refer/SWVPVP0000" target="_blank" rel="noopener noreferrer">⬜ Square</a>
+<button id="swFundHesoyam" type="button">🔐 HESOYAM QR vault</button>
+</div>
+<small>HESOYAM QRs (Cash App · Square · PayPal · Chime · Zelle) live in the main-site Vault — scan there to donate direct.</small>
+<hr>
+<h3>🎁 Free weekly gift</h3>
+<p id="swGiftTxt"></p>
+<div class="swFundRow"><button id="swGiftClaim" type="button">Claim gift</button></div>
+<p id="swGiftOwned"></p>
+<small>Gift is cosmetic, everyone can claim, past gifts rerun — no lockout.</small>
+<hr>
+<h3>🛡️ Security basics</h3>
+<small id="swSecTxt">Wallet sanity caps on · suggestion spam caps on · player text rendered text-only.</small>
+</section>
+<script id="swvp-domain-fund-js">
+(function(){
+'use strict';
+var GOAL=500,MILES=[{at:100,t:'MOBA server fund started'},{at:250,t:'Real-player server halfway'},{at:500,t:'MOBA server unlock goal'}];
+var GIFTS=['Receipt Scarf','Chant Aura','Heart Trail','Witness Nameplate','Core Glow Trail'];
+var FUND_KEY='sw_domain_fund_manual_v1',GIFT_KEY='sw_gift_drop_v1';
+function el(id){return document.getElementById(id);}
+function clamp(n,lo,hi){n=parseFloat(n);if(!isFinite(n))return lo;return Math.max(lo,Math.min(hi,n));}
+function weekKey(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+'-W'+w;}
+function giftForWeek(wk){var h=0;for(var i=0;i<wk.length;i++)h=(h*31+wk.charCodeAt(i))>>>0;return GIFTS[h%GIFTS.length];}
+function fundTotal(){try{return clamp(localStorage.getItem(FUND_KEY)||0,0,GOAL);}catch(e){return 0;}}
+function giftState(){try{var s=JSON.parse(localStorage.getItem(GIFT_KEY)||'null');if(s&&Array.isArray(s.owned))return s;}catch(e){}return{week:'',owned:[]};}
+function saveGift(s){try{localStorage.setItem(GIFT_KEY,JSON.stringify(s));}catch(e){}}
+function claimGift(){var wk=weekKey(),s=giftState();if(s.week===wk)return{ok:false,gift:giftForWeek(wk)};var g=giftForWeek(wk);s.week=wk;if(s.owned.indexOf(g)<0)s.owned.push(g);saveGift(s);render();return{ok:true,gift:g};}
+/* wallet sanity: clamp absurd/negative local values, never mint */
+function walletSanity(){
+ var fixed=[];
+ try{var c=localStorage.getItem('wraith_coins');if(c!==null){var v=clamp(c,0,1e9);if(String(v)!==String(parseFloat(c))){localStorage.setItem('wraith_coins',String(Math.floor(v)));fixed.push('molecules');}}}catch(e){}
+ try{var ion=localStorage.getItem('sw_ion_wallet');if(ion!==null){var p=null;try{p=JSON.parse(ion);}catch(e2){}if(typeof p==='number'){var iv=clamp(p,0,1e7);if(iv!==p){localStorage.setItem('sw_ion_wallet',JSON.stringify(iv));fixed.push('ions');}}else if(p&&typeof p==='object'&&typeof p.ions==='number'){var ov=clamp(p.ions,0,1e7);if(ov!==p.ions){p.ions=ov;localStorage.setItem('sw_ion_wallet',JSON.stringify(p));fixed.push('ions');}}}}catch(e){}
+ return fixed;
+}
+/* suggestion spam guard: link flood / repeat chars / overlong, on top of existing 3/day cap */
+function spamCheck(text){var t=String(text||'');if(t.length>560)return'overlong';if((t.match(/https?:\/\//gi)||[]).length>1)return'link-flood';if(/(.)\1{14,}/.test(t))return'repeat-flood';return null;}
+function guardSuggestions(){
+ var btn=el('sgSubmit');if(!btn||btn.__swGuard)return false;btn.__swGuard=true;
+ btn.addEventListener('click',function(ev){
+  var parts=['sgName','sgDesc','sgCredit'].map(function(id){var n=el(id);return n?n.value:'';}).join(' ');
+  var bad=spamCheck(parts);
+  if(bad){ev.preventDefault();ev.stopImmediatePropagation();var bot=el('sgBot');if(bot)bot.textContent='🤖 SAV BOT: held by spam guard ('+bad+'). Send it clean — one idea, no link flood.';}
+ },true);
+ return true;
+}
+function render(){
+ var total=fundTotal(),pct=Math.round(total/GOAL*100);
+ var t=el('swFundTotal');if(t)t.textContent='$'+total;
+ var p=el('swFundPct');if(p)p.textContent=pct+'%';
+ var f=el('swFundFill');if(f)f.style.width=pct+'%';
+ var ul=el('swFundMiles');if(ul){ul.textContent='';MILES.forEach(function(m){var li=document.createElement('li');li.textContent=(total>=m.at?'✅ ':'🔒 ')+'$'+m.at+' — '+m.t;ul.appendChild(li);});}
+ var wk=weekKey(),g=giftForWeek(wk),s=giftState();
+ var gt=el('swGiftTxt');if(gt)gt.textContent='This week: '+g+(s.week===wk?' — claimed ✅':' — free for everyone');
+ var cb=el('swGiftClaim');if(cb)cb.disabled=s.week===wk;
+ var ow=el('swGiftOwned');if(ow)ow.textContent=s.owned.length?'Your gifts: '+s.owned.join(' · '):'No gifts yet.';
+}
+function init(){
+ walletSanity();guardSuggestions();render();
+ var btn=el('swFundBtn'),panel=el('swFundPanel');
+ if(btn&&panel)btn.onclick=function(){panel.hidden=!panel.hidden;render();};
+ var claim=el('swGiftClaim');if(claim)claim.onclick=function(){claimGift();};
+ var hes=el('swFundHesoyam');if(hes)hes.onclick=function(){var n=el('swFundNote');if(n)n.textContent='Open the main site Vault / HESOYAM QR grid and scan Cash App, Square, PayPal, Chime or Zelle — donation goes direct to Cee. This meter stays manual/local until a live total is wired.';};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.__swDomainFund={fundTotal:fundTotal,claimGift:claimGift,giftForWeek:giftForWeek,weekKey:weekKey,walletSanity:walletSanity,spamCheck:spamCheck,render:render,GOAL:GOAL};
+})();
+</script>
 </body></html>

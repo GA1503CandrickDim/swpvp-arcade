@@ -2515,5 +2515,174 @@ canvas{max-width:100%}
 @media (pointer:coarse){.dash-nav button,.hub-tab{min-height:48px}}
 @media (max-width:480px){[id*="hud" i],.hud{gap:4px 8px}}
 </style>
+
+<script id="swvp-input-layer">
+/* SWVP INPUT LAYER 2026-12-16 — console(gamepad)/PC(keyboard)/mobile(touch) shared.
+   Gamepad: standard mapping -> synthetic keys each game already understands.
+   Toast on connect. Keyboard: arrows/Enter navigate buttons/menus.
+   Touch: ensure 48px targets, no hover-only (CSS). */
+(function(){
+'use strict';
+var page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+/* per-game extra button keys: [A,B,X,Y,LB,RB,LT,RT,Start,Select] */
+var MAPS={
+ 'wraith-survival.html':[' ','Escape','x','y','q','e','Shift','r','Enter','Escape'],
+ 'wraith-town.html':['e','Escape','f',' ','q','i','Shift','v','Enter','m'],
+ 'wraith-dungeon.html':[' ','Escape','x','e','q','f','Shift','r','Enter','Escape'],
+ 'wraith-pet.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'tavern.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'index.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape']
+};
+var btnKeys=MAPS[page]||MAPS['index.html'];
+function toast(msg){
+ try{
+  var t=document.getElementById('swvp-pad-toast');
+  if(!t){t=document.createElement('div');t.id='swvp-pad-toast';
+   t.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:rgba(10,10,16,.92);color:#fff;border:1px solid #7c3aed;border-radius:999px;padding:10px 18px;font:700 14px system-ui;pointer-events:none;transition:opacity .4s';
+   document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity='0';},2600);
+ }catch(e){}
+}
+function sendKey(key,down){
+ try{
+  var code=key===' '?'Space':key.length===1?('Key'+key.toUpperCase()):key;
+  var ev=new KeyboardEvent(down?'keydown':'keyup',{key:key,code:code,bubbles:true,cancelable:true});
+  document.dispatchEvent(ev);window.dispatchEvent(ev);
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.dispatchEvent(ev);
+ }catch(e){}
+}
+/* gamepad polling with edge detection + held movement */
+var prevBtn=[],prevDir={};
+var DIRS=[['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0],
+          ['w',0,-1],['s',0,1],['a',-1,0],['d',1,0]];
+function pollPad(){
+ try{
+  var pads=navigator.getGamepads?navigator.getGamepads():null,pad=null;
+  if(pads)for(var i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){pad=pads[i];break;}
+  if(pad){
+   var b=pad.buttons||[],ax=pad.axes||[];
+   /* face/shoulder/start: indices 0 A,1 B,2 X,3 Y,4 LB,5 RB,6 LT,7 RT,9 Start,8 Select */
+   var idx=[0,1,2,3,4,5,6,7,9,8];
+   for(var j=0;j<idx.length;j++){
+    var pressed=!!(b[idx[j]]&&b[idx[j]].pressed);
+    if(pressed&&!prevBtn[j])sendKey(btnKeys[j],true);
+    if(!pressed&&prevBtn[j])sendKey(btnKeys[j],false);
+    prevBtn[j]=pressed;
+   }
+   var x=(ax[0]||0),y=(ax[1]||0),dz=0.35;
+   var state={
+    ArrowUp:y<-dz||!!(b[12]&&b[12].pressed),ArrowDown:y>dz||!!(b[13]&&b[13].pressed),
+    ArrowLeft:x<-dz||!!(b[14]&&b[14].pressed),ArrowRight:x>dz||!!(b[15]&&b[15].pressed)};
+   state.w=state.ArrowUp;state.s=state.ArrowDown;state.a=state.ArrowLeft;state.d=state.ArrowRight;
+   for(var k=0;k<DIRS.length;k++){var key=DIRS[k][0];
+    if(state[key]&&!prevDir[key])sendKey(key,true);
+    if(!state[key]&&prevDir[key])sendKey(key,false);
+    prevDir[key]=!!state[key];}
+   window.__swvpPad={connected:true,id:pad.id||'gamepad'};
+  } else if(window.__swvpPad&&window.__swvpPad.connected){window.__swvpPad.connected=false;}
+ }catch(e){}
+ requestAnimationFrame(pollPad);
+}
+if(typeof navigator!=='undefined'&&navigator.getGamepads){
+ window.addEventListener('gamepadconnected',function(e){toast('🎮 Controller connected — console mode on');});
+ window.addEventListener('gamepaddisconnected',function(){toast('🎮 Controller disconnected');});
+ requestAnimationFrame(pollPad);
+}
+/* PC: keyboard menu navigation — arrows move focus among visible buttons, Enter/Space activate (native) */
+document.addEventListener('keydown',function(e){
+ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ var ae=document.activeElement;
+ var tag=ae&&ae.tagName;
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+ /* only hijack when focus is on a button/link or nothing interactive is focused and a menu-ish overlay is open */
+ var btns=Array.prototype.slice.call(document.querySelectorAll('button,a[href],[role="button"]'))
+  .filter(function(el){return el.offsetParent!==null&&!el.disabled;});
+ if(!btns.length)return;
+ var i=btns.indexOf(ae);
+ if(i<0)return; /* game has focus: arrows stay gameplay */
+ e.preventDefault();
+ var n=(e.key==='ArrowDown'||e.key==='ArrowRight')?(i+1)%btns.length:(i-1+btns.length)%btns.length;
+ btns[n].focus();
+});
+/* mobile: touch targets + no hover-only */
+try{
+ var st=document.createElement('style');st.id='swvp-input-css';
+ st.textContent='@media (pointer:coarse){button,a[href],[role="button"]{min-height:48px} }'+
+  ':focus-visible{outline:2px solid #22ff88;outline-offset:2px}';
+ document.head.appendChild(st);
+}catch(e){}
+window.__swvpInput={page:page,map:btnKeys,toast:toast,sendKey:sendKey};
+})();
+</script>
+
+<!-- swvp-style-mix-2026-12-16: Nintendo clean + PS cinematic + Sega loud, Savage Wraith own -->
+<style id="swvp-style-mix">
+:root{--sw-red:#e11d2e;--sw-violet:#7c3aed;--sw-black:#07060a;--sw-white:#fff;--sw-core:#22ff88;--sw-radius:18px;--sw-gap:14px}
+body{background:radial-gradient(1200px 600px at 50% -10%,rgba(124,58,237,.28),transparent 60%),radial-gradient(900px 500px at 90% 110%,rgba(225,29,46,.18),transparent 55%),var(--sw-black)}
+button,.card,[class*="Card"]{border-radius:var(--sw-radius)}
+.swAchToast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:99999;background:linear-gradient(135deg,#15101f,#2a0f2e);color:#fff;border:2px solid var(--sw-core);border-radius:16px;padding:12px 18px;font:700 15px system-ui;box-shadow:0 0 24px rgba(34,255,136,.45),0 12px 32px rgba(0,0,0,.6);transition:transform .35s cubic-bezier(.2,1.4,.4,1);max-width:92vw;text-align:center}
+.swAchToast.show{transform:translate(-50%,0)}
+.swScorePop{position:fixed;z-index:99998;color:var(--sw-core);font:900 22px system-ui;text-shadow:0 0 12px rgba(34,255,136,.8),2px 2px 0 #000;pointer-events:none;animation:swPop 1s ease-out forwards}
+@keyframes swPop{0%{opacity:0;transform:translateY(10px) scale(.7)}25%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+#swSting{position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 45%,rgba(124,58,237,.5),#07060a 70%);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#swSting b{font:900 clamp(44px,12vw,110px) system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sw-violet),0 0 42px var(--sw-red),4px 4px 0 var(--sw-red);animation:swStingIn .7s cubic-bezier(.2,1.6,.4,1)}
+#swSting small{position:absolute;bottom:12%;color:#cfc7e6;font:600 13px system-ui}
+@keyframes swStingIn{0%{transform:scale(2.4);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:scale(1)}}
+.swActRow{display:flex;gap:var(--sw-gap);flex-wrap:wrap;margin:14px}
+.swActCard{flex:1 1 180px;background:linear-gradient(160deg,rgba(124,58,237,.28),rgba(10,8,16,.92));border:1px solid rgba(255,255,255,.16);border-radius:var(--sw-radius);padding:16px;color:#fff;cursor:pointer;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.swActCard:hover{border-color:var(--sw-core);box-shadow:0 0 18px rgba(34,255,136,.35)}
+.swActCard b{display:block;font-size:17px;margin-bottom:6px}.swActCard span{opacity:.85;font-size:13px}
+</style>
+<script>
+(function(){if(window.WraithAch)return;
+var DEFS=[{id:'first_chant',icon:'👥',name:'Crowd Favorite',desc:'Trigger your first CROWD CHANT'},{id:'part_break',icon:'🦖',name:'Breaker',desc:'Break a boss part in Delve'},{id:'hunt_claim',icon:'🎯',name:'Hunter',desc:'Claim a Loot Hunt mission'},{id:'controller',icon:'🎮',name:'Console Mode',desc:'Connect a controller'},{id:'beat_squad',icon:'🥁',name:'Beat Commander',desc:'Win with Beat Squad'},{id:'sting',icon:'⚡',name:'Watch It Exist',desc:'See the VANIX sting'}];
+function load(){try{return JSON.parse(localStorage.getItem('wraith_ach_v1')||'{}')}catch(e){return{}}}
+function save(s){try{localStorage.setItem('wraith_ach_v1',JSON.stringify(s))}catch(e){}}
+function toast(a){var t=document.createElement('div');t.className='swAchToast';t.textContent='🏆 '+a.icon+' '+a.name+' — '+a.desc;document.body.appendChild(t);requestAnimationFrame(function(){t.classList.add('show')});setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove()},400)},3400);
+ var p=document.createElement('div');p.className='swScorePop';p.textContent='+ACHIEVEMENT';p.style.left='50%';p.style.bottom='90px';document.body.appendChild(p);setTimeout(function(){p.remove()},1050);}
+function unlock(id){var s=load();if(s[id])return false;var a=DEFS.filter(function(d){return d.id===id})[0];if(!a)return false;s[id]=Date.now();save(s);toast(a);return true;}
+window.WraithAch={defs:DEFS,load:load,unlock:unlock};
+window.addEventListener('gamepadconnected',function(){unlock('controller')});
+/* watch existing game text for events */
+var seen={};
+function scan(txt){if(!txt)return;
+ if(txt.indexOf('CROWD CHANT')>=0)unlock('first_chant');
+ if(/part|HORN|TAIL/i.test(txt)&&/break|\+25|drop/i.test(txt))unlock('part_break');
+ if(txt.indexOf('FOE DOWN')>=0)unlock('beat_squad');}
+if(window.MutationObserver&&document.body){new MutationObserver(function(ms){ms.forEach(function(m){scan(m.target&&m.target.textContent)})}).observe(document.body,{childList:true,characterData:true,subtree:true});}
+/* hunt claim via storage poll */
+setInterval(function(){try{var h=JSON.parse(localStorage.getItem('wraith_hunt_v1')||'{}');if(h.claimed&&Object.keys(h.claimed).length)unlock('hunt_claim');}catch(e){}},4000);
+})();
+</script>
+
+<style id="fit-sweep-2026-12-18">
+/* FIT SWEEP 2026-12-18 (Cee hit the same screen-fit bug game by game
+   2026-12-17; same additive pattern as Town/Showdown, disk-only).
+   Layout only: no gameplay, economy, characters or input mapping. */
+
+/* Tavern is a scrolling page, not a one-screen stage: no exact-height
+   lock (that would trap content). dvh/safe-area where they help:
+   full-height floor, draw canvas sized by height with aspect kept
+   (element box = image box, draw mapping stays exact), fixed toast
+   clear of the home bar. */
+html,body{max-width:100vw;overflow-x:hidden}
+body{min-height:100vh;min-height:100dvh}
+#draw-canvas{width:min(100%,calc(55dvh*1.7778));height:auto;max-height:none;margin:0 auto}
+.swAchToast{bottom:calc(22px + env(safe-area-inset-bottom));max-width:min(92vw,560px)}
+@media (pointer:coarse){.cmd{min-height:48px}}
+
+</style>
+<script>
+/* FIT SWEEP 2026-12-18: refit on viewport changes (rotate/fullscreen/
+   browser chrome show-hide). DOM-faithful: no element lookups at all. */
+(function(){
+  function refit(){try{window.dispatchEvent(new Event('resize'));}catch(e){}}
+  function later(){if(window.requestAnimationFrame)window.requestAnimationFrame(refit);setTimeout(refit,60);setTimeout(refit,320);}
+  window.addEventListener('orientationchange',later);
+  document.addEventListener('fullscreenchange',later);
+  if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',later);
+})();
+</script>
 </body>
 </html>

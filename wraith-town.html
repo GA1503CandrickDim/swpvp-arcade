@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>WRAITH TOWN — Wraith's Arcade</title><style>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>WRAITH TOWN — Wraith's Arcade</title><style>
 *{box-sizing:border-box}body{margin:0;background:#07070d;color:#fff;font-family:monospace;overflow:hidden}
 #hud{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between;align-items:baseline;padding:8px 12px 6px;font-size:12px;color:#ffcc33;letter-spacing:1px;background:#0b0b12;border-bottom:3px solid #ffcc33}
 #hud b{color:#fff}
@@ -21,10 +21,6 @@ canvas{display:block;width:100%;height:auto;background:#0a0a14;touch-action:none
 #petBar button:active{background:#333}
 #petName{min-width:110px;text-align:center;font-weight:800;color:#ffd94d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #petMsg{color:#7fd4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#gyroBar{display:flex;justify-content:center;align-items:center;gap:8px;padding:4px 8px;font-size:12px;color:#ffcc33;letter-spacing:1px;background:#0b0b12;border-bottom:2px solid #ffcc33}
-#gyroBar button{min-height:44px;padding:6px 12px;background:#111;color:#ffcc33;border:2px solid #ffcc33;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
-#gyroBar button:active{background:#333}
-#gyroMsg{color:#7fd4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ctl{display:flex;gap:6px;padding:8px}
 #ctl button{flex:1;min-height:56px;padding:16px 0;background:#111;color:#ffcc33;border:2px solid #ffcc33;border-radius:8px;font-size:15px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
 #ctl button:active{background:#333}
@@ -76,7 +72,6 @@ html,body{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-us
 body{max-width:720px;margin:0 auto}
 html{background:#07070d}
 /*FLEX-STAGE: body is a 100dvh column; #wrap grows so the stage fills the
-   viewport and the gyro row + controls + joystick pin to the bottom instead
    of leaving dead space below them. In portrait the wrap grows and the
    canvas fills it (see PORTRAIT STAGE below); the landscape cap
    (max-height:500px) owns short viewports, so exactly one canvas-height
@@ -95,13 +90,10 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
    height. Landscape (max-height:500px) keeps its own letterbox rule. */
 @media (min-height:501px){#cv{width:100%;height:100%}}
 /*LANDSCAPE PHONE FIX (2026-11-22 redesign): the old 100dvh-290px chrome
-   budget was wrong — real chrome is ~340px (HUD ~29 + petBar/gyroBar ~48
    each + #ctl ~68 + #pad ~100 + hub link ~28), so the canvas came out
    ~122px tall on a 412px viewport and still spilled ~25px. No more magic
    budget: body is a 100dvh flex column and #wrap flexes, so the canvas
    (height:100%) takes exactly the space left after the chrome. To leave
-   it a usable slice, landscape chrome is cut to HUD ~29 + one pet/gyro
-   row ~48 + #pad ~84 = ~161px: petBar+gyroBar share one row (#topBars),
    the #ctl row hides on touch (the pad covers GAS/ITEM/BOOST + stick
    steering/braking), the hub link hides (portrait keeps it), and the
    joystick shrinks to 72px. The menu (#ov) compacts too so its title and
@@ -114,7 +106,6 @@ canvas{height:100%;width:auto;max-width:100%;max-height:100%;object-fit:contain;
 #hud{padding:4px 8px 3px}
 #topBars{display:flex;flex-direction:row;align-items:stretch}
 #petBar{flex:1;padding:2px 8px}
-#gyroBar{flex:0 0 auto;padding:2px 8px}
 #hubLink{display:none}
 #minimap{width:140px;height:103px}
 #ctl button{min-height:44px;padding:12px 0}
@@ -138,7 +129,7 @@ canvas{height:100%;width:auto;max-width:100%;max-height:100%;object-fit:contain;
 <div id="wrap"><canvas id="cv" width="480" height="270"></canvas><canvas id="minimap" width="180" height="132" aria-label="Town minimap"></canvas><div id="msg"></div><div id="spd"><span id="spdnum">0</span><span class="spd-unit">Km/h</span><span class="spd-track"><span id="spdbar"></span></span><span class="spd-track" style="border-color:#39d353"><span id="bstbar"></span></span></div>
 <div id="ov"><h1 id="ovt">KART RACE</h1><p id="ovp"></p><div id="ovb"></div></div></div>
 <div id="topBars"><div id="petBar"><span>YOUR PET</span><button id="btnPetPrev" aria-label="Previous pet">◀</button><span id="petName">🦖 BUDDY</span><button id="btnPetNext" aria-label="Next pet">▶</button><span id="petMsg"></span></div>
-<div id="gyroBar"><button id="btnGyro">📱 GYRO: OFF</button><span id="gyroMsg"></span></div></div>
+</div>
 <div id="ctl">
 <button id="bl">◀</button><button id="br">▶</button><button id="bg">GAS</button><button id="bb">BRK</button><button id="bi">ITEM</button><button id="bbst">BOOST</button>
 </div>
@@ -771,22 +762,21 @@ var _mmCv=null,_mmCtx=null; /* DOM minimap canvas + its 2d context (cached) */
    so at VH=270 the layout is identical to the old one. Throttled:
    layout only changes on resize/orientation, and draw() calls this. */
 var VH=270,_fitLast=-1e9;
-function fitStage(){
+function fitStage(force){
   if(!cv)return;
   var now=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
-  if(now-_fitLast<250)return;_fitLast=now;
+  if(force!==true&&now-_fitLast<250)return;_fitLast=now;
   var r=(cv.getBoundingClientRect)?cv.getBoundingClientRect():null;if(!r||!r.width||!r.height)return;
-  var vh=Math.max(270,Math.round(480*r.height/r.width));
+  var vh=Math.max(220,Math.min(640,Math.round(480*r.height/r.width)));
   if(vh!==VH)VH=vh;
   if(cv.height!==vh)cv.height=vh;
 }
-if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',fitStage);window.addEventListener('orientationchange',fitStage);}
+if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',fitStage);window.addEventListener('orientationchange',function(){fitStage(true);});window.addEventListener('fullscreenchange',function(){fitStage(true);});if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',fitStage);}
 fitStage();
 /* Visual-only effects state: skid segments + drift smoke puffs, recorded in
    draw() only. Never read by physics, AI, missions, or timing. */
 var skids=[],puffs=[],visPrev=[],visS=null;
 /* showOv/hideOv (2026-11-22 redesign): the menu also hides #topBars
-   (petBar + gyroBar) and #pad — before, they stayed visible under the
    translucent #ov. hideOv restores everything with '' so the CSS rules
    decide (notably the landscape-coarse #ctl{display:none} rule). */
 function showOv(t,p,h){$('ovt').innerHTML=t;$('ovp').innerHTML=p;$('ovb').innerHTML=h;$('ov').style.display='flex';$('ctl').style.display='none';$('spd').style.display='none';var _tb=$('topBars');if(_tb)_tb.style.display='none';var _pd=$('pad');if(_pd)_pd.style.display='none';}
@@ -798,7 +788,7 @@ function hideOv(){$('ov').style.display='none';$('ctl').style.display='';$('spd'
 window.showOv=showOv;window.hideOv=hideOv;
 window.stayGate=function(){if(S){S.phase='drive';S.gateOvShown=false;}hideOv();};
 window.goGate=function(i){location.href=WORLD_GATES[i].to;};
-function effInp(){return {left:!!keys.left||!!keys.sLeft||!!keys.gLeft,right:!!keys.right||!!keys.sRight||!!keys.gRight,gas:!!keys.gas||!!keys.sGas,brake:!!keys.brake||!!keys.sBrake,boost:!!keys.boost,steer:keys.steer||keys.gSteer||0};} /* HOLD-to-drive: gas only while GAS/a key is held or the stick is deflected (sGas). The old (keys.touch&&...) term latched gas on forever after a single tap of ANY pad button, because keys.touch was set by every touch and cleared only by joyEnd/keydown. */
+function effInp(){return {left:!!keys.left||!!keys.sLeft,right:!!keys.right||!!keys.sRight,gas:!!keys.gas||!!keys.sGas,brake:!!keys.brake||!!keys.sBrake,boost:!!keys.boost,steer:keys.steer||0};} /* HOLD-to-drive: gas only while GAS/a key is held or the stick is deflected (sGas). The old (keys.touch&&...) term latched gas on forever after a single tap of ANY pad button, because keys.touch was set by every touch and cleared only by joyEnd/keydown. */
 function kc(e){return e.code||({ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',' ':'Space',Spacebar:'Space',a:'KeyA',A:'KeyA',w:'KeyW',W:'KeyW',s:'KeyS',S:'KeyS',d:'KeyD',D:'KeyD',p:'KeyP',P:'KeyP'})[e.key]||'';}
 function renderMenu(){
   var h='<div style="margin:2px 0 8px;color:#ffcc33;letter-spacing:3px;font-weight:700">PICK YOUR DRIVER</div>';
@@ -953,76 +943,6 @@ if(joyEl&&joyNub){
 bindPad('padA',function(){keys.gas=true;},function(){keys.gas=false;});
 bindPad('padB',function(){keys.item=true;keys.itemEdge=true;},function(){keys.item=false;});
 bindPad('padC',function(){keys.boost=true;},function(){keys.boost=false;});
-/* ---- GYRO STEERING (tilt to steer, optional toggle, phone-only) ----
-   Tilt left/right steers through the SAME input the ◀/▶ buttons and the
-   stick use: gyro writes its own g* flags, merged by effInp(), so the
-   physics (drift, auto-gas, BRK, fuel, loot) are untouched. Default OFF;
-   the choice persists in localStorage 'wraith_kart_gyro'. Calibration:
-   the first orientation reading after enabling is level, so the
-   player's hold position counts as zero — no need to hold the phone
-   flat. Dead zone ±4°, full steer at ±30° of tilt. iOS asks permission
-   once on the toggle tap (requestPermission must come from a gesture);
-   denied / no gyro / desktop → the toggle stays off and the buttons
-   work as before. Standalone pages only: the main-site frame has no
-   gyroscope allow attribute, so gyro cannot work inside it. */
-var GYRO_KEY='wraith_kart_gyro',GYRO_DEAD=4,GYRO_FULL=30;
-var gyroOn=false,gyroWant=false,gyroAvail=false,gyroDenied=false,gyroZero=NaN;
-function gyroLoad(){try{return localStorage.getItem(GYRO_KEY)==='1';}catch(e){return false;}}
-function gyroSave(v){try{localStorage.setItem(GYRO_KEY,v?'1':'0');}catch(e){}}
-function gyroClear(){keys.gSteer=0;keys.gLeft=false;keys.gRight=false;}
-function gyroShow(){
-  var b=$('btnGyro'),m=$('gyroMsg');
-  if(!b)return;
-  if(gyroOn){b.textContent='📱 GYRO: ON';b.style.borderColor='#39d353';b.style.color='#39d353';}
-  else if(gyroWant){b.textContent='📱 GYRO: TAP TO ALLOW';b.style.borderColor='#ffcc33';b.style.color='#ffcc33';}
-  else{b.textContent='📱 GYRO: OFF';b.style.borderColor='#ffcc33';b.style.color='#ffcc33';}
-  if(m)m.textContent=gyroDenied?'TILT NOT ALLOWED — CHECK PHONE SETTINGS':(gyroOn?'TILT TO STEER':'');
-}
-function gyroHandle(e){
-  if(!gyroOn||!e||typeof e.gamma!=='number'||!isFinite(e.gamma))return;
-  if(!isFinite(gyroZero)){gyroZero=e.gamma;return;} /* first reading after enabling = level */
-  var tilt=e.gamma-gyroZero;
-  if(tilt>90)tilt=90; if(tilt<-90)tilt=-90; /* gamma wraps past vertical — never slam to full lock */
-  var a=Math.abs(tilt),s=0;
-  if(a>GYRO_DEAD)s=Math.min(1,(a-GYRO_DEAD)/(GYRO_FULL-GYRO_DEAD))*(tilt<0?-1:1);
-  keys.gSteer=s;keys.gLeft=s<0;keys.gRight=s>0;
-}
-function gyroEnable(){
-  gyroZero=NaN;gyroOn=true;gyroWant=false;gyroSave(true);gyroShow();
-}
-function gyroToggle(){
-  if(gyroOn){gyroOn=false;gyroWant=false;gyroClear();gyroSave(false);gyroShow();return;}
-  if(!gyroAvail){gyroShow();return;}
-  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-    /* iOS 13+: permission must be requested from a user gesture — the toggle tap is one. */
-    try{
-      DeviceOrientationEvent.requestPermission().then(function(res){
-        if(res==='granted')gyroEnable();
-        else{gyroDenied=true;gyroWant=false;gyroShow();}
-      }).catch(function(){gyroDenied=true;gyroWant=false;gyroShow();});
-    }catch(err){gyroDenied=true;gyroWant=false;gyroShow();}
-  }else{
-    gyroEnable();
-  }
-}
-(function(){
-  var bar=$('gyroBar'),btn=$('btnGyro');
-  gyroAvail=(typeof window!=='undefined'&&typeof window.DeviceOrientationEvent!=='undefined');
-  if(!gyroAvail){if(bar)bar.style.display='none';return;}
-  window.addEventListener('deviceorientation',gyroHandle);
-  if(btn)btn.addEventListener('click',function(){gyroToggle();});
-  if(gyroLoad()){
-    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-      /* Saved ON, iOS: permission must be re-requested from a gesture
-         this session, so the toggle waits for one tap (which grants
-         silently if already allowed) instead of pretending to steer. */
-      gyroWant=true;
-    }else{
-      gyroEnable();
-    }
-  }
-  gyroShow();
-})();
 document.addEventListener('keydown',function(e){
   var c=kc(e);
   if(c==='ArrowLeft'||c==='KeyA')keys.left=true;
@@ -4296,4 +4216,399 @@ canvas{max-width:100%}
 @media (pointer:coarse){.dash-nav button,.hub-tab{min-height:48px}}
 @media (max-width:480px){[id*="hud" i],.hud{gap:4px 8px}}
 </style>
+<!-- psp-feel-2026-12-16: original mechanics/feel only -->
+<style>.pspBtn{position:fixed;z-index:9998;background:#160a24;color:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:10px 12px;font-weight:800;cursor:pointer}.pspBox{position:fixed;inset:0;z-index:9999;background:rgba(5,0,12,.94);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif;text-align:center;padding:12px}.pspBox canvas{background:#0d0618;border:2px solid #e11d48;border-radius:14px;max-width:96vw;height:auto}.pspBox button{background:#2a0a3a;color:#fff;border:2px solid #8b5cf6;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer;min-height:48px}</style><button class="pspBtn" id="streetCircuitBtn" style="right:12px;bottom:64px">🏁 STREET CIRCUIT</button><div class="pspBox" id="streetCircuitBox"><h2>🏁 STREET CIRCUIT — Time Trial</h2><p>Arrows/WASD drive. Hit ⚡ boost pads, hold drift in turns for drift boost. 3 laps!</p><canvas id="scCv" width="560" height="340"></canvas><div><button class="pspClose">✕ CLOSE</button></div><p id="scMsg">Lap 1/3</p></div><script>(function(){var B=document.getElementById('streetCircuitBtn'),X=document.getElementById('streetCircuitBox');if(!B||!X)return;B.onclick=function(){X.style.display='flex';start();};X.querySelector('.pspClose').onclick=function(){X.style.display='none';stop();};var cv=document.getElementById('scCv'),ctx=cv.getContext('2d'),msg=document.getElementById('scMsg'),car={x:90,y:290,a:0,sp:0},keys={},lap=1,cp=0,t0=0,boost=0,drift=0,raf=null,pads=[[280,60],[490,170],[280,290]];
+document.addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=1;});document.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=0;});
+function draw(){ctx.clearRect(0,0,560,340);ctx.strokeStyle='#334155';ctx.lineWidth=64;ctx.strokeRect(70,50,420,240);ctx.strokeStyle='#f8fafc';ctx.lineWidth=3;ctx.setLineDash([14,14]);ctx.strokeRect(70,50,420,240);ctx.setLineDash([]);pads.forEach(function(p){ctx.fillStyle='#facc15';ctx.fillRect(p[0]-18,p[1]-8,36,16);ctx.fillStyle='#000';ctx.fillText('⚡',p[0]-6,p[1]+5);});ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.a);ctx.fillStyle=boost>0?'#22c55e':'#e11d48';ctx.fillRect(-16,-9,32,18);ctx.fillStyle='#fff';ctx.fillRect(6,-6,8,12);ctx.restore();}
+function step(){var up=keys['arrowup']||keys['w'],dn=keys['arrowdown']||keys['s'],lf=keys['arrowleft']||keys['a'],rt=keys['arrowright']||keys['d'];
+car.sp+=up?.14:dn?-.1:-.03;car.sp=Math.max(-2,Math.min(boost>0?7.5:5,car.sp));if(boost>0)boost--;
+var turn=(lf?-1:0)+(rt?1:0);car.a+=turn*.045*Math.sign(car.sp||1);if(turn&&Math.abs(car.sp)>3.4){drift++;if(drift>45){boost=70;drift=0;msg.textContent='🔥 DRIFT BOOST! Lap '+lap+'/3';}}else drift=0;
+car.x+=Math.cos(car.a)*car.sp;car.y+=Math.sin(car.a)*car.sp;car.x=Math.max(16,Math.min(544,car.x));car.y=Math.max(16,Math.min(324,car.y));
+pads.forEach(function(p){if(Math.hypot(car.x-p[0],car.y-p[1])<30&&boost<=0){boost=80;msg.textContent='⚡ BOOST PAD! Lap '+lap+'/3';}});
+if(cp===0&&car.x>450&&car.y<110)cp=1;else if(cp===1&&car.x<110&&car.y>240){cp=0;lap++;if(lap>3){msg.textContent='🏆 FINISH! Time '+((Date.now()-t0)/1000).toFixed(1)+'s — close & reopen to race again.';lap=1;t0=Date.now();}else msg.textContent='Lap '+lap+'/3';}
+draw();raf=requestAnimationFrame(step);}
+function start(){t0=Date.now();draw();raf=requestAnimationFrame(step);}function stop(){cancelAnimationFrame(raf);}
+window.__circuitTest={state:function(){return{lap:lap,boost:boost,x:car.x};}};})();</script>
+
+<script id="swvp-input-layer">
+/* SWVP INPUT LAYER 2026-12-16 — console(gamepad)/PC(keyboard)/mobile(touch) shared.
+   Gamepad: standard mapping -> synthetic keys each game already understands.
+   Toast on connect. Keyboard: arrows/Enter navigate buttons/menus.
+   Touch: ensure 48px targets, no hover-only (CSS). */
+(function(){
+'use strict';
+var page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+/* per-game extra button keys: [A,B,X,Y,LB,RB,LT,RT,Start,Select] */
+var MAPS={
+ 'wraith-survival.html':[' ','Escape','x','y','q','e','Shift','r','Enter','Escape'],
+ 'wraith-town.html':['e','Escape','f',' ','q','i','Shift','v','Enter','m'],
+ 'wraith-dungeon.html':[' ','Escape','x','e','q','f','Shift','r','Enter','Escape'],
+ 'wraith-pet.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'tavern.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'index.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape']
+};
+var btnKeys=MAPS[page]||MAPS['index.html'];
+function toast(msg){
+ try{
+  var t=document.getElementById('swvp-pad-toast');
+  if(!t){t=document.createElement('div');t.id='swvp-pad-toast';
+   t.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:rgba(10,10,16,.92);color:#fff;border:1px solid #7c3aed;border-radius:999px;padding:10px 18px;font:700 14px system-ui;pointer-events:none;transition:opacity .4s';
+   document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity='0';},2600);
+ }catch(e){}
+}
+function sendKey(key,down){
+ try{
+  var code=key===' '?'Space':key.length===1?('Key'+key.toUpperCase()):key;
+  var ev=new KeyboardEvent(down?'keydown':'keyup',{key:key,code:code,bubbles:true,cancelable:true});
+  document.dispatchEvent(ev);window.dispatchEvent(ev);
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.dispatchEvent(ev);
+ }catch(e){}
+}
+/* gamepad polling with edge detection + held movement */
+var prevBtn=[],prevDir={};
+var DIRS=[['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0],
+          ['w',0,-1],['s',0,1],['a',-1,0],['d',1,0]];
+function pollPad(){
+ try{
+  var pads=navigator.getGamepads?navigator.getGamepads():null,pad=null;
+  if(pads)for(var i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){pad=pads[i];break;}
+  if(pad){
+   var b=pad.buttons||[],ax=pad.axes||[];
+   /* face/shoulder/start: indices 0 A,1 B,2 X,3 Y,4 LB,5 RB,6 LT,7 RT,9 Start,8 Select */
+   var idx=[0,1,2,3,4,5,6,7,9,8];
+   for(var j=0;j<idx.length;j++){
+    var pressed=!!(b[idx[j]]&&b[idx[j]].pressed);
+    if(pressed&&!prevBtn[j])sendKey(btnKeys[j],true);
+    if(!pressed&&prevBtn[j])sendKey(btnKeys[j],false);
+    prevBtn[j]=pressed;
+   }
+   var x=(ax[0]||0),y=(ax[1]||0),dz=0.35;
+   var state={
+    ArrowUp:y<-dz||!!(b[12]&&b[12].pressed),ArrowDown:y>dz||!!(b[13]&&b[13].pressed),
+    ArrowLeft:x<-dz||!!(b[14]&&b[14].pressed),ArrowRight:x>dz||!!(b[15]&&b[15].pressed)};
+   state.w=state.ArrowUp;state.s=state.ArrowDown;state.a=state.ArrowLeft;state.d=state.ArrowRight;
+   for(var k=0;k<DIRS.length;k++){var key=DIRS[k][0];
+    if(state[key]&&!prevDir[key])sendKey(key,true);
+    if(!state[key]&&prevDir[key])sendKey(key,false);
+    prevDir[key]=!!state[key];}
+   window.__swvpPad={connected:true,id:pad.id||'gamepad'};
+  } else if(window.__swvpPad&&window.__swvpPad.connected){window.__swvpPad.connected=false;}
+ }catch(e){}
+ requestAnimationFrame(pollPad);
+}
+if(typeof navigator!=='undefined'&&navigator.getGamepads){
+ window.addEventListener('gamepadconnected',function(e){toast('🎮 Controller connected — console mode on');});
+ window.addEventListener('gamepaddisconnected',function(){toast('🎮 Controller disconnected');});
+ requestAnimationFrame(pollPad);
+}
+/* PC: keyboard menu navigation — arrows move focus among visible buttons, Enter/Space activate (native) */
+document.addEventListener('keydown',function(e){
+ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ var ae=document.activeElement;
+ var tag=ae&&ae.tagName;
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+ /* only hijack when focus is on a button/link or nothing interactive is focused and a menu-ish overlay is open */
+ var btns=Array.prototype.slice.call(document.querySelectorAll('button,a[href],[role="button"]'))
+  .filter(function(el){return el.offsetParent!==null&&!el.disabled;});
+ if(!btns.length)return;
+ var i=btns.indexOf(ae);
+ if(i<0)return; /* game has focus: arrows stay gameplay */
+ e.preventDefault();
+ var n=(e.key==='ArrowDown'||e.key==='ArrowRight')?(i+1)%btns.length:(i-1+btns.length)%btns.length;
+ btns[n].focus();
+});
+/* mobile: touch targets + no hover-only */
+try{
+ var st=document.createElement('style');st.id='swvp-input-css';
+ st.textContent='@media (pointer:coarse){button,a[href],[role="button"]{min-height:48px} }'+
+  ':focus-visible{outline:2px solid #22ff88;outline-offset:2px}';
+ document.head.appendChild(st);
+}catch(e){}
+window.__swvpInput={page:page,map:btnKeys,toast:toast,sendKey:sendKey};
+})();
+</script>
+
+<script>/* LOOT HUNT 2026-12-16 (Cee: seasonal items earned as missions/loot, everyone can earn, no lockout).
+   Shared state wraith_hunt_v1. Rewards: molecules (wraith_coins), hunt shards, cosmetics only.
+   Characters free, no ions generated, no pay-to-win. Past-season items return via rerun board. */
+(function(){
+var KEY='wraith_hunt_v1';
+var MISSIONS=[
+ {id:'fight_hits',game:'fight',icon:'🗡',name:'Land 50 hits in Vanix Fight',goal:50,reward:{mol:60,shards:1}},
+ {id:'fight_chant',game:'fight',icon:'👥',name:'Trigger CROWD CHANT 2 times',goal:2,reward:{mol:80,shards:2}},
+ {id:'delve_parts',game:'delve',icon:'🦖',name:'Break 4 boss parts in Delve Boss Hunt',goal:4,reward:{mol:100,shards:2}},
+ {id:'delve_beast',game:'delve',icon:'⛏️',name:'Finish 2 beasts in Boss Hunt',goal:2,reward:{mol:120,shards:2}},
+ {id:'town_runs',game:'town',icon:'🏙️',name:'Complete 10 Town interactions / deliveries (E)',goal:10,reward:{mol:70,shards:1}},
+ {id:'pet_feed',game:'pet',icon:'🍖',name:'Feed your pet 5 times',goal:5,reward:{mol:50,shards:1}},
+ {id:'beat_squad',game:'hub',icon:'🥁',name:'Win 2 Beat Squad battles',goal:2,reward:{mol:60,shards:1}}
+];
+var COSMETICS=[
+ {id:'winter_drop_skin',name:'❄️ Winter Drop Fight skin',cost:10,season:'Winter'},
+ {id:'receipt_trail',name:'🧾 Receipt trail effect',cost:6,season:'Arc 4'},
+ {id:'chant_aura',name:'👥 Crowd Chant aura',cost:8,season:'Rerun'},
+ {id:'beast_horn_hat',name:'🦖 Beast Horn hat (pet)',cost:5,season:'Rerun'}
+];
+function weekId(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);var first=new Date(Date.UTC(t.getUTCFullYear(),0,4));var wk=1+Math.round(((t-first)/864e5-3+((first.getUTCDay()+6)%7))/7);return t.getUTCFullYear()+'-W'+wk;}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return s;}catch(e){}return{v:1,week:weekId(),progress:{},claimed:{},shards:0,cosmetics:[],rerunSeen:[]};}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+function ensureWeek(s){var w=weekId();if(s.week!==w){s.week=w;s.progress={};s.claimed={};}return s;}
+function progress(id,n){n=n||1;var s=ensureWeek(load());var m=null;for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)m=MISSIONS[i];if(!m)return null;var before=s.progress[id]||0;s.progress[id]=Math.min(m.goal,before+n);save(s);if(before<m.goal&&s.progress[id]>=m.goal)toast('🎯 Hunt mission complete: '+m.name+' — claim on the hub board!');return s.progress[id];}
+function claim(id){var s=ensureWeek(load());var m=null;for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)m=MISSIONS[i];if(!m||s.claimed[id]||(s.progress[id]||0)<m.goal)return null;s.claimed[id]=1;s.shards+=m.reward.shards;try{var c=parseFloat(localStorage.getItem('wraith_coins'))||0;localStorage.setItem('wraith_coins',String(c+m.reward.mol));}catch(e){}save(s);return m.reward;}
+function buyCosmetic(id){var s=load();var c=null;for(var i=0;i<COSMETICS.length;i++)if(COSMETICS[i].id===id)c=COSMETICS[i];if(!c||s.cosmetics.indexOf(id)>=0||s.shards<c.cost)return null;s.shards-=c.cost;s.cosmetics.push(id);save(s);return c;}
+function toast(t){try{var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:10001;background:#160a24;color:#fff;border:2px solid #22ff88;border-radius:12px;padding:10px 14px;font:800 14px sans-serif;max-width:92vw;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove();},3600);}catch(e){}}
+window.WraithHunt={missions:MISSIONS,cosmetics:COSMETICS,load:function(){return ensureWeek(load());},progress:progress,claim:claim,buyCosmetic:buyCosmetic,weekId:weekId,toast:toast};
+})();
+</script>
+<script>(function(){if(!window.WraithHunt)return;
+document.addEventListener('keydown',function(e){if((e.key||'').toLowerCase()==='e')WraithHunt.progress('town_runs',1);});
+})();</script>
+<!-- swvp-style-mix-2026-12-16: Nintendo clean + PS cinematic + Sega loud, Savage Wraith own -->
+<style id="swvp-style-mix">
+:root{--sw-red:#e11d2e;--sw-violet:#7c3aed;--sw-black:#07060a;--sw-white:#fff;--sw-core:#22ff88;--sw-radius:18px;--sw-gap:14px}
+body{background:radial-gradient(1200px 600px at 50% -10%,rgba(124,58,237,.28),transparent 60%),radial-gradient(900px 500px at 90% 110%,rgba(225,29,46,.18),transparent 55%),var(--sw-black)}
+button,.card,[class*="Card"]{border-radius:var(--sw-radius)}
+.swAchToast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:99999;background:linear-gradient(135deg,#15101f,#2a0f2e);color:#fff;border:2px solid var(--sw-core);border-radius:16px;padding:12px 18px;font:700 15px system-ui;box-shadow:0 0 24px rgba(34,255,136,.45),0 12px 32px rgba(0,0,0,.6);transition:transform .35s cubic-bezier(.2,1.4,.4,1);max-width:92vw;text-align:center}
+.swAchToast.show{transform:translate(-50%,0)}
+.swScorePop{position:fixed;z-index:99998;color:var(--sw-core);font:900 22px system-ui;text-shadow:0 0 12px rgba(34,255,136,.8),2px 2px 0 #000;pointer-events:none;animation:swPop 1s ease-out forwards}
+@keyframes swPop{0%{opacity:0;transform:translateY(10px) scale(.7)}25%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+#swSting{position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 45%,rgba(124,58,237,.5),#07060a 70%);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#swSting b{font:900 clamp(44px,12vw,110px) system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sw-violet),0 0 42px var(--sw-red),4px 4px 0 var(--sw-red);animation:swStingIn .7s cubic-bezier(.2,1.6,.4,1)}
+#swSting small{position:absolute;bottom:12%;color:#cfc7e6;font:600 13px system-ui}
+@keyframes swStingIn{0%{transform:scale(2.4);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:scale(1)}}
+.swActRow{display:flex;gap:var(--sw-gap);flex-wrap:wrap;margin:14px}
+.swActCard{flex:1 1 180px;background:linear-gradient(160deg,rgba(124,58,237,.28),rgba(10,8,16,.92));border:1px solid rgba(255,255,255,.16);border-radius:var(--sw-radius);padding:16px;color:#fff;cursor:pointer;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.swActCard:hover{border-color:var(--sw-core);box-shadow:0 0 18px rgba(34,255,136,.35)}
+.swActCard b{display:block;font-size:17px;margin-bottom:6px}.swActCard span{opacity:.85;font-size:13px}
+</style>
+<script>
+(function(){if(window.WraithAch)return;
+var DEFS=[{id:'first_chant',icon:'👥',name:'Crowd Favorite',desc:'Trigger your first CROWD CHANT'},{id:'part_break',icon:'🦖',name:'Breaker',desc:'Break a boss part in Delve'},{id:'hunt_claim',icon:'🎯',name:'Hunter',desc:'Claim a Loot Hunt mission'},{id:'controller',icon:'🎮',name:'Console Mode',desc:'Connect a controller'},{id:'beat_squad',icon:'🥁',name:'Beat Commander',desc:'Win with Beat Squad'},{id:'sting',icon:'⚡',name:'Watch It Exist',desc:'See the VANIX sting'}];
+function load(){try{return JSON.parse(localStorage.getItem('wraith_ach_v1')||'{}')}catch(e){return{}}}
+function save(s){try{localStorage.setItem('wraith_ach_v1',JSON.stringify(s))}catch(e){}}
+function toast(a){var t=document.createElement('div');t.className='swAchToast';t.textContent='🏆 '+a.icon+' '+a.name+' — '+a.desc;document.body.appendChild(t);requestAnimationFrame(function(){t.classList.add('show')});setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove()},400)},3400);
+ var p=document.createElement('div');p.className='swScorePop';p.textContent='+ACHIEVEMENT';p.style.left='50%';p.style.bottom='90px';document.body.appendChild(p);setTimeout(function(){p.remove()},1050);}
+function unlock(id){var s=load();if(s[id])return false;var a=DEFS.filter(function(d){return d.id===id})[0];if(!a)return false;s[id]=Date.now();save(s);toast(a);return true;}
+window.WraithAch={defs:DEFS,load:load,unlock:unlock};
+window.addEventListener('gamepadconnected',function(){unlock('controller')});
+/* watch existing game text for events */
+var seen={};
+function scan(txt){if(!txt)return;
+ if(txt.indexOf('CROWD CHANT')>=0)unlock('first_chant');
+ if(/part|HORN|TAIL/i.test(txt)&&/break|\+25|drop/i.test(txt))unlock('part_break');
+ if(txt.indexOf('FOE DOWN')>=0)unlock('beat_squad');}
+if(window.MutationObserver&&document.body){new MutationObserver(function(ms){ms.forEach(function(m){scan(m.target&&m.target.textContent)})}).observe(document.body,{childList:true,characterData:true,subtree:true});}
+/* hunt claim via storage poll */
+setInterval(function(){try{var h=JSON.parse(localStorage.getItem('wraith_hunt_v1')||'{}');if(h.claimed&&Object.keys(h.claimed).length)unlock('hunt_claim');}catch(e){}},4000);
+})();
+</script>
+<!-- swvp-fusion-2026-12-16: wild catch + cage arena + dex, original only, disk stack -->
+<style id="swvp-fusion-css">
+#swFusionBtn{position:fixed;left:12px;bottom:132px;z-index:9990;background:#160a24;color:#fff;border:2px solid #ff2e4d;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:48px}
+#swFusionPanel{position:fixed;inset:auto 12px 190px auto;z-index:9992;width:min(390px,94vw);max-height:76vh;overflow:auto;background:rgba(10,6,18,.97);color:#fff;border:2px solid #ff2e4d;border-radius:18px;padding:16px;display:none;box-shadow:0 0 32px rgba(255,46,77,.4);font-family:system-ui}
+#swFusionPanel h3{margin:10px 0 6px;color:#ff4d6d}#swFusionPanel button{background:#24103d;color:#fff;border:1px solid #7b2ff7;border-radius:12px;padding:10px;margin:4px;cursor:pointer;min-height:48px;font-weight:700}
+#swFusionPanel select{background:#24103d;color:#fff;border:1px solid #7b2ff7;border-radius:10px;padding:10px;min-height:48px}
+.swFusBar{height:12px;background:#2a173f;border-radius:99px;overflow:hidden;margin:4px 0}.swFusBar i{display:block;height:100%;background:linear-gradient(90deg,#ff2e4d,#7b2ff7,#39ff88)}
+.swDexGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.swDexCell{background:#1a0f2e;border:1px solid #3a2360;border-radius:14px;padding:10px;text-align:center}.swDexCell.locked{opacity:.45}
+.swOrb{display:inline-block;font-size:34px}.swOrb.shake{animation:swOrbShake .45s ease-in-out 3}
+@keyframes swOrbShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-18deg) translateX(-4px)}75%{transform:rotate(18deg) translateX(4px)}}
+.swCrowd{font-weight:900;color:#39ff88}
+</style>
+<script id="swvp-fusion">
+(function(){
+if(window.WraithFusion)return;
+var SPECIES=[
+ {id:'ember_slime',name:'Ember Slime',icon:'🔥',rarity:'common',district:'Sandstone Row',hp:60,atk:12},
+ {id:'frost_slime',name:'Frost Slime',icon:'❄️',rarity:'common',district:'South Gate Market',hp:66,atk:11},
+ {id:'dust_hound',name:'Dust Hound',icon:'🐾',rarity:'common',district:'Dusty Depot',hp:70,atk:13},
+ {id:'road_runner',name:'Road Runner',icon:'🛣️',rarity:'rare',district:'Long Road Yard',hp:78,atk:15},
+ {id:'shadow_slime',name:'Shadow Slime',icon:'🌑',rarity:'rare',district:'Dusty Depot',hp:84,atk:16},
+ {id:'morph_slime',name:'Morph Slime',icon:'🌀',rarity:'epic',district:'South Gate Market',hp:96,atk:18},
+ {id:'auricub',name:'Auricub',icon:'🦁',rarity:'epic',district:'Sandstone Row',hp:100,atk:19},
+ {id:'apex_slime',name:'Apex Slime',icon:'👑',rarity:'legend',district:'Long Road Yard',hp:130,atk:24}];
+var RARITY_W={common:62,rare:25,epic:10,legend:3};
+var RARITY_CATCH={common:.45,rare:.32,epic:.2,legend:.1};
+function loadTeam(){try{var s=JSON.parse(localStorage.getItem('wraith_team_v1')||'{}');if(!s.team)s.team=[];if(!s.dex)s.dex={};if(!s.cage)s.cage={wins:0,losses:0};return s;}catch(e){return{team:[],dex:{},cage:{wins:0,losses:0}};}}
+function saveTeam(s){try{localStorage.setItem('wraith_team_v1',JSON.stringify(s));}catch(e){}}
+function catchChance(hp,maxHp,rarity){var frac=maxHp>0?Math.max(0,Math.min(1,hp/maxHp)):1;var base=RARITY_CATCH[rarity]||.3;var c=base+(1-frac)*.55;return Math.max(.03,Math.min(.95,c));}
+function spawnFor(district,roll){roll=(roll==null?Math.random()*100:roll);var pool=SPECIES.filter(function(s){return !district||s.district===district;});if(!pool.length)pool=SPECIES;
+ var rar=roll<3?'legend':roll<13?'epic':roll<38?'rare':'common';
+ var opts=pool.filter(function(s){return s.rarity===rar;});if(!opts.length)opts=pool;
+ var sp=opts[Math.floor(Math.random()*opts.length)];
+ return{speciesId:sp.id,name:sp.name,icon:sp.icon,rarity:sp.rarity,district:sp.district,hp:sp.hp,maxHp:sp.hp,atk:sp.atk};}
+function addMol(n){try{var c=parseFloat(localStorage.getItem('wraith_coins'))||0;localStorage.setItem('wraith_coins',String(c+n));}catch(e){}}
+function addRankXP(n){try{if(window.WraithRank&&WraithRank.addXP){WraithRank.addXP(n,'catch');return;}
+ var s=JSON.parse(localStorage.getItem('wraith_rank_v1')||'{}');s.bonusXP=(s.bonusXP||0)+n;localStorage.setItem('wraith_rank_v1',JSON.stringify(s));}catch(e){}}
+function tryCatch(wild,roll){roll=(roll==null?Math.random():roll);var chance=catchChance(wild.hp,wild.maxHp,wild.rarity);
+ if(roll>=chance)return{caught:false,chance:chance};
+ var s=loadTeam();var first=!s.dex[wild.speciesId];s.dex[wild.speciesId]=(s.dex[wild.speciesId]||0)+1;
+ var member={speciesId:wild.speciesId,name:wild.name,icon:wild.icon,rarity:wild.rarity,hp:wild.maxHp,maxHp:wild.maxHp,atk:wild.atk,bond:1,evo:0,caughtAt:Date.now()};
+ var joined=false;if(s.team.length<3){s.team.push(member);joined=true;}
+ saveTeam(s);addRankXP(first?40:15);addMol(10);
+ return{caught:true,chance:chance,joined:joined,first:first,teamSize:s.team.length};}
+function cageDamage(atk,defRarity,roll){roll=(roll==null?Math.random():roll);var mult=defRarity==='legend'?.8:defRarity==='epic'?.9:1;return Math.max(1,Math.round(atk*mult*(0.8+roll*0.5)));}
+function applyCageWin(s){s.cage.wins=(s.cage.wins||0)+1;s.team.forEach(function(m){m.bond=(m.bond||1)+1;if(m.bond>=5&&m.evo<2){m.evo++;m.bond=1;m.maxHp+=15;m.hp=m.maxHp;m.atk+=3;}});saveTeam(s);addMol(60);addRankXP(30);return s;}
+window.WraithFusion={species:SPECIES,spawnFor:spawnFor,catchChance:catchChance,tryCatch:tryCatch,cageDamage:cageDamage,applyCageWin:applyCageWin,loadTeam:loadTeam,saveTeam:saveTeam};
+if(!document.body)return;
+var isTown=/wraith-town/.test(location.pathname);
+var btn=document.createElement('button');btn.id='swFusionBtn';btn.textContent=isTown?'🟢 Wild Catch':'🥊 Cage + Dex';document.body.appendChild(btn);
+var panel=document.createElement('div');panel.id='swFusionPanel';document.body.appendChild(panel);
+var wild=null,cage=null;
+function teamLine(s){return s.team.length?s.team.map(function(m,i){return (i+1)+'. '+m.icon+' '+m.name+' Lv Evo '+m.evo+' Bond '+m.bond+' HP '+m.hp+'/'+m.maxHp;}).join('<br>'):'No team yet — catch wild creatures in Town.';}
+function dexHTML(s){var caught=Object.keys(s.dex).length;
+ return '<h3>📖 Dex — '+caught+'/'+SPECIES.length+' species</h3><div class="swDexGrid">'+SPECIES.map(function(sp){var n=s.dex[sp.id]||0;
+  return '<div class="swDexCell'+(n?'':' locked')+'"><div style="font-size:28px">'+(n?sp.icon:'❓')+'</div><b>'+(n?sp.name:'???')+'</b><br><small>'+sp.rarity+' · '+sp.district+(n?' · caught ×'+n:'')+'</small></div>';}).join('')+'</div>';}
+function render(msg){var s=loadTeam();
+ var wildHTML=wild?('<h3>'+wild.icon+' Wild '+wild.name+' <small>('+wild.rarity+' · '+wild.district+')</small></h3>'
+  +'<div class="swFusBar"><i style="width:'+Math.round(wild.hp/wild.maxHp*100)+'%"></i></div><p>HP '+wild.hp+'/'+wild.maxHp+' · Core Orb chance '+Math.round(catchChance(wild.hp,wild.maxHp,wild.rarity)*100)+'% — weaken it first!</p>'
+  +'<button id="swFusWeaken">👊 Weaken</button><button id="swFusOrb">🟢 Throw Core Orb</button> <span class="swOrb" id="swOrbIcon">🟢</span>'):'';
+ var cageHTML='';
+ if(cage){var me=s.team[cage.me],foe=cage.foes[cage.foeIdx];
+  cageHTML='<h3>🥊 Cage Arena — Round '+cage.round+'</h3><p class="swCrowd">👥 Crowd hype '+cage.crowd+'%'+(cage.crowd>=100?' — CROWD CHANT! Your next hit is doubled!':'')+'</p>'
+  +'<p>'+(me?me.icon+' '+me.name+' HP '+me.hp+'/'+me.maxHp:'No fighter')+'<br>VS '+foe.icon+' '+foe.name+' HP '+foe.hp+'/'+foe.maxHp+' <small>(bot trainer team '+(cage.foeIdx+1)+'/3)</small></p>'
+  +'<button id="swCageHit">🥊 Strike</button><button id="swCageSwitch">🔁 Switch</button><button id="swCageQuit">Quit</button>';}
+ panel.innerHTML='<h3>🟢 Wild Catch + Cage Arena</h3><p>Drive Town, weaken wild creatures on foot, catch with a Core Orb. Team of 3. Cage wins grow bond + evolution. Molecules only.</p>'
+ +(msg?'<p><b>'+msg+'</b></p>':'')
+ +'<label>District <select id="swFusDistrict"><option>Sandstone Row</option><option>Dusty Depot</option><option>Long Road Yard</option><option>South Gate Market</option></select></label>'
+ +'<button id="swFusSpawn">🔍 Find Wild</button>'
+ +wildHTML
+ +'<h3>⭐ Your Team ('+s.team.length+'/3)</h3><p>'+teamLine(s)+'</p>'
+ +'<button id="swCageStart">🥊 Enter Cage Arena</button><span> Cage record '+s.cage.wins+'W / '+s.cage.losses+'L</span>'
+ +cageHTML+dexHTML(s)+'<button id="swFusClose">Close</button>';
+ wire(s);}
+function wire(s){var q=function(id){return document.getElementById(id);};
+ if(q('swFusClose'))q('swFusClose').onclick=function(){panel.style.display='none';};
+ if(q('swFusSpawn'))q('swFusSpawn').onclick=function(){var d=q('swFusDistrict');wild=spawnFor(d?d.value:null);render('A wild '+wild.name+' appeared in '+wild.district+'!');};
+ if(q('swFusWeaken'))q('swFusWeaken').onclick=function(){if(!wild)return;var dmg=8+Math.floor(Math.random()*8);wild.hp=Math.max(1,wild.hp-dmg);
+  render('Weakened '+wild.name+' for '+dmg+'. Orb chance rising…');};
+ if(q('swFusOrb'))q('swFusOrb').onclick=function(){if(!wild)return;var orb=q('swOrbIcon');if(orb)orb.classList.add('shake');
+  var w=wild;setTimeout(function(){var r=tryCatch(w);
+   if(r.caught){wild=null;render('Caught '+w.name+'! '+(r.joined?'Joined your team ('+r.teamSize+'/3).':'Team full — added to Dex.')+' +10 molecules, +Rank XP.');}
+   else{w.hp=Math.min(w.maxHp,w.hp+4);render(w.name+' broke out of the Core Orb! Weaken it more.');}},650);};
+ if(q('swCageStart'))q('swCageStart').onclick=function(){var st=loadTeam();if(!st.team.length){render('Catch a wild creature first — your cage team is empty.');return;}
+  st.team.forEach(function(m){m.hp=m.maxHp;});saveTeam(st);
+  cage={me:0,foeIdx:0,round:1,crowd:20,foes:[spawnFor(null,50),spawnFor(null,30),spawnFor(null,15)]};cage.foes.forEach(function(f){f.hp=f.maxHp;});
+  render('Cage door closes. Bot trainer sends out '+cage.foes[0].name+'!');};
+ if(q('swCageQuit'))q('swCageQuit').onclick=function(){cage=null;render('Left the cage.');};
+ if(q('swCageSwitch'))q('swCageSwitch').onclick=function(){if(!cage)return;var st=loadTeam();var alive=st.team.map(function(m,i){return m.hp>0?i:-1;}).filter(function(i){return i>=0&&i!==cage.me;});
+  if(!alive.length){render('No teammate left to switch to!');return;}cage.me=alive[0];cage.crowd=Math.min(100,cage.crowd+10);render('Switched to '+st.team[cage.me].name+'! Crowd loves it.');};
+ if(q('swCageHit'))q('swCageHit').onclick=function(){if(!cage)return;var st=loadTeam();var me=st.team[cage.me],foe=cage.foes[cage.foeIdx];if(!me||me.hp<=0){render('Your fighter is down — switch!');return;}
+  var dmg=cageDamage(me.atk,foe.rarity);if(cage.crowd>=100){dmg*=2;cage.crowd=30;}else cage.crowd=Math.min(100,cage.crowd+18);
+  foe.hp-=dmg;var log=me.name+' strikes '+foe.name+' for '+dmg+'!';
+  if(foe.hp<=0){cage.foeIdx++;cage.crowd=Math.min(100,cage.crowd+25);
+   if(cage.foeIdx>=cage.foes.length){applyCageWin(st);cage=null;render(log+' CAGE WINNER! +60 molecules, bond up, evolution progress saved. 👥 CROWD CHANT!');return;}
+   log+=' Foe down! Bot trainer sends '+cage.foes[cage.foeIdx].name+'.';}
+  else{var back=cageDamage(foe.atk,me.rarity);me.hp=Math.max(0,me.hp-back);log+=' '+foe.name+' hits back for '+back+'.';
+   if(me.hp<=0){var anyAlive=st.team.some(function(m){return m.hp>0;});
+    if(!anyAlive){st.cage.losses=(st.cage.losses||0)+1;saveTeam(st);cage=null;render(log+' Team wiped — cage loss. Heal by re-entering.');return;}
+    log+=' '+me.name+' is down — switch!';}}
+  cage.round++;saveTeam(st);render(log);};}
+btn.onclick=function(){panel.style.display=panel.style.display==='block'?'none':'block';if(panel.style.display==='block')render();};
+})();
+</script>
+
+
+<style id="town-resize-2026-12-17">
+/* TOWN RESIZE (Cee 2026-12-17): stage always fits the viewport.
+   Body is exactly one dynamic viewport tall (never taller, so controls
+   can't clip off-screen); #wrap flexes into whatever chrome leaves;
+   canvas fills the wrap with object-fit:contain (aspect preserved,
+   tap mapping already letterbox-aware); HUD clamps/wraps; touch pad
+   pinned in flow at the bottom with safe-area padding. */
+html,body{width:100%;max-width:100vw;overflow:hidden;overflow-x:hidden}
+body{height:100vh;height:100dvh;max-height:100dvh;width:min(720px,100vw)}
+#hud{flex:0 0 auto;overflow:visible;gap:2px 10px;font-size:clamp(10px,2.6vw,13px);padding:6px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left))}
+#hud>*{min-width:0}
+#hud button{min-height:40px;padding:4px 8px;font-size:11px}
+.hud-msn{flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wrap{flex:1 1 auto;min-height:0;width:100%;overflow:hidden}
+#cv{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto}
+#minimap{width:min(180px,38vw);height:auto;top:6px;right:max(6px,env(safe-area-inset-right))}
+#msg{font-size:clamp(14px,4.5vw,20px);top:clamp(40px,9dvh,64px);padding:0 8px}
+#topBars{flex:0 0 auto;display:flex;flex-direction:row;flex-wrap:wrap;align-items:stretch;width:100%}
+#petBar{flex:1 1 240px;min-width:0;padding:2px 6px}
+#petName{min-width:0;flex:0 1 auto}
+#ctl{flex:0 0 auto;width:100%}
+#ctl button{min-width:0;min-height:52px;padding:10px 2px;font-size:clamp(12px,3.4vw,15px)}
+#pad{flex:0 0 auto;width:100%;max-width:720px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#joy{width:min(132px,34vw);height:auto;aspect-ratio:1}
+#joy{--nub:min(56px,15vw)}#joyNub{width:var(--nub);height:var(--nub);margin:calc(var(--nub)/-2) 0 0 calc(var(--nub)/-2)}
+.pad-act button{width:min(64px,16vw);height:min(64px,16vw);min-width:52px;min-height:52px}
+#hubLink{flex:0 0 auto}
+#ov{width:min(720px,100vw);max-height:100dvh;padding:10px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#ov h1{font-size:clamp(20px,7vw,28px)}
+/* fixed overlay buttons: lift clear of the pad/joystick */
+#streetCircuitBtn{right:max(8px,env(safe-area-inset-right))!important;bottom:calc(176px + env(safe-area-inset-bottom))!important;min-height:48px}
+#swFusionBtn{left:max(8px,env(safe-area-inset-left))!important;bottom:calc(176px + env(safe-area-inset-bottom))!important}
+#swFusionPanel{max-height:72dvh;bottom:calc(232px + env(safe-area-inset-bottom))!important}
+.pspBox canvas{max-width:96vw;max-height:62dvh;width:auto}
+/* touch: pad covers #ctl, give its height back to the stage */
+@media (pointer:coarse){#ctl{display:flex}#pad{display:flex}#hud button{min-height:44px}}
+@media (max-width:520px){
+ #petMsg{display:none}
+ #hud{gap:1px 8px}
+ #spdnum{font-size:26px}
+ .spd-track{width:72px}
+}
+/* short landscape: one HUD row (scrolls sideways if needed), compact chrome */
+@media (max-height:500px){
+ #hud{flex-wrap:wrap;overflow:visible}
+ .hud-msn{flex:1 1 100%}
+ #ctl{padding:4px 8px}#ctl button{min-height:44px;padding:6px 2px}
+ #topBars{flex-wrap:nowrap}
+ #petBar{flex:1 1 auto}
+ #pad{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+ #joy{width:min(84px,22dvh)}
+ .pad-act button{width:52px;height:52px;min-width:48px;min-height:48px}
+ #minimap{width:min(140px,24vw)}
+ #streetCircuitBtn,#swFusionBtn{bottom:calc(104px + env(safe-area-inset-bottom))!important}
+ #swFusionPanel{bottom:calc(160px + env(safe-area-inset-bottom))!important;max-height:64dvh}
+ #hubLink{display:none}
+}
+/* fullscreen: drop the 720 column cap, use the whole screen */
+html:fullscreen body,body:fullscreen{width:100vw;max-width:none;height:100dvh}
+html:fullscreen #pad,body:fullscreen #pad{max-width:none}
+#townFsBtn{background:#111;color:#ffd94d;border:2px solid #ffcc33;border-radius:8px;font-weight:800;cursor:pointer;min-height:44px;padding:4px 9px;font-size:12px;letter-spacing:1px}
+/* buttons restore (Cee: buttons missing) — nothing hidden/clipped */
+#ctl{display:flex!important;visibility:visible}
+#pad{visibility:visible}
+@media (pointer:coarse){#pad{display:flex!important}}
+#hud button,#ctl button,#pad button,#petBar button{visibility:visible;opacity:1;pointer-events:auto}
+#streetCircuitBtn,#swFusionBtn{z-index:9998!important;pointer-events:auto!important;visibility:visible!important;font-size:12px;padding:8px 10px}
+#ftBtns{bottom:8px!important;right:8px!important;z-index:6!important}
+#ftCarBtn{bottom:8px!important;left:8px!important;z-index:6!important}
+#hubLink{display:block}
+@media (max-height:500px){#hubLink{display:block;padding:0}#hubLink a{font-size:11px}}
+</style>
+<script>
+/* TOWN RESIZE: fullscreen toggle + refit on viewport changes.
+   DOM-faithful: every lookup may be null. */
+(function(){
+  function refit(){try{if(window.__KART__&&window.__KART__.fitStage)window.__KART__.fitStage(true);}catch(e){}}
+  function later(){if(window.requestAnimationFrame)requestAnimationFrame(refit);setTimeout(refit,60);setTimeout(refit,320);}
+  var hud=document.getElementById('hud');
+  if(hud&&!document.getElementById('townFsBtn')){
+    var b=document.createElement('button');b.id='townFsBtn';b.type='button';b.textContent='⛶ FULL';
+    b.setAttribute('aria-label','Toggle fullscreen');
+    b.onclick=function(){
+      try{
+        if(document.fullscreenElement){var ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex)ex.call(document);}
+        else{var el=document.documentElement;var rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){var r=rq.call(el);if(r&&r.catch)r.catch(function(){});}}
+      }catch(e){}
+      later();
+    };
+    hud.appendChild(b);
+  }
+  document.addEventListener('fullscreenchange',function(){
+    var btn=document.getElementById('townFsBtn');
+    if(btn)btn.textContent=document.fullscreenElement?'⛶ EXIT':'⛶ FULL';
+    later();
+  });
+  window.addEventListener('orientationchange',later);
+  if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',later);
+  try{localStorage.removeItem('wraith_kart_gyro');}catch(e){}
+  later();
+})();
+</script>
 </body></html>

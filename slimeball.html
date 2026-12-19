@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>SLIMEBALL</title><style>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>SLIMEBALL</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0b1520;color:#fff;font-family:monospace;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh}html{height:100%}
 #hud{display:flex;justify-content:space-between;padding:6px 12px;font-size:12px;letter-spacing:.5px;color:#5a7d94;flex:none}
 #hud b{color:#fff}
@@ -696,4 +696,39 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </script>
 
 <script src="/swpvp-skins.js" defer></script>
+
+<style id="fit-sweep-2026-12-18">
+/* FIT SWEEP 2026-12-18 (Cee hit the same screen-fit bug game by game
+   2026-12-17; same additive pattern as Town/Showdown, disk-only).
+   Layout only: no gameplay, economy, characters or input mapping. */
+
+html,body{max-width:100vw;overflow-x:hidden}
+body{height:100vh;height:100dvh;max-height:100dvh}
+#hud{flex:0 0 auto;flex-wrap:wrap;gap:2px 10px;font-size:clamp(10px,2.8vw,13px);padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+#hud>*{min-width:0}
+#wrap{flex:1 1 auto;min-height:0;min-width:0;width:100%}
+#ctl{flex:0 0 auto;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.back{flex:0 0 auto;margin:2px 0 calc(4px + env(safe-area-inset-bottom));font-size:12px}
+@media (orientation:landscape) and (max-height:560px){.back{margin:0 0 calc(2px + env(safe-area-inset-bottom));font-size:11px}}
+
+/* canvas keeps intrinsic aspect (auto size, max-capped by the flex wrap);
+   no letterbox is introduced, so swipe/button input is untouched. */
+#cv{max-width:100%;max-height:100%}
+@media (orientation:landscape){
+ #ctl{padding:0 max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left))}
+ #ctl .pad-dpad button,#ctl .pad-acts button{width:52px;height:52px;min-width:52px}
+}
+
+</style>
+<script>
+/* FIT SWEEP 2026-12-18: refit on viewport changes (rotate/fullscreen/
+   browser chrome show-hide). DOM-faithful: no element lookups at all. */
+(function(){
+  function refit(){try{window.dispatchEvent(new Event('resize'));}catch(e){}}
+  function later(){if(window.requestAnimationFrame)window.requestAnimationFrame(refit);setTimeout(refit,60);setTimeout(refit,320);}
+  window.addEventListener('orientationchange',later);
+  document.addEventListener('fullscreenchange',later);
+  if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',later);
+})();
+</script>
 </body></html>

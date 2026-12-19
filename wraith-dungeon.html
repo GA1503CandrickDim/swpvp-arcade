@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>WRAITH DELVE — Wraith's Arcade</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>WRAITH DELVE — Wraith's Arcade</title>
 <style>
 
 *{box-sizing:border-box}body{margin:0;background:#07070d;color:#fff;font-family:monospace;overflow:hidden}
@@ -3881,7 +3881,7 @@ function d3MakeHunter(kind){
   d3Add(g,d3Box(0.14,0.5,0.14,body),0.34,0.5,0);
   return g;
 }
-/* The Keeper — big, readable boss figure (Monster Hunter-style boss hunts
+/* The Keeper — big, readable boss figure (big-boss-style boss hunts
    live in Delve bosses only). Twice the player's height, horned, gold jaw. */
 function d3MakeBoss(){
   var T=D3D.THREE,g=new T.Group();
@@ -9305,4 +9305,291 @@ canvas{max-width:100%}
 @media (pointer:coarse){.dash-nav button,.hub-tab{min-height:48px}}
 @media (max-width:480px){[id*="hud" i],.hud{gap:4px 8px}}
 </style>
+<!-- psp-feel-2026-12-16: original mechanics/feel only -->
+<style>.pspBtn{position:fixed;z-index:9998;background:#160a24;color:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:10px 12px;font-weight:800;cursor:pointer}.pspBox{position:fixed;inset:0;z-index:9999;background:rgba(5,0,12,.94);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif;text-align:center;padding:12px}.pspBox canvas{background:#0d0618;border:2px solid #e11d48;border-radius:14px;max-width:96vw;height:auto}.pspBox button{background:#2a0a3a;color:#fff;border:2px solid #8b5cf6;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer;min-height:48px}</style><button class="pspBtn" id="bossHuntBtn" style="right:12px;bottom:64px">🦖 BOSS HUNT</button><div class="pspBox" id="bossHuntBox"><h2>🦖 BOSS HUNT</h2><p>Break parts for craft drops! Horn & tail break first, body finishes. Molecules only.</p><canvas id="bhCv" width="520" height="260"></canvas><div><button id="bhHorn">🎯 HORN</button> <button id="bhTail">🎯 TAIL</button> <button id="bhBody">⚔ BODY</button> <button class="pspClose">✕ CLOSE</button></div><p id="bhMsg">The beast circles…</p></div><script>(function(){var B=document.getElementById('bossHuntBtn'),X=document.getElementById('bossHuntBox');if(!B||!X)return;B.onclick=function(){X.style.display='flex';start();};X.querySelector('.pspClose').onclick=function(){X.style.display='none';stop();};var cv=document.getElementById('bhCv'),ctx=cv.getContext('2d'),msg=document.getElementById('bhMsg'),parts={horn:40,tail:40,body:160},broken={},mol=0;
+function draw(){ctx.clearRect(0,0,520,260);ctx.fillStyle='#14532d';ctx.fillRect(0,200,520,60);ctx.fillStyle='#365314';ctx.beginPath();ctx.ellipse(260,150,130,62,0,0,7);ctx.fill();ctx.fillStyle='#4d7c0f';ctx.beginPath();ctx.arc(390,105,42,0,7);ctx.fill();if(!broken.horn){ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.moveTo(405,70);ctx.lineTo(445,25);ctx.lineTo(420,78);ctx.fill();}if(!broken.tail){ctx.strokeStyle='#365314';ctx.lineWidth=20;ctx.beginPath();ctx.moveTo(135,150);ctx.quadraticCurveTo(60,120,35,70);ctx.stroke();}ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.fillText('HORN '+(broken.horn?'BROKEN ✓':parts.horn)+' · TAIL '+(broken.tail?'BROKEN ✓':parts.tail)+' · BODY '+Math.max(0,parts.body)+' · ⚛ '+mol,90,28);}
+function hit(p){if(parts.body<=0){parts={horn:40,tail:40,body:160};broken={};msg.textContent='A new beast approaches!';draw();return;}var d=p==='body'?14:12;parts[p]-=d;parts.body-=p==='body'?0:4;if((p==='horn'||p==='tail')&&parts[p]<=0&&!broken[p]){broken[p]=1;mol+=25;msg.textContent='💥 '+p.toUpperCase()+' BROKEN! Craft part +25 ⚛';}else if(parts.body<=0){mol+=60;msg.textContent='🏆 HUNT COMPLETE! +60 ⚛ — tap any attack for next beast.';}else msg.textContent='Hit '+p+' -'+d+'. Beast roars!';draw();}
+document.getElementById('bhHorn').onclick=function(){hit('horn');};document.getElementById('bhTail').onclick=function(){hit('tail');};document.getElementById('bhBody').onclick=function(){hit('body');};
+function start(){draw();}function stop(){}
+window.__bossHuntTest={hit:hit,state:function(){return{parts:parts,broken:broken,mol:mol};}};})();</script>
+
+<script id="swvp-input-layer">
+/* SWVP INPUT LAYER 2026-12-16 — console(gamepad)/PC(keyboard)/mobile(touch) shared.
+   Gamepad: standard mapping -> synthetic keys each game already understands.
+   Toast on connect. Keyboard: arrows/Enter navigate buttons/menus.
+   Touch: ensure 48px targets, no hover-only (CSS). */
+(function(){
+'use strict';
+var page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+/* per-game extra button keys: [A,B,X,Y,LB,RB,LT,RT,Start,Select] */
+var MAPS={
+ 'wraith-survival.html':[' ','Escape','x','y','q','e','Shift','r','Enter','Escape'],
+ 'wraith-town.html':['e','Escape','f',' ','q','i','Shift','v','Enter','m'],
+ 'wraith-dungeon.html':[' ','Escape','x','e','q','f','Shift','r','Enter','Escape'],
+ 'wraith-pet.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'tavern.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'index.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape']
+};
+var btnKeys=MAPS[page]||MAPS['index.html'];
+function toast(msg){
+ try{
+  var t=document.getElementById('swvp-pad-toast');
+  if(!t){t=document.createElement('div');t.id='swvp-pad-toast';
+   t.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:rgba(10,10,16,.92);color:#fff;border:1px solid #7c3aed;border-radius:999px;padding:10px 18px;font:700 14px system-ui;pointer-events:none;transition:opacity .4s';
+   document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity='0';},2600);
+ }catch(e){}
+}
+function sendKey(key,down){
+ try{
+  var code=key===' '?'Space':key.length===1?('Key'+key.toUpperCase()):key;
+  var ev=new KeyboardEvent(down?'keydown':'keyup',{key:key,code:code,bubbles:true,cancelable:true});
+  document.dispatchEvent(ev);window.dispatchEvent(ev);
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.dispatchEvent(ev);
+ }catch(e){}
+}
+/* gamepad polling with edge detection + held movement */
+var prevBtn=[],prevDir={};
+var DIRS=[['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0],
+          ['w',0,-1],['s',0,1],['a',-1,0],['d',1,0]];
+function pollPad(){
+ try{
+  var pads=navigator.getGamepads?navigator.getGamepads():null,pad=null;
+  if(pads)for(var i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){pad=pads[i];break;}
+  if(pad){
+   var b=pad.buttons||[],ax=pad.axes||[];
+   /* face/shoulder/start: indices 0 A,1 B,2 X,3 Y,4 LB,5 RB,6 LT,7 RT,9 Start,8 Select */
+   var idx=[0,1,2,3,4,5,6,7,9,8];
+   for(var j=0;j<idx.length;j++){
+    var pressed=!!(b[idx[j]]&&b[idx[j]].pressed);
+    if(pressed&&!prevBtn[j])sendKey(btnKeys[j],true);
+    if(!pressed&&prevBtn[j])sendKey(btnKeys[j],false);
+    prevBtn[j]=pressed;
+   }
+   var x=(ax[0]||0),y=(ax[1]||0),dz=0.35;
+   var state={
+    ArrowUp:y<-dz||!!(b[12]&&b[12].pressed),ArrowDown:y>dz||!!(b[13]&&b[13].pressed),
+    ArrowLeft:x<-dz||!!(b[14]&&b[14].pressed),ArrowRight:x>dz||!!(b[15]&&b[15].pressed)};
+   state.w=state.ArrowUp;state.s=state.ArrowDown;state.a=state.ArrowLeft;state.d=state.ArrowRight;
+   for(var k=0;k<DIRS.length;k++){var key=DIRS[k][0];
+    if(state[key]&&!prevDir[key])sendKey(key,true);
+    if(!state[key]&&prevDir[key])sendKey(key,false);
+    prevDir[key]=!!state[key];}
+   window.__swvpPad={connected:true,id:pad.id||'gamepad'};
+  } else if(window.__swvpPad&&window.__swvpPad.connected){window.__swvpPad.connected=false;}
+ }catch(e){}
+ requestAnimationFrame(pollPad);
+}
+if(typeof navigator!=='undefined'&&navigator.getGamepads){
+ window.addEventListener('gamepadconnected',function(e){toast('🎮 Controller connected — console mode on');});
+ window.addEventListener('gamepaddisconnected',function(){toast('🎮 Controller disconnected');});
+ requestAnimationFrame(pollPad);
+}
+/* PC: keyboard menu navigation — arrows move focus among visible buttons, Enter/Space activate (native) */
+document.addEventListener('keydown',function(e){
+ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ var ae=document.activeElement;
+ var tag=ae&&ae.tagName;
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+ /* only hijack when focus is on a button/link or nothing interactive is focused and a menu-ish overlay is open */
+ var btns=Array.prototype.slice.call(document.querySelectorAll('button,a[href],[role="button"]'))
+  .filter(function(el){return el.offsetParent!==null&&!el.disabled;});
+ if(!btns.length)return;
+ var i=btns.indexOf(ae);
+ if(i<0)return; /* game has focus: arrows stay gameplay */
+ e.preventDefault();
+ var n=(e.key==='ArrowDown'||e.key==='ArrowRight')?(i+1)%btns.length:(i-1+btns.length)%btns.length;
+ btns[n].focus();
+});
+/* mobile: touch targets + no hover-only */
+try{
+ var st=document.createElement('style');st.id='swvp-input-css';
+ st.textContent='@media (pointer:coarse){button,a[href],[role="button"]{min-height:48px} }'+
+  ':focus-visible{outline:2px solid #22ff88;outline-offset:2px}';
+ document.head.appendChild(st);
+}catch(e){}
+window.__swvpInput={page:page,map:btnKeys,toast:toast,sendKey:sendKey};
+})();
+</script>
+
+<script>/* LOOT HUNT 2026-12-16 (Cee: seasonal items earned as missions/loot, everyone can earn, no lockout).
+   Shared state wraith_hunt_v1. Rewards: molecules (wraith_coins), hunt shards, cosmetics only.
+   Characters free, no ions generated, no pay-to-win. Past-season items return via rerun board. */
+(function(){
+var KEY='wraith_hunt_v1';
+var MISSIONS=[
+ {id:'fight_hits',game:'fight',icon:'🗡',name:'Land 50 hits in Vanix Fight',goal:50,reward:{mol:60,shards:1}},
+ {id:'fight_chant',game:'fight',icon:'👥',name:'Trigger CROWD CHANT 2 times',goal:2,reward:{mol:80,shards:2}},
+ {id:'delve_parts',game:'delve',icon:'🦖',name:'Break 4 boss parts in Delve Boss Hunt',goal:4,reward:{mol:100,shards:2}},
+ {id:'delve_beast',game:'delve',icon:'⛏️',name:'Finish 2 beasts in Boss Hunt',goal:2,reward:{mol:120,shards:2}},
+ {id:'town_runs',game:'town',icon:'🏙️',name:'Complete 10 Town interactions / deliveries (E)',goal:10,reward:{mol:70,shards:1}},
+ {id:'pet_feed',game:'pet',icon:'🍖',name:'Feed your pet 5 times',goal:5,reward:{mol:50,shards:1}},
+ {id:'beat_squad',game:'hub',icon:'🥁',name:'Win 2 Beat Squad battles',goal:2,reward:{mol:60,shards:1}}
+];
+var COSMETICS=[
+ {id:'winter_drop_skin',name:'❄️ Winter Drop Fight skin',cost:10,season:'Winter'},
+ {id:'receipt_trail',name:'🧾 Receipt trail effect',cost:6,season:'Arc 4'},
+ {id:'chant_aura',name:'👥 Crowd Chant aura',cost:8,season:'Rerun'},
+ {id:'beast_horn_hat',name:'🦖 Beast Horn hat (pet)',cost:5,season:'Rerun'}
+];
+function weekId(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);var first=new Date(Date.UTC(t.getUTCFullYear(),0,4));var wk=1+Math.round(((t-first)/864e5-3+((first.getUTCDay()+6)%7))/7);return t.getUTCFullYear()+'-W'+wk;}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return s;}catch(e){}return{v:1,week:weekId(),progress:{},claimed:{},shards:0,cosmetics:[],rerunSeen:[]};}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+function ensureWeek(s){var w=weekId();if(s.week!==w){s.week=w;s.progress={};s.claimed={};}return s;}
+function progress(id,n){n=n||1;var s=ensureWeek(load());var m=null;for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)m=MISSIONS[i];if(!m)return null;var before=s.progress[id]||0;s.progress[id]=Math.min(m.goal,before+n);save(s);if(before<m.goal&&s.progress[id]>=m.goal)toast('🎯 Hunt mission complete: '+m.name+' — claim on the hub board!');return s.progress[id];}
+function claim(id){var s=ensureWeek(load());var m=null;for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)m=MISSIONS[i];if(!m||s.claimed[id]||(s.progress[id]||0)<m.goal)return null;s.claimed[id]=1;s.shards+=m.reward.shards;try{var c=parseFloat(localStorage.getItem('wraith_coins'))||0;localStorage.setItem('wraith_coins',String(c+m.reward.mol));}catch(e){}save(s);return m.reward;}
+function buyCosmetic(id){var s=load();var c=null;for(var i=0;i<COSMETICS.length;i++)if(COSMETICS[i].id===id)c=COSMETICS[i];if(!c||s.cosmetics.indexOf(id)>=0||s.shards<c.cost)return null;s.shards-=c.cost;s.cosmetics.push(id);save(s);return c;}
+function toast(t){try{var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:10001;background:#160a24;color:#fff;border:2px solid #22ff88;border-radius:12px;padding:10px 14px;font:800 14px sans-serif;max-width:92vw;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove();},3600);}catch(e){}}
+window.WraithHunt={missions:MISSIONS,cosmetics:COSMETICS,load:function(){return ensureWeek(load());},progress:progress,claim:claim,buyCosmetic:buyCosmetic,weekId:weekId,toast:toast};
+})();
+</script>
+<script>(function(){if(!window.WraithHunt)return;var msg=document.getElementById('bhMsg');if(!msg)return;var last='';
+function check(){var t=msg.textContent||'';if(t===last)return;last=t;
+ if(/break|broken|part/i.test(t)&&/horn|tail/i.test(t))WraithHunt.progress('delve_parts',1);
+ if(/finish|down|slain|beast.*\+60|\+60/i.test(t))WraithHunt.progress('delve_beast',1);}
+if(window.MutationObserver)new MutationObserver(check).observe(msg,{childList:true,characterData:true,subtree:true});
+})();</script>
+<!-- swvp-style-mix-2026-12-16: Nintendo clean + PS cinematic + Sega loud, Savage Wraith own -->
+<style id="swvp-style-mix">
+:root{--sw-red:#e11d2e;--sw-violet:#7c3aed;--sw-black:#07060a;--sw-white:#fff;--sw-core:#22ff88;--sw-radius:18px;--sw-gap:14px}
+body{background:radial-gradient(1200px 600px at 50% -10%,rgba(124,58,237,.28),transparent 60%),radial-gradient(900px 500px at 90% 110%,rgba(225,29,46,.18),transparent 55%),var(--sw-black)}
+button,.card,[class*="Card"]{border-radius:var(--sw-radius)}
+.swAchToast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:99999;background:linear-gradient(135deg,#15101f,#2a0f2e);color:#fff;border:2px solid var(--sw-core);border-radius:16px;padding:12px 18px;font:700 15px system-ui;box-shadow:0 0 24px rgba(34,255,136,.45),0 12px 32px rgba(0,0,0,.6);transition:transform .35s cubic-bezier(.2,1.4,.4,1);max-width:92vw;text-align:center}
+.swAchToast.show{transform:translate(-50%,0)}
+.swScorePop{position:fixed;z-index:99998;color:var(--sw-core);font:900 22px system-ui;text-shadow:0 0 12px rgba(34,255,136,.8),2px 2px 0 #000;pointer-events:none;animation:swPop 1s ease-out forwards}
+@keyframes swPop{0%{opacity:0;transform:translateY(10px) scale(.7)}25%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+#swSting{position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 45%,rgba(124,58,237,.5),#07060a 70%);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#swSting b{font:900 clamp(44px,12vw,110px) system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sw-violet),0 0 42px var(--sw-red),4px 4px 0 var(--sw-red);animation:swStingIn .7s cubic-bezier(.2,1.6,.4,1)}
+#swSting small{position:absolute;bottom:12%;color:#cfc7e6;font:600 13px system-ui}
+@keyframes swStingIn{0%{transform:scale(2.4);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:scale(1)}}
+.swActRow{display:flex;gap:var(--sw-gap);flex-wrap:wrap;margin:14px}
+.swActCard{flex:1 1 180px;background:linear-gradient(160deg,rgba(124,58,237,.28),rgba(10,8,16,.92));border:1px solid rgba(255,255,255,.16);border-radius:var(--sw-radius);padding:16px;color:#fff;cursor:pointer;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.swActCard:hover{border-color:var(--sw-core);box-shadow:0 0 18px rgba(34,255,136,.35)}
+.swActCard b{display:block;font-size:17px;margin-bottom:6px}.swActCard span{opacity:.85;font-size:13px}
+</style>
+<script>
+(function(){if(window.WraithAch)return;
+var DEFS=[{id:'first_chant',icon:'👥',name:'Crowd Favorite',desc:'Trigger your first CROWD CHANT'},{id:'part_break',icon:'🦖',name:'Breaker',desc:'Break a boss part in Delve'},{id:'hunt_claim',icon:'🎯',name:'Hunter',desc:'Claim a Loot Hunt mission'},{id:'controller',icon:'🎮',name:'Console Mode',desc:'Connect a controller'},{id:'beat_squad',icon:'🥁',name:'Beat Commander',desc:'Win with Beat Squad'},{id:'sting',icon:'⚡',name:'Watch It Exist',desc:'See the VANIX sting'}];
+function load(){try{return JSON.parse(localStorage.getItem('wraith_ach_v1')||'{}')}catch(e){return{}}}
+function save(s){try{localStorage.setItem('wraith_ach_v1',JSON.stringify(s))}catch(e){}}
+function toast(a){var t=document.createElement('div');t.className='swAchToast';t.textContent='🏆 '+a.icon+' '+a.name+' — '+a.desc;document.body.appendChild(t);requestAnimationFrame(function(){t.classList.add('show')});setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove()},400)},3400);
+ var p=document.createElement('div');p.className='swScorePop';p.textContent='+ACHIEVEMENT';p.style.left='50%';p.style.bottom='90px';document.body.appendChild(p);setTimeout(function(){p.remove()},1050);}
+function unlock(id){var s=load();if(s[id])return false;var a=DEFS.filter(function(d){return d.id===id})[0];if(!a)return false;s[id]=Date.now();save(s);toast(a);return true;}
+window.WraithAch={defs:DEFS,load:load,unlock:unlock};
+window.addEventListener('gamepadconnected',function(){unlock('controller')});
+/* watch existing game text for events */
+var seen={};
+function scan(txt){if(!txt)return;
+ if(txt.indexOf('CROWD CHANT')>=0)unlock('first_chant');
+ if(/part|HORN|TAIL/i.test(txt)&&/break|\+25|drop/i.test(txt))unlock('part_break');
+ if(txt.indexOf('FOE DOWN')>=0)unlock('beat_squad');}
+if(window.MutationObserver&&document.body){new MutationObserver(function(ms){ms.forEach(function(m){scan(m.target&&m.target.textContent)})}).observe(document.body,{childList:true,characterData:true,subtree:true});}
+/* hunt claim via storage poll */
+setInterval(function(){try{var h=JSON.parse(localStorage.getItem('wraith_hunt_v1')||'{}');if(h.claimed&&Object.keys(h.claimed).length)unlock('hunt_claim');}catch(e){}},4000);
+})();
+</script>
+
+<style id="delve-gyro-2026-12-17">
+#delveGyroBtn{background:#111;color:#ffd94d;border:2px solid #fc3;border-radius:8px;font-weight:800;cursor:pointer;min-height:44px;padding:6px 10px;font-size:12px;letter-spacing:1px}
+#delveGyroBtn.on{border-color:#39d353;color:#39d353}
+</style>
+<script>
+/* DELVE GYRO (Cee 2026-12-17): optional tilt look/move, moved from Town.
+   FP view: tilt turns FP.yaw / FP.pitch (same fields drag-look writes).
+   Classic view: tilt dispatches the existing arrow keys (move).
+   Permission button + calibration; fallback = drag/buttons/keys as before.
+   DOM-faithful: every lookup may be null. */
+(function(){
+  var KEY='wraith_delve_gyro',DEAD=4,FULL=30;
+  var on=false,want=false,denied=false,zeroG=NaN,zeroB=NaN,lastYaw=0,held={};
+  function avail(){return typeof window!=='undefined'&&typeof window.DeviceOrientationEvent!=='undefined';}
+  function btn(){return document.getElementById('delveGyroBtn');}
+  function show(){
+    var b=btn();if(!b)return;
+    b.textContent=denied?'📱 GYRO: NOT ALLOWED':(on?'📱 GYRO: ON':(want?'📱 GYRO: TAP TO ALLOW':'📱 GYRO: OFF'));
+    if(b.classList)b.classList.toggle('on',!!on);
+  }
+  function save(v){try{localStorage.setItem(KEY,v?'1':'0');}catch(e){}}
+  function load(){try{return localStorage.getItem(KEY)==='1';}catch(e){return false;}}
+  function key(code,down){
+    if(!!held[code]===!!down)return;held[code]=!!down;
+    try{document.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:code,key:code,bubbles:true}));}catch(e){}
+  }
+  function clearKeys(){['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].forEach(function(c){key(c,false);});}
+  function norm(t){return Math.abs(t)<=DEAD?0:Math.min(1,(Math.abs(t)-DEAD)/(FULL-DEAD))*(t<0?-1:1);}
+  function handle(e){
+    if(!on||!e||typeof e.gamma!=='number'||!isFinite(e.gamma))return;
+    var beta=(typeof e.beta==='number'&&isFinite(e.beta))?e.beta:0;
+    if(!isFinite(zeroG)){zeroG=e.gamma;zeroB=beta;lastYaw=0;return;}
+    var gx=norm(Math.max(-90,Math.min(90,e.gamma-zeroG)));
+    var gy=norm(Math.max(-90,Math.min(90,beta-zeroB)));
+    var FP=window.__delveFP;
+    if(FP&&FP.on){
+      clearKeys();
+      var target=gx*0.9; /* tilt = look offset, smoothed */
+      FP.yaw+=(target-lastYaw)*0.35;lastYaw+=(target-lastYaw)*0.35;
+      FP.pitch=Math.max(-1.2,Math.min(1.2,-gy*0.8));
+    }else{
+      key('ArrowLeft',gx<-0.25);key('ArrowRight',gx>0.25);
+      key('ArrowUp',gy<-0.35);key('ArrowDown',gy>0.35);
+    }
+  }
+  function enable(){zeroG=NaN;zeroB=NaN;lastYaw=0;on=true;want=false;denied=false;save(true);show();}
+  function disable(){on=false;want=false;clearKeys();save(false);show();}
+  function toggle(){
+    if(on){disable();return;}
+    if(!avail()){denied=true;show();return;}
+    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+      try{
+        DeviceOrientationEvent.requestPermission().then(function(res){
+          if(res==='granted')enable();else{denied=true;want=false;show();}
+        }).catch(function(){denied=true;want=false;show();});
+      }catch(err){denied=true;want=false;show();}
+    }else enable();
+  }
+  var bar=document.getElementById('ckToolbar');
+  if(bar&&!btn()){
+    var b=document.createElement('button');b.id='delveGyroBtn';b.type='button';
+    b.textContent='📱 GYRO: OFF';b.setAttribute('aria-label','Toggle gyro tilt look and move');
+    b.onclick=toggle;bar.appendChild(b);
+  }
+  if(avail())window.addEventListener('deviceorientation',handle);
+  if(load()&&avail()){
+    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')want=true;
+    else enable();
+  }
+  show();
+  window.__delveGyro={handle:handle,toggle:toggle,state:function(){return{on:on,want:want,denied:denied,held:Object.assign({},held)};}};
+})();
+</script>
+
+<style id="fit-sweep-2026-12-18">
+/* FIT SWEEP 2026-12-18 (Cee hit the same screen-fit bug game by game
+   2026-12-17; same additive pattern as Town/Showdown, disk-only).
+   Layout only: no gameplay, economy, characters or input mapping. */
+
+/* Delve/multi-mode layout already fits (contain stage, letterbox-
+   aware taps, gyro buttons 2026-12-17) — only the missing
+   viewport-fit companion pieces: safe-area insets so pads/HUD/menus
+   clear the notch in landscape, and small-screen menu buttons. */
+html,body{max-width:100vw;overflow-x:hidden}
+#hud,#hud2,#hud3{flex-wrap:wrap;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+#hud>*,#hud2>*,#hud3>*{min-width:0}
+#ctl,#pad,#spad{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#megaSel,#modeSel{max-height:100dvh;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#megaSel .mode-row button,#modeSel .mode-row button{min-width:min(220px,86vw)}
+
+</style>
+<script>
+/* FIT SWEEP 2026-12-18: refit on viewport changes (rotate/fullscreen/
+   browser chrome show-hide). DOM-faithful: no element lookups at all. */
+(function(){
+  function refit(){try{window.dispatchEvent(new Event('resize'));}catch(e){}}
+  function later(){if(window.requestAnimationFrame)window.requestAnimationFrame(refit);setTimeout(refit,60);setTimeout(refit,320);}
+  window.addEventListener('orientationchange',later);
+  document.addEventListener('fullscreenchange',later);
+  if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',later);
+})();
+</script>
 </body></html>

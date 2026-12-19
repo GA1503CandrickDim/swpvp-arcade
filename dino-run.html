@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>DINO RUN — Wraith's Arcade</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -1680,5 +1680,36 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </script>
 
 <script src="/swpvp-skins.js" defer></script>
+
+<style id="fit-sweep-2026-12-18">
+/* FIT SWEEP 2026-12-18 (Cee hit the same screen-fit bug game by game
+   2026-12-17; same additive pattern as Town/Showdown, disk-only).
+   Layout only: no gameplay, economy, characters or input mapping. */
+
+html,body{max-width:100vw;overflow-x:hidden}
+body{height:100vh;height:100dvh;max-height:100dvh}
+.wrap{flex:1 1 auto;min-height:0;width:100%;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.stage{flex:1 1 auto;min-height:0}
+.stage canvas{width:100%;height:100%;object-fit:contain}
+.hud{flex:0 0 auto;font-size:clamp(11px,3vw,14px)}
+.hud span{min-width:0}
+.controls{flex:0 0 auto}
+.controls button{min-height:52px}
+.retro-pad{flex:0 0 auto}
+.back{flex:0 0 auto;margin-top:6px}
+@media (orientation:landscape) and (max-height:560px){.back{margin-top:2px;font-size:11px}.controls button{min-height:48px}}
+
+</style>
+<script>
+/* FIT SWEEP 2026-12-18: refit on viewport changes (rotate/fullscreen/
+   browser chrome show-hide). DOM-faithful: no element lookups at all. */
+(function(){
+  function refit(){try{window.dispatchEvent(new Event('resize'));}catch(e){}}
+  function later(){if(window.requestAnimationFrame)window.requestAnimationFrame(refit);setTimeout(refit,60);setTimeout(refit,320);}
+  window.addEventListener('orientationchange',later);
+  document.addEventListener('fullscreenchange',later);
+  if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',later);
+})();
+</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>WRAITH PINBALL</title><style>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>WRAITH PINBALL</title><style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#07070c;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
 /* MOBILE FIT (2026-11-22): never scroll sideways on phones — a wide canvas
@@ -819,4 +819,45 @@ body.arc-quality-high canvas{animation:arcAura 5s ease-in-out infinite}body.arc-
 </script>
 
 <script src="/swpvp-skins.js" defer></script>
+
+<style id="fit-sweep-2026-12-18">
+/* FIT SWEEP 2026-12-18 (Cee hit the same screen-fit bug game by game
+   2026-12-17; same additive pattern as Town/Showdown, disk-only).
+   Layout only: no gameplay, economy, characters or input mapping. */
+
+/* Table was width-capped only: landscape (300px wide = 480px tall)
+   overflowed short viewports, portrait reserved 400px of chrome and
+   shrank the table. Now sized by leftover height, aspect preserved
+   (element box = image box), so flipper tap halves stay exact.
+   Page still scrolls below the game (hint/ion box reachable). */
+html,body{max-width:100vw;overflow-x:hidden}
+body{min-height:100vh;min-height:100dvh}
+.wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#hud{flex-wrap:wrap;font-size:clamp(11px,3vw,13px)}
+#hud>*{min-width:0}
+#tableWrap{width:min(100%,420px,calc((100dvh - 245px)*0.625))}
+#ctl{padding-bottom:env(safe-area-inset-bottom)}
+#ctl button{min-height:52px}
+@media (orientation:landscape) and (max-height:560px){
+ #ckBest{display:none}
+ body{padding-top:62px!important}
+ #hint{display:none}
+ #msg{margin:0 0 2px}
+ #tableWrap{width:min(420px,calc((100dvh - 180px)*0.625))}
+ #ctl{margin-top:6px}
+ #ctl button{min-height:48px}
+}
+
+</style>
+<script>
+/* FIT SWEEP 2026-12-18: refit on viewport changes (rotate/fullscreen/
+   browser chrome show-hide). DOM-faithful: no element lookups at all. */
+(function(){
+  function refit(){try{window.dispatchEvent(new Event('resize'));}catch(e){}}
+  function later(){if(window.requestAnimationFrame)window.requestAnimationFrame(refit);setTimeout(refit,60);setTimeout(refit,320);}
+  window.addEventListener('orientationchange',later);
+  document.addEventListener('fullscreenchange',later);
+  if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',later);
+})();
+</script>
 </body></html>

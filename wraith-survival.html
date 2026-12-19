@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>WRAITH STAND + BRAWL — Wraith's Arcade</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>WRAITH STAND + BRAWL — Wraith's Arcade</title>
 <!-- MERGED 2026-11-03 (Cee: "vanix fight becomes stand + brawl"): Classic Fight (former standalone file, SHA-1 374b39f6) + Stand+Brawl (SHA-1 3610858b) in one file. Top select: CLASSIC FIGHT / STAND / DEFENSE (team modes live inside the picker). Renames: fight goModeSelect -> goFightModeSelect, ids modeSel/padNote/brightBtn -> fModeSel / fPadNote / fBrightBtn; survival brightness -> sApplyBrightness / sCycleBrightness / S_BRIGHT_LEVELS; survival duplicate pad helpers removed (fight's identical copies stay); one shared goHub. Brawl roster 7 -> 29 (Fight heroes ported, baseline stats). -->
 <style>
 *{box-sizing:border-box}
@@ -754,6 +754,12 @@ else if(n==='MACHAIRA'){ctx.strokeStyle='#39d353';ctx.lineWidth=2.5;ctx.beginPat
 else if(n==='ICARON'){ctx.strokeStyle='#c07dff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(12,-34,13,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(12,-47);ctx.lineTo(16,-38);ctx.lineTo(8,-38);ctx.closePath();ctx.stroke();ctx.fillStyle='#c07dff';ctx.beginPath();ctx.arc(2,-44,1.5,0,7);ctx.fill();ctx.beginPath();ctx.arc(22,-24,1.5,0,7);ctx.fill();}
 else if(n==='ASTONYX'){ctx.fillStyle='#2a1440';ctx.beginPath();ctx.moveTo(4,-20);ctx.lineTo(-14,-44);ctx.lineTo(-4,-20);ctx.lineTo(-16,-32);ctx.lineTo(2,-12);ctx.closePath();ctx.fill();ctx.strokeStyle='#a855f7';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(4,-20);ctx.lineTo(-14,-44);ctx.moveTo(4,-20);ctx.lineTo(-16,-32);ctx.stroke();}
 else if(n==='SYMBIOS'){ctx.save();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1;ctx.shadowColor='#fff';ctx.shadowBlur=4;var HX=0,HY=-36,V=[[-10,-44],[-13,-28],[10,-44],[13,-28],[-8,-48],[8,-48],[-15,-36],[15,-36],[0,-50]];for(var vi=0;vi<V.length;vi++){ctx.beginPath();ctx.moveTo(HX,HY);ctx.lineTo(V[vi][0],V[vi][1]);ctx.stroke();}ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(HX,HY,2,0,7);ctx.fill();ctx.restore();}
+else if(n==='KAVIO'){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(12,-32,17,-1.2,1.2);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.arc(12,-32,17,0,7);ctx.fill();}
+else if(n==='AETHERIS'){ctx.fillStyle='rgba(57,211,83,.65)';ctx.fillRect(-2,-46,6,6);ctx.fillRect(18,-30,6,6);ctx.fillRect(6,-18,6,6);ctx.strokeStyle='#39d353';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(12,-32,15,0,7);ctx.stroke();}
+else if(n==='BALLOON GUY'){ctx.strokeStyle='#ff9a1e';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(8,-30,20,13,0,0,7);ctx.stroke();ctx.fillStyle='rgba(255,154,30,.22)';ctx.beginPath();ctx.ellipse(8,-30,20,13,0,0,7);ctx.fill();}
+else if(n==='ASTERION VEYL'){ctx.strokeStyle='#c9a6ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(8,-32,18,0,7);ctx.stroke();ctx.fillStyle='#fff';for(var _ai2=0;_ai2<5;_ai2++){var _aa2=t+_ai2*1.2566;ctx.beginPath();ctx.arc(8+Math.cos(_aa2)*18,-32+Math.sin(_aa2)*18,1.8,0,7);ctx.fill();}}
+else if(n==='GLAVIO'){ctx.strokeStyle='rgba(220,235,255,.95)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(10,-34,16,0,7);ctx.stroke();ctx.strokeStyle='#7fa8d8';ctx.lineWidth=1;ctx.strokeRect(3,-44,14,20);ctx.beginPath();ctx.moveTo(6,-37);ctx.lineTo(14,-37);ctx.moveTo(6,-32);ctx.lineTo(14,-32);ctx.moveTo(6,-27);ctx.lineTo(12,-27);ctx.stroke();}
+else if(n==='SORROW'){ctx.strokeStyle='#b8bcc2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-2,-48);ctx.lineTo(22,-20);ctx.moveTo(22,-48);ctx.lineTo(-2,-20);ctx.stroke();ctx.fillStyle='rgba(57,255,106,.8)';ctx.beginPath();ctx.arc(10,-34,2.6,0,7);ctx.fill();}
 }else{
 var u=1.6,/* same NO-HEAD fix as drawF: u was 1.6*sc but blockFx runs inside drawF's scaled ctx, so vector block art would double-scale on the select stage. Fight (sc=1) unchanged. */bob=f.walk?Math.sin(f.walk/90)*1.5:0;
 if(n==='GOLD DEMON'){ctx.strokeStyle='#ffd94d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(8*u,-14*u+bob,9*u,-1.4,1.4);ctx.stroke();ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.arc(12*u,-20*u+bob,1*u,0,7);ctx.fill();ctx.beginPath();ctx.arc(14*u,-12*u+bob,1*u,0,7);ctx.fill();ctx.beginPath();ctx.arc(10*u,-8*u+bob,1*u,0,7);ctx.fill();}
@@ -763,6 +769,7 @@ else if(n==='TATTERED'){ctx.fillStyle='rgba(74,42,24,.9)';ctx.beginPath();ctx.mo
 else if(n==='GRAVE WARDEN'){ctx.fillStyle='#27543a';ctx.beginPath();ctx.arc(8*u,-2*u+bob,10*u,3.14,0);ctx.fill();ctx.strokeStyle='#39d353';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(8*u,-2*u+bob,10*u,3.14,0);ctx.stroke();ctx.fillStyle='#39d353';ctx.beginPath();ctx.arc((4+Math.sin(t)*1.5)*u,-16*u+bob,1*u,0,7);ctx.fill();ctx.beginPath();ctx.arc((12+Math.cos(t)*1.5)*u,-12*u+bob,1*u,0,7);ctx.fill();}
 else if(n==='RUNE WRAITH'){ctx.strokeStyle='#b46bff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-16*u+bob,13*u,0,7);ctx.stroke();ctx.fillStyle='#b46bff';for(var ri=0;ri<4;ri++){var ra=t+ri*1.5708;ctx.beginPath();ctx.arc(Math.cos(ra)*13*u,-16*u+bob+Math.sin(ra)*13*u,1.2*u,0,7);ctx.fill();}}
 else if(n==='LESTES'){ctx.strokeStyle='#ff8c1e';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-16*u+bob,13*u,0,7);ctx.stroke();var _bc2=['#ff4040','#3a86ff','#39d3ff','#bfff00'];for(var bi=0;bi<4;bi++){var ba=-1.5708+bi*1.5708;ctx.fillStyle=_bc2[bi];ctx.beginPath();ctx.arc(Math.cos(ba)*13*u,-16*u+bob+Math.sin(ba)*13*u,2*u,0,7);ctx.fill();}}
+else if(n==='VEX'){ctx.save();ctx.translate(6*u,-17*u+bob);for(var _vi2=-1;_vi2<=1;_vi2++){ctx.save();ctx.rotate(_vi2*.38);ctx.fillStyle='rgba(245,242,230,.94)';ctx.fillRect(-3*u,-10*u,6*u,11*u);ctx.strokeStyle='#2a2a33';ctx.strokeRect(-3*u,-10*u,6*u,11*u);ctx.fillStyle=_vi2===0?'#39d353':'#e11d2e';ctx.beginPath();ctx.arc(0,-4.5*u,1.5*u,0,7);ctx.fill();ctx.restore();}ctx.restore();}
 }
 ctx.restore();}
 function atkPhase(f){/* ATTACK ANIMATION PHASE (2026-11-13) — driven by the fighter's own attack timers (doAtk/atkK/atkT/atkDur + AT table). Returns null when no attack is running, else {k,ph,e}: k=attack kind, ph=0 wind-up / 1 strike / 2 recovery, e=extension amount (0=rest, -0.35=pulled back in wind-up, 1=full extension). Continuous across phases so limbs ease instead of snapping. */
@@ -779,6 +786,7 @@ if(ap.k==='punch'){ctx.strokeStyle='rgba(232,236,255,'+(0.25+0.7*e)+')';ctx.line
 else if(ap.k==='kick'){ctx.strokeStyle='rgba(255,214,90,'+(0.25+0.7*e)+')';ctx.lineWidth=2.2;ctx.shadowColor='#ffd94d';ctx.shadowBlur=7*e;ctx.beginPath();ctx.arc(12*u,-10*u,(14+12*e)*u,-1.1,1.1);ctx.stroke();}
 else if(ap.k==='spec'){ctx.fillStyle='rgba(255,255,255,'+(0.10+0.22*e)+')';ctx.beginPath();ctx.arc(0,-18*u,(12+16*e)*u,0,7);ctx.fill();ctx.strokeStyle=col;ctx.globalAlpha=0.4+0.6*e;ctx.lineWidth=2;ctx.shadowColor=col;ctx.shadowBlur=10*e;ctx.beginPath();ctx.arc(0,-18*u,(11+13*e)*u,0,7);ctx.stroke();ctx.globalAlpha=1;if(ap.ph===1){ctx.fillStyle='rgba(255,255,255,'+(0.30*e)+')';ctx.beginPath();ctx.arc(0,-18*u,(18+8*e)*u,0,7);ctx.fill();}}
 else if(ap.k==='strike'){ctx.strokeStyle='rgba(255,255,255,'+(0.3+0.6*e)+')';ctx.lineWidth=2.4;ctx.shadowColor='#fff';ctx.shadowBlur=8*e;ctx.beginPath();ctx.moveTo(2*u,-26*u);ctx.lineTo((6+16*e)*u,(-10-6*e)*u);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-22*u);ctx.lineTo((4+14*e)*u,(-12-4*e)*u);ctx.stroke();if(ap.ph===1||ap.ph===2){ctx.strokeStyle='rgba(255,255,255,'+(0.8*(1-e*0.5))+')';ctx.lineWidth=2*u;ctx.shadowColor='#fff';ctx.shadowBlur=6*e;ctx.beginPath();ctx.ellipse(6*u,2*u,(10+e*26)*u,(3+e*5)*u,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='rgba(200,200,220,'+(0.5*(1-e))+')';ctx.beginPath();ctx.ellipse((6-e*14)*u,0,3*u,2*u,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse((6+e*14)*u,0,3*u,2*u,0,0,Math.PI*2);ctx.fill();}}}
+if(ap&&ap.ph===1){ctx.fillStyle=col;for(var _qi=0;_qi<6;_qi++){var _qa=-.9+_qi*.36+(Math.random()-.5)*.25,_qr=(15+13*e+Math.random()*5)*u;ctx.globalAlpha=.35+.55*e;ctx.beginPath();ctx.arc(8*u+Math.cos(_qa)*_qr,-17*u+Math.sin(_qa)*_qr,(.8+Math.random()*1.1)*u,0,7);ctx.fill();}ctx.globalAlpha=1;}
 if(f.blk){ctx.strokeStyle='rgba(232,236,255,0.5)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(10*u,-18*u,16*u,-1.3,1.3);ctx.stroke();}
 ctx.restore();}
 /* PERF 2026-11-19: pre-rendered glow sprites — shadowBlur is baked once on an
@@ -791,7 +799,7 @@ function _blitGlow(c,x,y,fill,shadow,blur,r){var s=_glowDot(fill,shadow,blur,r);
 function drawF(f,sc){var R=FTR[f.ti],u=1.6,/* NO-HEAD FIX 2026-11-05 (Cee: old characters have no head on selection screen) — u was 1.6*sc, but drawF also scales the ctx by sc, so vector fighters were drawn sc^2 too big on the select stage (sc=2.5) and their heads went off the top of the canvas. u is now a constant; the ctx scale does the sizing. Fight (sc=1) unchanged. */bob=f.walk?Math.sin(f.walk/90)*1.5:0,fd=R.n==='PHARMAKON'?-f.dir:f.dir;/* PHARMAKON-FACING FIX 2026-11-05 (Cee: facing the wrong way) — his sprite natively faces LEFT (beak angles down-left, staff on the left), but drawF assumes native-right; invert his flip so he faces his opponent on both sides. */ctx.save();ctx.translate(f.x,f.y);ctx.scale(fd*sc,sc);if(f.cr)ctx.scale(1,.55);if(f.ko)ctx.rotate(-1.15);if(f.side>0)ctx.globalAlpha=.55;if(f.hit>0&&((performance.now()/90|0)%2===0))ctx.globalAlpha=.5;var ap=atkPhase(f);if(ap&&!f.ko)ctx.translate(ap.e*6,0);if(f.hit>0&&!f.ko)ctx.translate((Math.random()-.5)*4*(f.hit/260),(Math.random()-.5)*2*(f.hit/260));if(f.blk&&!f.ko)ctx.translate(-2.5,0);if(f.ti===8){ctx.fillStyle='#2a1440';ctx.beginPath();ctx.moveTo(-3*u,-18*u+bob);ctx.lineTo(-22*u,-34*u+bob);ctx.lineTo(-15*u,-14*u+bob);ctx.lineTo(-26*u,-22*u+bob);ctx.lineTo(-8*u,-9*u+bob);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(3*u,-18*u+bob);ctx.lineTo(20*u,-30*u+bob);ctx.lineTo(14*u,-13*u+bob);ctx.lineTo(22*u,-19*u+bob);ctx.lineTo(8*u,-9*u+bob);ctx.closePath();ctx.fill();ctx.strokeStyle='#d4af37';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3*u,-18*u+bob);ctx.lineTo(-22*u,-34*u+bob);ctx.moveTo(-3*u,-18*u+bob);ctx.lineTo(-26*u,-22*u+bob);ctx.moveTo(3*u,-18*u+bob);ctx.lineTo(20*u,-30*u+bob);ctx.stroke();ctx.fillStyle='#ff2a2a';ctx.fillRect(-18*u,-26*u+bob,6*u,1*u);ctx.fillRect(12*u,-24*u+bob,6*u,1*u);}
 /* CHARACTER-DOES-THE-ANIMATION (2026-11-15, Cee): during an attack, the stickman pose IS the fighter's body — draw it INSTEAD of the sprite (sprite fighters only; vector fighters already animate their own body, and drawAtkFx is never called for them). Then the slash arcs + trailing fx, and return (skip the sprite/vector body). */
 if(ap&&window.Stickman&&!f.ko&&R.spr){var _im=SPR[R.spr];if(_im&&_im.complete&&_im.naturalWidth>0){var _cp=ap.k==='strike'?'punch':(ap.k==='spec'?'special':ap.k);var _cc=R.spc||'#ffd94d';window.Stickman.draw(ctx,{x:4*u,y:0,size:34*u,color:_cc,pose:_cp,progress:Math.max(0,Math.min(1,(f.atkT||0)/(f.atkDur||1))),dir:1,alpha:0.55+0.45*Math.max(0,ap.e)});if(f.blk)blockFx(f,sc,1);if(f.phase2)phase2Fx(f,R,u);if(R.n==='SORROW')sorrowFxC(f,R,u);drawAtkFx(f,R,u,ap);ctx.restore();return;}}
-if(R.spr){var im=SPR[R.spr];if(im&&im.complete&&im.naturalWidth>0){var sh=58,sw=sh*im.naturalWidth/im.naturalHeight;if(R.n==='KAVIO'&&f.blk)ctx.globalAlpha=.45;if(R.n==='BALLOON GUY'&&f.blk){ctx.save();ctx.scale(1.18,.82);}var _sk=(R.n==='HASHBONE'&&vfSkinSel()==='daredevil')?vfSkinImg():(R.n==='SIGILOS'&&vfSigSkinSel()==='sigilized')?vfSigSkinImg():null;if(_sk){ctx.save();ctx.beginPath();ctx.rect(-sw/2,-sh,sw,sh);ctx.clip();var _s=Math.max(sw/_sk.naturalWidth,sh/_sk.naturalHeight),_dw=_sk.naturalWidth*_s,_dh=_sk.naturalHeight*_s;ctx.drawImage(_sk,-_dw/2,-sh-(_dh-sh)/2,_dw,_dh);ctx.restore();}else{ctx.drawImage(im,-sw/2,-sh,sw,sh);}if(R.n==='BALLOON GUY'){/* BALLOON GUY ARM FIX (2026-11-13): the sprite's right arm ends at the forearm behind the balloon with no hand — draw the missing forearm + white glove over the sprite so both arms read complete. Sprite-local coords (sprite 47x58). */ctx.save();ctx.strokeStyle='#2a2a33';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-11,-28);ctx.lineTo(-11,-20);ctx.stroke();ctx.strokeStyle='#d4af37';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-13,-27);ctx.lineTo(-13,-21);ctx.stroke();ctx.fillStyle='#ece9e4';ctx.strokeStyle='#6e6862';ctx.beginPath();ctx.arc(-11,-18,4.5,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(110,104,98,.7)';ctx.beginPath();ctx.arc(-11,-17.5,2.7,0.4,2.7);ctx.stroke();ctx.restore();}if(R.n==='BALLOON GUY'&&f.blk)ctx.restore();if(R.n==='AETHERIS'&&f.blk){ctx.save();ctx.globalAlpha=.3;ctx.drawImage(im,-sw/2-5,-sh,sw,sh);ctx.drawImage(im,-sw/2+5,-sh,sw,sh);ctx.restore();}if(R.n==='SYMBIOS'&&f.atkK==='spec'&&f.atkT>0){var vp=Math.min(1,f.atkT/300),va=f.atkT<180?f.atkT/180:(f.atkT>400?Math.max(0,1-(f.atkT-400)/170):1);ctx.save();ctx.strokeStyle='rgba(255,255,255,'+(0.9*va)+')';ctx.lineWidth=1.2;ctx.shadowColor='#fff';ctx.shadowBlur=6*va;var HX=0,HY=-36,V=[[-16,-46],[-20,-30],[16,-46],[20,-30],[-12,-52],[12,-52],[-24,-40],[24,-40],[0,-56],[-8,-20],[8,-20]];for(var vi=0;vi<V.length;vi++){ctx.beginPath();ctx.moveTo(HX,HY);ctx.lineTo(V[vi][0]*vp,HY+(V[vi][1]-HY)*vp);ctx.stroke();}ctx.fillStyle='rgba(255,255,255,'+(0.95*va)+')';ctx.beginPath();ctx.arc(HX,HY,2.5*vp+1,0,7);ctx.fill();ctx.restore();}if(R.n==='KAVIO'&&f.atkK==='punch'&&f.atkT>0&&f.atkT<200){ctx.save();ctx.strokeStyle='rgba(228,236,255,0.95)';ctx.lineWidth=2.6;ctx.shadowColor='#dfe8ff';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(18,-30,25,-1.25,0.55);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,0.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(18,-30,20,-1.1,0.4);ctx.stroke();ctx.restore();}if(R.n==='KID'){if(!_blitGlow(ctx,15,-16,'#7CFC00','#39d353',6,2.5)){ctx.save();ctx.fillStyle='#7CFC00';ctx.shadowColor='#39d353';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(15,-16,2.5,0,7);ctx.fill();ctx.restore();}}if(R.n==='LYKO'){if(!_blitGlow(ctx,14,-18,'#39d353','#39d353',6,2.5)){ctx.save();ctx.fillStyle='#39d353';ctx.shadowColor='#39d353';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(14,-18,2.5,0,7);ctx.fill();ctx.restore();}}if(R.n==='MACHAIRA'){var _ms=_glowSpr('machaira',20,function(g){g.strokeStyle='#39d353';g.lineWidth=2;g.shadowColor='#39d353';g.shadowBlur=6;g.beginPath();g.moveTo(-5,0);g.lineTo(5,-8);g.moveTo(-5,0);g.lineTo(5,8);g.stroke();});if(_ms){ctx.drawImage(_ms,-3,-44);}else{ctx.save();ctx.strokeStyle='#39d353';ctx.lineWidth=2;ctx.shadowColor='#39d353';ctx.shadowBlur=6;ctx.beginPath();ctx.moveTo(12,-24);ctx.lineTo(22,-32);ctx.moveTo(12,-24);ctx.lineTo(22,-16);ctx.stroke();ctx.restore();}}
+if(R.spr){var im=SPR[R.spr];if(im&&im.complete&&im.naturalWidth>0){var sh=58,sw=sh*im.naturalWidth/im.naturalHeight;if(R.n==='KAVIO'&&f.blk)ctx.globalAlpha=.45;if(R.n==='BALLOON GUY'&&f.blk){ctx.save();ctx.scale(1.18,.82);}if(ap&&!f.ko){var _ae=Math.max(0,ap.e);ctx.translate(0,-sh/2);ctx.rotate(.07*_ae);ctx.scale(1+.08*_ae,1-.06*_ae);ctx.translate(0,sh/2);}var _sk=(R.n==='HASHBONE'&&vfSkinSel()==='daredevil')?vfSkinImg():(R.n==='SIGILOS'&&vfSigSkinSel()==='sigilized')?vfSigSkinImg():null;if(_sk){ctx.save();ctx.beginPath();ctx.rect(-sw/2,-sh,sw,sh);ctx.clip();var _s=Math.max(sw/_sk.naturalWidth,sh/_sk.naturalHeight),_dw=_sk.naturalWidth*_s,_dh=_sk.naturalHeight*_s;ctx.drawImage(_sk,-_dw/2,-sh-(_dh-sh)/2,_dw,_dh);ctx.restore();}else{ctx.drawImage(im,-sw/2,-sh,sw,sh);}if(R.n==='BALLOON GUY'){/* BALLOON GUY ARM FIX (2026-11-13): the sprite's right arm ends at the forearm behind the balloon with no hand — draw the missing forearm + white glove over the sprite so both arms read complete. Sprite-local coords (sprite 47x58). */ctx.save();ctx.strokeStyle='#2a2a33';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-11,-28);ctx.lineTo(-11,-20);ctx.stroke();ctx.strokeStyle='#d4af37';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-13,-27);ctx.lineTo(-13,-21);ctx.stroke();ctx.fillStyle='#ece9e4';ctx.strokeStyle='#6e6862';ctx.beginPath();ctx.arc(-11,-18,4.5,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(110,104,98,.7)';ctx.beginPath();ctx.arc(-11,-17.5,2.7,0.4,2.7);ctx.stroke();ctx.restore();}if(R.n==='BALLOON GUY'&&f.blk)ctx.restore();if(R.n==='AETHERIS'&&f.blk){ctx.save();ctx.globalAlpha=.3;ctx.drawImage(im,-sw/2-5,-sh,sw,sh);ctx.drawImage(im,-sw/2+5,-sh,sw,sh);ctx.restore();}if(R.n==='SYMBIOS'&&f.atkK==='spec'&&f.atkT>0){var vp=Math.min(1,f.atkT/300),va=f.atkT<180?f.atkT/180:(f.atkT>400?Math.max(0,1-(f.atkT-400)/170):1);ctx.save();ctx.strokeStyle='rgba(255,255,255,'+(0.9*va)+')';ctx.lineWidth=1.2;ctx.shadowColor='#fff';ctx.shadowBlur=6*va;var HX=0,HY=-36,V=[[-16,-46],[-20,-30],[16,-46],[20,-30],[-12,-52],[12,-52],[-24,-40],[24,-40],[0,-56],[-8,-20],[8,-20]];for(var vi=0;vi<V.length;vi++){ctx.beginPath();ctx.moveTo(HX,HY);ctx.lineTo(V[vi][0]*vp,HY+(V[vi][1]-HY)*vp);ctx.stroke();}ctx.fillStyle='rgba(255,255,255,'+(0.95*va)+')';ctx.beginPath();ctx.arc(HX,HY,2.5*vp+1,0,7);ctx.fill();ctx.restore();}if(R.n==='KAVIO'&&f.atkK==='punch'&&f.atkT>0&&f.atkT<200){ctx.save();ctx.strokeStyle='rgba(228,236,255,0.95)';ctx.lineWidth=2.6;ctx.shadowColor='#dfe8ff';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(18,-30,25,-1.25,0.55);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,0.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(18,-30,20,-1.1,0.4);ctx.stroke();ctx.restore();}if(R.n==='KID'){if(!_blitGlow(ctx,15,-16,'#7CFC00','#39d353',6,2.5)){ctx.save();ctx.fillStyle='#7CFC00';ctx.shadowColor='#39d353';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(15,-16,2.5,0,7);ctx.fill();ctx.restore();}}if(R.n==='LYKO'){if(!_blitGlow(ctx,14,-18,'#39d353','#39d353',6,2.5)){ctx.save();ctx.fillStyle='#39d353';ctx.shadowColor='#39d353';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(14,-18,2.5,0,7);ctx.fill();ctx.restore();}}if(R.n==='MACHAIRA'){var _ms=_glowSpr('machaira',20,function(g){g.strokeStyle='#39d353';g.lineWidth=2;g.shadowColor='#39d353';g.shadowBlur=6;g.beginPath();g.moveTo(-5,0);g.lineTo(5,-8);g.moveTo(-5,0);g.lineTo(5,8);g.stroke();});if(_ms){ctx.drawImage(_ms,-3,-44);}else{ctx.save();ctx.strokeStyle='#39d353';ctx.lineWidth=2;ctx.shadowColor='#39d353';ctx.shadowBlur=6;ctx.beginPath();ctx.moveTo(12,-24);ctx.lineTo(22,-32);ctx.moveTo(12,-24);ctx.lineTo(22,-16);ctx.stroke();ctx.restore();}}
 /* FACING-CUE FIX 2026-11-04 (Cee: some fighters only face one way — front-facing/symmetric art flips invisibly). Same pattern as the 2026-11-03 fix (KID/LYKO/MACHAIRA): a small glowing dot on the facing side (+x, the flip axis makes it track direction). Added only for sprite fighters whose art is front-on/symmetric — audited by eye from the sprite images: SIGILOS, CHRYSOKERAS, EREBAR, AETHERIS, GRINNOIR, ASTONYX, HARPAX, BALLOON GUY, SYMBIOS. Left alone (flip already reads): NYXAR (staff), HASHBONE (profile + scythe), NIGHTWRAITH1 (sword), GRIM (book/orb swap), KAVIO (revolver), WRIGHTSMITH (axe), HIPPOTHANATOS (profile), PHARMAKON (staff), ICARON (staff/blade swap); vector fighters are asymmetric by construction. */
 /* CORRECTION 2026-11-05 (Cee: PHARMAKON faces the wrong way) — the 2026-11-04 audit was WRONG about PHARMAKON: his sprite natively faces LEFT (beak angles down-left, staff on the left), so drawF's native-right flip made him face AWAY from his opponent on both sides. Fixed by inverting his flip in drawF (classic fight + select stage) and in the Brawl/top-down draw (MOBA/3V3). Audit of the other 20 sprite fighters (contact-sheet + 3x zooms of HASHBONE/HIPPOTHANATOS/PHARMAKON): HASHBONE's profile faces RIGHT, HIPPOTHANATOS's skull is front-facing — both fine, no other fighter's FACE points left; NYXAR/GRIM/WRIGHTSMITH/SORCERESS have left-side PROPS but front faces, left as-is. */
 if(R.n==='SIGILOS'){if(!_blitGlow(ctx,14,-18,'#c07dff','#c07dff',6,2.5)){ctx.save();ctx.fillStyle='#c07dff';ctx.shadowColor='#c07dff';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(14,-18,2.5,0,7);ctx.fill();ctx.restore();}}
@@ -1775,15 +1783,15 @@ var MODES={
   trio:{id:'trio',label:'3V3',teamSize:3,teamCount:2,tag:false,locked:false,note:'TOP-DOWN BATTLER — attack, super, bushes, last team standing'}
 };
 var ROSTER=[
-  {n:'KAVIO',spr:'kavio',hp:150,spd:1.0,dmg:12,rng:'shot',cd:460,col:'#ffb35c',sup:'FAN SHOT',supc:'#ff9a2e',blade:1,desc:'Revolver fan — 5 shots at once, outlaw blade up close'},
-  {n:'NYXAR',spr:'nyxar',hp:120,spd:1.05,dmg:12,rng:'shot',cd:460,col:'#7fa8d8',sup:'DEBT SIGHT',supc:'#7fa8d8',desc:'Star-bolt ring in every direction'},
-  {n:'SYMBIOS',spr:'symbios',hp:165,spd:0.95,dmg:14,rng:'melee',cd:420,col:'#c07dff',sup:'DRAGON GUIDE',supc:'#c07dff',desc:'3 dragon serpents hunt the enemy'},
+  {n:'KAVIO',spr:'kavio',hp:140,spd:1.05,dmg:12,rng:'shot',cd:430,col:'#ffb35c',sup:'FAN SHOT',supc:'#ff9a2e',blade:1,desc:'Revolver fan — 5 shots at once, outlaw blade up close'},
+  {n:'NYXAR',spr:'nyxar',hp:132,spd:1.12,dmg:13,rng:'shot',cd:460,col:'#7fa8d8',sup:'DEBT SIGHT',supc:'#7fa8d8',desc:'Star-bolt ring in every direction'},
+  {n:'SYMBIOS',spr:'symbios',hp:158,spd:0.95,dmg:13,rng:'melee',cd:450,col:'#c07dff',sup:'DRAGON GUIDE',supc:'#c07dff',desc:'3 dragon serpents hunt the enemy'},
   {n:'HARPAX',spr:'harpax',hp:150,spd:0.95,dmg:13,rng:'melee',cd:430,col:'#ff8c1a',sup:'AXE QUAKE',supc:'#ffb35c',desc:'Spinning axe hits everyone close'},
   {n:'WRIGHTSMITH',spr:'wrightsmith',hp:142,spd:1.0,dmg:12,rng:'melee',cd:430,col:'#e8e8e8',sup:'SHUSH',supc:'#e8e8e8',desc:'Silence wave hurts + slows all near'},
   {n:'ASTONYX',spr:'astonyx',hp:142,spd:1.0,dmg:12,rng:'melee',cd:430,col:'#b06fd8',sup:'DEMON THRONE',supc:'#b06fd8',desc:'Demon wings burst — hits everyone close'},
-  {n:'LESTES',spr:'lestes',hood:'#ff8c1e',mask:'#2a1f18',eye:'#ffe27a',hp:150,spd:1.0,dmg:12,rng:'melee',cd:460,col:'#ff8c1e',sup:'BELT SHIFT',supc:'#ff8c1e',desc:'Belt spheres — BEAR/WOLF/HAWK/FIREFLY, MECHA suits the AEGIS'},
+  {n:'LESTES',spr:'lestes',hood:'#ff8c1e',mask:'#2a1f18',eye:'#ffe27a',hp:148,spd:1.05,dmg:11,rng:'melee',cd:430,col:'#ff8c1e',sup:'BELT SHIFT',supc:'#ff8c1e',desc:'Belt spheres — BEAR/WOLF/HAWK/FIREFLY, MECHA suits the AEGIS'},
   {n:'ASTERION VEYL',spr:'asterion',hood:'#7a1020',mask:'#f0e0d0',eye:'#3a86ff',hp:150,spd:1.1,dmg:12,rng:'melee',cd:460,col:'#e63946',sup:'ABSOLUTE DECREE',supc:'#e63946',desc:'Curse Restraint — a binding decree, strong because it has a price'},
-  {n:'GLAVIO',spr:'glavio',hood:'#5a6270',mask:'#101820',eye:'#bfe9ff',hp:150,spd:1.1,dmg:12,rng:'melee',cd:460,col:'#7fd4ff',sup:'SECONDHAND',supc:'#7fd4ff',desc:'Halo vortex burst — stolen power that still doesn\'t fully obey'},
+  {n:'GLAVIO',spr:'glavio',hood:'#5a6270',mask:'#101820',eye:'#bfe9ff',hp:152,spd:1.05,dmg:12,rng:'melee',cd:460,col:'#7fd4ff',sup:'SECONDHAND',supc:'#7fd4ff',desc:'Halo vortex burst — stolen power that still doesn\'t fully obey'},
   {n:'VEX',hood:'#14141c',mask:'#f2ead8',eye:'#39ff6a',hp:150,spd:1.1,dmg:12,rng:'melee',cd:460,col:'#39ff6a',sup:'WILD CARD',supc:'#39ff6a',desc:'Card fan — the card that lands decides: damage, stun, or a heal. Even he doesn\'t know'},
   {n:'SORROW',spr:'sorrow',hood:'#14141c',mask:'#e8e2d8',eye:'#b46bff',hp:170,spd:0.9,dmg:15,rng:'melee',cd:500,col:'#8a5cff',sup:'SHUN GOKU SORROW',supc:'#8a5cff',desc:'15 hits — Mourn guards his grief, Wrath burns his rage; both only in Fusion'},
 /* BEEFY PASS (2026-12-07, Cee): hero HP x1.5 across FTR/ROSTER/HEROES/FPS,
@@ -1799,14 +1807,14 @@ var ROSTER=[
    * (hood + mask + glowing eyes, Fight colours) instead of a bare circle.
    * LESTES has spr:'lestes' but no sprite data anywhere, so he draws vector too.
    * AETHERIS reuses the Fight <img> via the loadSpr fallback below. */
-  {n:'GOLD DEMON',hood:'#0a0a0e',mask:'#54451c',eye:'#ffcc33',hp:150,spd:1.0,dmg:12,rng:'melee',cd:460,col:'#ffd94d',sup:'GOLD FLURRY',supc:'#ffd94d',desc:'Gold-trimmed striker — GOLD FLURRY'},
-  {n:'THRONE KEEPER',hood:'#2c3a5e',mask:'#ded8c4',eye:'#a9c6e8',hp:150,spd:1.0,dmg:12,rng:'melee',cd:460,col:'#7fa8d8',sup:'SWORD TEMPEST',supc:'#7fa8d8',desc:'Crowned keeper — SWORD TEMPEST'},
-  {n:'WHITE MASK',hood:'#565660',mask:'#f7f4ec',eye:'#ff4040',hp:150,spd:1.0,dmg:12,rng:'melee',cd:460,col:'#ff6b5a',sup:'CRACK PULSE',supc:'#ff6b5a',desc:'Cracked mask — CRACK PULSE'},
-  {n:'TATTERED',hood:'#4a2a18',mask:'#2a1f18',eye:'#ff8c1e',hp:150,spd:1.0,dmg:12,rng:'melee',cd:460,col:'#ff5a1e',sup:'TATTER ROAR',supc:'#ff5a1e',desc:'Tattered brawler — TATTER ROAR'},
+  {n:'GOLD DEMON',hood:'#0a0a0e',mask:'#54451c',eye:'#ffcc33',hp:162,spd:0.92,dmg:13,rng:'melee',cd:480,col:'#ffd94d',sup:'GOLD FLURRY',supc:'#ffd94d',desc:'Gold-trimmed striker — GOLD FLURRY'},
+  {n:'THRONE KEEPER',hood:'#2c3a5e',mask:'#ded8c4',eye:'#a9c6e8',hp:165,spd:0.9,dmg:12,rng:'melee',cd:460,col:'#7fa8d8',sup:'SWORD TEMPEST',supc:'#7fa8d8',desc:'Crowned keeper — SWORD TEMPEST'},
+  {n:'WHITE MASK',hood:'#565660',mask:'#f7f4ec',eye:'#ff4040',hp:138,spd:1.15,dmg:11,rng:'melee',cd:430,col:'#ff6b5a',sup:'CRACK PULSE',supc:'#ff6b5a',desc:'Cracked mask — CRACK PULSE'},
+  {n:'TATTERED',hood:'#4a2a18',mask:'#2a1f18',eye:'#ff8c1e',hp:158,spd:0.95,dmg:13,rng:'melee',cd:480,col:'#ff5a1e',sup:'TATTER ROAR',supc:'#ff5a1e',desc:'Tattered brawler — TATTER ROAR'},
   {n:'GRAVE WARDEN',hood:'#27543a',mask:'#5a6b52',eye:'#39d353',hp:159,spd:0.9,dmg:14,rng:'melee',cd:460,col:'#39d353',sup:'GRAVE SURGE',supc:'#39d353',desc:'Bulky warden — GRAVE SURGE'},
   {n:'RUNE WRAITH',hood:'#2a2140',mask:'#3a3348',eye:'#b46bff',hp:147,spd:1.15,dmg:11,rng:'melee',cd:460,col:'#c07dff',sup:'RUNE FLARE',supc:'#c07dff',desc:'Rune swordsman — RUNE FLARE'},
-  {n:'GRIM',spr:'grim',hp:150,spd:1.0,dmg:12,rng:'melee',cd:460,col:'#ff2a6b',sup:'MISMATCH BEAM',supc:'#ff2a6b',locked:1,desc:'The boss, unleashed — MISMATCH BEAM'},
-  {n:'NIGHTWRAITH1',spr:'nightwraith1',hp:150,spd:1.0,dmg:12,rng:'melee',cd:460,col:'#b46bff',sup:'MOON SLASH',supc:'#b46bff',desc:'Moon slasher — MOON SLASH'},
+  {n:'GRIM',spr:'grim',hp:160,spd:0.88,dmg:14,rng:'melee',cd:500,col:'#ff2a6b',sup:'MISMATCH BEAM',supc:'#ff2a6b',locked:1,desc:'The boss, unleashed — MISMATCH BEAM'},
+  {n:'NIGHTWRAITH1',spr:'nightwraith1',hp:140,spd:1.18,dmg:11,rng:'melee',cd:440,col:'#b46bff',sup:'MOON SLASH',supc:'#b46bff',desc:'Moon slasher — MOON SLASH'},
   {n:'CHRYSOKERAS',spr:'chrysokeras',hp:158,spd:0.95,dmg:13,rng:'melee',cd:460,col:'#ffd94d',sup:'GOLD LEAK',supc:'#ffd94d',desc:'Golden horn — GOLD LEAK'},
   {n:'SIGILOS',spr:'sigilos',hp:150,spd:1.05,dmg:12,rng:'melee',cd:460,col:'#c07dff',sup:'TRUE NAME',supc:'#c07dff',desc:'Sigil mage — TRUE NAME'},
   {n:'EREBAR',spr:'erebar',hp:162,spd:0.9,dmg:13,rng:'melee',cd:460,col:'#39d353',sup:'FERRY FARE',supc:'#39d353',desc:'Ferryman of the dead — FERRY FARE'},
@@ -1815,9 +1823,9 @@ var ROSTER=[
   {n:'HASHBONE',spr:'hashbone',hp:156,spd:1.0,dmg:13,rng:'shot',cd:460,col:'#ff5a5a',sup:'SCYTHE CHAIN',supc:'#ff5a5a',desc:'Reaper scythe — SCYTHE CHAIN'},
   {n:'BALLOON GUY',spr:'balloonguy',hp:180,spd:0.85,dmg:11,rng:'melee',cd:460,col:'#ff9a1e',sup:'SOFT BOUNCE',supc:'#ff9a1e',desc:'Big soft tank — SOFT BOUNCE'},
   {n:'KID',spr:'kid',hp:142,spd:1.15,dmg:12,rng:'shot',cd:460,col:'#ff5a1e',sup:'FIRE BEND',supc:'#ff5a1e',desc:'Flame kid — FIRE BEND'},
-  {n:'LYKO',spr:'lykonax',hp:168,spd:0.95,dmg:14,rng:'melee',cd:460,col:'#39d353',sup:'PACK RISE',supc:'#39d353',desc:'Wolf king — PACK RISE'},
-  {n:'HIPPOTHANATOS',spr:'hippothanatos',hp:159,spd:1.05,dmg:13,rng:'shot',cd:460,col:'#ff8c1e',sup:'SOUL SHOT',supc:'#ff8c1e',desc:'Shotgun rider — SOUL SHOT'},
-  {n:'PHARMAKON',spr:'pharmakon',hp:150,spd:1.0,dmg:12,rng:'shot',cd:460,col:'#39d353',sup:'CURE OR PLAGUE',supc:'#39d353',desc:'Plague cannon — CURE OR PLAGUE'},
+  {n:'LYKO',spr:'lykonax',hp:160,spd:0.95,dmg:13,rng:'melee',cd:460,col:'#39d353',sup:'PACK RISE',supc:'#39d353',desc:'Wolf king — PACK RISE'},
+  {n:'HIPPOTHANATOS',spr:'hippothanatos',hp:152,spd:1.0,dmg:13,rng:'shot',cd:460,col:'#ff8c1e',sup:'SOUL SHOT',supc:'#ff8c1e',desc:'Shotgun rider — SOUL SHOT'},
+  {n:'PHARMAKON',spr:'pharmakon',hp:144,spd:1.0,dmg:10,rng:'shot',cd:460,col:'#39d353',sup:'CURE OR PLAGUE',supc:'#39d353',desc:'Plague cannon — CURE OR PLAGUE'},
   {n:'MACHAIRA',spr:'machaira',hp:141,spd:1.25,dmg:11,rng:'melee',cd:460,col:'#39d353',sup:'GREEN FLASH',supc:'#39d353',desc:'Fastest blade — GREEN FLASH'},
   {n:'ICARON',spr:'sorceress',hp:150,spd:1.1,dmg:12,rng:'shot',cd:460,col:'#c07dff',sup:'SKULL HEX',supc:'#c07dff',desc:'Spider sorceress — SKULL HEX'},
 ];
@@ -2567,7 +2575,7 @@ function fireSuper(f){
    * is separate and unchanged. */
   if(mode==='six'||mode==='trio'){
     if((f.charge||0)<100){if(f===P&&P)showMsg('NEED FULL SUPER — LAND HITS TO CHARGE!');return false;}
-    f.charge=0;if(f.n==='SORROW')sorCrackB(f,20);bPlaceCharge(f);
+    f.charge=0;f.supFx=350;addFx(f.x,f.y,'super',f.col);if(f.n==='SORROW')sorCrackB(f,20);bPlaceCharge(f);/* ANIM-FIX 2026-12-17: placed-charge super now sets supFx so every fighter gets special pose+ring in 3v3/6v6 too */
     /* super juice (restored — the early return above skipped it): 3v3 gets the
      * full big-moment juice; 6v6 gets shake only (12 fighters place charges
      * often, so a full flash/freeze would strobe). */
@@ -2879,6 +2887,10 @@ function drawVectorFighter(f){
   if(!_blitGlow(ctx,-3+ex,-3+ey,eye,eye,6,1.8)){ctx.fillStyle=eye;ctx.shadowColor=eye;ctx.shadowBlur=6;ctx.beginPath();ctx.arc(-3+ex,-3+ey,1.8,0,7);ctx.fill();ctx.shadowBlur=0;}
   if(!_blitGlow(ctx,3+ex,-3+ey,eye,eye,6,1.8)){ctx.fillStyle=eye;ctx.shadowColor=eye;ctx.shadowBlur=6;ctx.beginPath();ctx.arc(3+ex,-3+ey,1.8,0,7);ctx.fill();ctx.shadowBlur=0;}ctx.shadowBlur=0;
   ctx.strokeStyle=R.col||'#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Math.cos(f.dir)*10,Math.sin(f.dir)*10);ctx.lineTo(Math.cos(f.dir)*17,Math.sin(f.dir)*17);ctx.stroke();
+ /* ANIM-FIX 2026-12-17: vector fighters animate limbs/flash too, not just a static glyph */
+ var _ap=f.supFx>0?1-f.supFx/350:(f.swing>0?1-f.swing/140:(f.shotT>0?1-f.shotT/120:0));
+ if(_ap>0){var _e=Math.sin(Math.min(1,_ap)*Math.PI),_dx=Math.cos(f.dir),_dy=Math.sin(f.dir);ctx.strokeStyle=R.col||'#fff';ctx.lineWidth=2.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(_dx*6,_dy*6);ctx.lineTo(_dx*(14+12*_e),_dy*(14+12*_e)-4*_e);ctx.stroke();ctx.beginPath();ctx.arc(0,0,15+9*_e,f.dir-1.1,f.dir+1.1);ctx.stroke();ctx.fillStyle=R.col||'#fff';for(var _pi=0;_pi<5;_pi++){var _pa=f.dir+(_pi-2)*.32;ctx.beginPath();ctx.arc(Math.cos(_pa)*(17+10*_e),Math.sin(_pa)*(17+10*_e),1.3,0,7);ctx.fill();}}
+ if(f.flash>0){ctx.strokeStyle='rgba(255,255,255,'+Math.min(.9,f.flash/120)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc((Math.random()-.5)*3,(Math.random()-.5)*3,16,0,7);ctx.stroke();}
   ctx.restore();
 }
 /* PER-HERO BLOCK ANIMATIONS (Brawl): every one of the 28 brawlers has their own block visual, in the spirit of Fight's blockFx — drawn around the fighter while they hold BLOCK. KAVIO keeps his ghost block (semi-transparent + PHASED! on ranged). */
@@ -2910,7 +2922,11 @@ var BLOCKFX={
  'KAVIO':function(){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-6,13,-1.2,1.2);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(0,-6,13,0,7);ctx.fill();},
  'BALLOON GUY':function(){ctx.strokeStyle='#ff9a1e';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-4,16,10,0,0,7);ctx.stroke();ctx.fillStyle='rgba(255,154,30,.25)';ctx.beginPath();ctx.ellipse(0,-4,16,10,0,0,7);ctx.fill();},
  'AETHERIS':function(){ctx.fillStyle='rgba(57,211,83,.6)';ctx.fillRect(-14,-14,5,5);ctx.fillRect(8,-4,5,5);ctx.fillRect(-6,2,5,5);ctx.strokeStyle='#39d353';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-6,11,0,7);ctx.stroke();},
- 'LESTES':function(){ctx.strokeStyle='#ff8c1e';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-6,13,0,7);ctx.stroke();var bc=['#ff4040','#3a86ff','#39d3ff','#bfff00'];for(var bi=0;bi<4;bi++){var ba=-1.5708+bi*1.5708;ctx.fillStyle=bc[bi];ctx.beginPath();ctx.arc(Math.cos(ba)*13,-6+Math.sin(ba)*13,2,0,7);ctx.fill();}}
+ 'LESTES':function(){ctx.strokeStyle='#ff8c1e';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-6,13,0,7);ctx.stroke();var bc=['#ff4040','#3a86ff','#39d3ff','#bfff00'];for(var bi=0;bi<4;bi++){var ba=-1.5708+bi*1.5708;ctx.fillStyle=bc[bi];ctx.beginPath();ctx.arc(Math.cos(ba)*13,-6+Math.sin(ba)*13,2,0,7);ctx.fill();}},
+ 'ASTERION VEYL':function(){ctx.strokeStyle='#c9a6ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-6,14,0,7);ctx.stroke();ctx.fillStyle='#fff';for(var ai=0;ai<5;ai++){var aa=elapsed/260+ai*1.2566;ctx.beginPath();ctx.arc(Math.cos(aa)*14,-6+Math.sin(aa)*14,1.5,0,7);ctx.fill();}},
+ 'GLAVIO':function(){ctx.strokeStyle='rgba(220,235,255,.95)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-8,13,0,7);ctx.stroke();ctx.strokeStyle='#7fa8d8';ctx.lineWidth=1;ctx.strokeRect(-6,-16,12,16);ctx.beginPath();ctx.moveTo(-4,-11);ctx.lineTo(4,-11);ctx.moveTo(-4,-7);ctx.lineTo(4,-7);ctx.moveTo(-4,-3);ctx.lineTo(2,-3);ctx.stroke();},
+ 'VEX':function(){ctx.save();ctx.translate(0,-6);for(var vi=-1;vi<=1;vi++){ctx.save();ctx.rotate(vi*.38);ctx.fillStyle='rgba(245,242,230,.92)';ctx.fillRect(-4,-14,8,14);ctx.strokeStyle='#2a2a33';ctx.strokeRect(-4,-14,8,14);ctx.fillStyle=vi===0?'#39d353':'#e11d2e';ctx.beginPath();ctx.arc(0,-7,2,0,7);ctx.fill();ctx.restore();}ctx.restore();},
+ 'SORROW':function(){ctx.strokeStyle='#b8bcc2';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-11,-16);ctx.lineTo(11,4);ctx.moveTo(11,-16);ctx.lineTo(-11,4);ctx.stroke();ctx.fillStyle='rgba(57,255,106,.75)';ctx.beginPath();ctx.arc(0,-6,2.2,0,7);ctx.fill();}
 };
 function sorrowFxB(f){var form=f.sorForm||0;ctx.save();
  /* ONE broken black wing, LEFT only */
@@ -3051,11 +3067,16 @@ function draw(){
     }
     if(stickPose){window.Stickman.draw(ctx,{x:f.x,y:f.y+10,size:sh*0.95,color:f.col,pose:stickPose,progress:stickProg,dir:Math.cos(f.dir)>=0?1:-1,alpha:0.9});}
     else if(im&&im.complete&&im.naturalWidth>0){
+      /* ANIM-FIX 2026-12-17: sprite body lunges/squashes/shakes even if stickman.js failed to load */
+      var _bp=f.supFx>0?1-f.supFx/350:(f.swing>0?1-f.swing/140:(f.shotT>0?1-f.shotT/120:0));
+      if(_bp>0){var _be=Math.sin(Math.min(1,_bp)*Math.PI);ctx.translate(f.x+Math.cos(f.dir)*7*_be,f.y);ctx.rotate(Math.cos(f.dir)*.08*_be);ctx.scale(1+.10*_be,1-.08*_be);ctx.translate(-f.x,-f.y);}
+      if(f.flash>0)ctx.translate((Math.random()-.5)*5*(f.flash/120),(Math.random()-.5)*3*(f.flash/120));
       /* BALLOON GUY block: squash down (Fight's squash). AETHERIS block: glitch doubles (Fight's glitch). */
       if(f.n==='BALLOON GUY'&&f.blk){ctx.translate(f.x,f.y);ctx.scale(1.18,.82);ctx.translate(-f.x,-f.y);}
       var _fl=Math.cos(f.dir)<0;if(f.n==='PHARMAKON')_fl=!_fl;/* PHARMAKON-FACING FIX 2026-11-05: sprite natively faces LEFT, invert his flip (see drawF). */if(_fl){ctx.save();ctx.translate(f.x,0);ctx.scale(-1,1);ctx.drawImage(im,-sw/2,f.y-sh+10,sw,sh);ctx.restore();}else ctx.drawImage(im,f.x-sw/2,f.y-sh+10,sw,sh);
       if(f.n==='AETHERIS'&&f.blk){ctx.save();ctx.globalAlpha=.3;ctx.drawImage(im,f.x-sw/2-5,f.y-sh+10,sw,sh);ctx.drawImage(im,f.x-sw/2+5,f.y-sh+10,sw,sh);ctx.restore();}
       if(f.n==='BALLOON GUY'){/* BALLOON GUY ARM FIX (2026-11-13): same fix as drawF — the sprite's right arm ends at the forearm behind the balloon with no hand. Draw the missing forearm + white glove over the sprite. _fl mirrors it when the fighter faces left. */var _gx=f.x+(_fl?0.231:-0.231)*sw,_gy=f.y-sh+10+0.672*sh,_gr=0.09*sw;ctx.save();ctx.strokeStyle='#2a2a33';ctx.lineWidth=Math.max(2,0.8*_gr);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(_gx,_gy-2.4*_gr);ctx.lineTo(_gx,_gy-0.3*_gr);ctx.stroke();ctx.strokeStyle='#d4af37';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(_gx-0.55*_gr,_gy-2.2*_gr);ctx.lineTo(_gx-0.55*_gr,_gy-0.5*_gr);ctx.stroke();ctx.fillStyle='#ece9e4';ctx.strokeStyle='#6e6862';ctx.beginPath();ctx.arc(_gx,_gy,_gr,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(110,104,98,.7)';ctx.beginPath();ctx.arc(_gx,_gy+0.2*_gr,_gr*0.6,0.4,2.7);ctx.stroke();ctx.restore();}
+      if(f.flash>0){ctx.save();ctx.globalAlpha=Math.min(.55,f.flash/220);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(f.x,f.y-sh/2+10,sw*.42,sh*.48,0,0,7);ctx.fill();ctx.restore();}
     }
     else{drawVectorFighter(f);}
     /* 2ND PHASE aura (finisher charged, still unused) + per-hero block animation + block spark on a soaked hit. */
@@ -3777,10 +3798,16 @@ function fpsDraw(){
     if(dd2>zbuf[colIdx]+8)continue;
     var hgt=(FPS_CELL*proj)/Math.max(1,dd2*Math.cos(it.a));
     var wdt=hgt*0.55;
-    var top=H2/2-hgt*0.62;
+    /* ANIM-FIX 2026-12-17: FPS fighters bob/recoil/flash instead of static billboards */
+    var _bob=Math.sin(fpsTime/170+(fo.ri||0)*1.7)*hgt*0.018;
+    var _rec=(fo.shootCd>780)?Math.sin(Math.min(1,(950-fo.shootCd)/170)*Math.PI):0;
+    var _sq=(fo.dashT>0)?0.10:0;
+    hgt*=1+_rec*0.05-_sq;wdt*=1-_rec*0.04+_sq;
+    var top=H2/2-hgt*0.62+_bob;
+    if(fo.flash>0)col+=(Math.random()-.5)*Math.min(8,hgt*.05)*(fo.flash/120);
     var im=SPR[fo.spr];
     ctx.save();
-    if(im&&im.complete&&im.naturalWidth>0){ctx.drawImage(im,col-wdt/2,top,wdt,hgt);}
+    if(im&&im.complete&&im.naturalWidth>0){ctx.drawImage(im,col-wdt/2,top,wdt,hgt);if(fo.flash>0){ctx.globalAlpha=Math.min(.6,fo.flash/200);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(col,top+hgt/2,wdt*.42,hgt*.48,0,0,7);ctx.fill();ctx.globalAlpha=1;}if(_rec>0){ctx.strokeStyle=fo.col||'#fff';ctx.globalAlpha=.35+.55*_rec;ctx.lineWidth=Math.max(1,hgt*.012);ctx.beginPath();ctx.arc(col,top+hgt*.42,wdt*(.55+.35*_rec),-1.2,1.2);ctx.stroke();ctx.globalAlpha=1;}}
     else{ctx.fillStyle=fo.flash>0?'#fff':fo.col;ctx.fillRect(col-wdt/2,top,wdt,hgt);ctx.fillStyle='#0a0a0a';ctx.beginPath();ctx.arc(col,top+hgt*0.16,wdt*0.22,0,7);ctx.fill();ctx.fillStyle=fo.col;ctx.beginPath();ctx.arc(col,top+hgt*0.16,wdt*0.16,0,7);ctx.fill();}
     ctx.restore();
     ctx.fillStyle='#220505';ctx.fillRect(col-18,top-10,36,4);
@@ -5509,4 +5536,321 @@ canvas{max-width:100%}
 @media (pointer:coarse){.dash-nav button,.hub-tab{min-height:48px}}
 @media (max-width:480px){[id*="hud" i],.hud{gap:4px 8px}}
 </style>
+<!-- psp-feel-2026-12-16: original mechanics/feel only -->
+<style>.pspBtn{position:fixed;z-index:9998;background:#160a24;color:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:10px 12px;font-weight:800;cursor:pointer}.pspBox{position:fixed;inset:0;z-index:9999;background:rgba(5,0,12,.94);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif;text-align:center;padding:12px}.pspBox canvas{background:#0d0618;border:2px solid #e11d48;border-radius:14px;max-width:96vw;height:auto}.pspBox button{background:#2a0a3a;color:#fff;border:2px solid #8b5cf6;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer;min-height:48px}</style><div id="braveHud" style="position:fixed;left:12px;bottom:12px;z-index:9998;background:rgba(10,0,20,.85);color:#fff;border:2px solid #f59e0b;border-radius:12px;padding:8px 12px;font:700 13px sans-serif">⚔ BRAVERY <span id="braveVal">0</span> · SHIFT=AIR DASH · R=HP STRIKE</div><script>(function(){var hud=document.getElementById('braveHud'),val=document.getElementById('braveVal');if(!hud||!val)return;var bravery=0,dashCd=0;
+function chanting(){return document.body.innerText.indexOf('CROWD CHANT')>-1;}
+function add(n){bravery=Math.min(999,bravery+n*(chanting()?2:1));val.textContent=bravery;}
+document.addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase();
+if(k==='shift'&&dashCd<=0){dashCd=40;hud.style.transform='translateX(26px)';hud.style.borderColor='#22c55e';setTimeout(function(){hud.style.transform='';hud.style.borderColor='#f59e0b';},180);add(5);}
+else if(['x','a','b','y','j','k'].indexOf(k)>-1)add(12);
+else if(k==='r'){if(bravery>=100){var dmg=Math.floor(bravery/10);bravery=0;val.textContent=0;hud.textContent='💥 HP STRIKE -'+dmg+'! BRAVERY spent';setTimeout(function(){hud.innerHTML='⚔ BRAVERY <span id="braveVal">0</span> · SHIFT=AIR DASH · R=HP STRIKE';val=document.getElementById('braveVal');},1400);}}
+});
+setInterval(function(){if(dashCd>0)dashCd--;},50);
+window.__braveryTest={add:add,get:function(){return bravery;},dash:function(){return dashCd;}};})();</script>
+
+<script id="swvp-input-layer">
+/* SWVP INPUT LAYER 2026-12-16 — console(gamepad)/PC(keyboard)/mobile(touch) shared.
+   Gamepad: standard mapping -> synthetic keys each game already understands.
+   Toast on connect. Keyboard: arrows/Enter navigate buttons/menus.
+   Touch: ensure 48px targets, no hover-only (CSS). */
+(function(){
+'use strict';
+var page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+/* per-game extra button keys: [A,B,X,Y,LB,RB,LT,RT,Start,Select] */
+var MAPS={
+ 'wraith-survival.html':[' ','Escape','x','y','q','e','Shift','r','Enter','Escape'],
+ 'wraith-town.html':['e','Escape','f',' ','q','i','Shift','v','Enter','m'],
+ 'wraith-dungeon.html':[' ','Escape','x','e','q','f','Shift','r','Enter','Escape'],
+ 'wraith-pet.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'tavern.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape'],
+ 'index.html':['Enter','Escape',' ','f','q','e','Shift','r','Enter','Escape']
+};
+var btnKeys=MAPS[page]||MAPS['index.html'];
+function toast(msg){
+ try{
+  var t=document.getElementById('swvp-pad-toast');
+  if(!t){t=document.createElement('div');t.id='swvp-pad-toast';
+   t.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:rgba(10,10,16,.92);color:#fff;border:1px solid #7c3aed;border-radius:999px;padding:10px 18px;font:700 14px system-ui;pointer-events:none;transition:opacity .4s';
+   document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity='0';},2600);
+ }catch(e){}
+}
+function sendKey(key,down){
+ try{
+  var code=key===' '?'Space':key.length===1?('Key'+key.toUpperCase()):key;
+  var ev=new KeyboardEvent(down?'keydown':'keyup',{key:key,code:code,bubbles:true,cancelable:true});
+  document.dispatchEvent(ev);window.dispatchEvent(ev);
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.dispatchEvent(ev);
+ }catch(e){}
+}
+/* gamepad polling with edge detection + held movement */
+var prevBtn=[],prevDir={};
+var DIRS=[['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0],
+          ['w',0,-1],['s',0,1],['a',-1,0],['d',1,0]];
+function pollPad(){
+ try{
+  var pads=navigator.getGamepads?navigator.getGamepads():null,pad=null;
+  if(pads)for(var i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){pad=pads[i];break;}
+  if(pad){
+   var b=pad.buttons||[],ax=pad.axes||[];
+   /* face/shoulder/start: indices 0 A,1 B,2 X,3 Y,4 LB,5 RB,6 LT,7 RT,9 Start,8 Select */
+   var idx=[0,1,2,3,4,5,6,7,9,8];
+   for(var j=0;j<idx.length;j++){
+    var pressed=!!(b[idx[j]]&&b[idx[j]].pressed);
+    if(pressed&&!prevBtn[j])sendKey(btnKeys[j],true);
+    if(!pressed&&prevBtn[j])sendKey(btnKeys[j],false);
+    prevBtn[j]=pressed;
+   }
+   var x=(ax[0]||0),y=(ax[1]||0),dz=0.35;
+   var state={
+    ArrowUp:y<-dz||!!(b[12]&&b[12].pressed),ArrowDown:y>dz||!!(b[13]&&b[13].pressed),
+    ArrowLeft:x<-dz||!!(b[14]&&b[14].pressed),ArrowRight:x>dz||!!(b[15]&&b[15].pressed)};
+   state.w=state.ArrowUp;state.s=state.ArrowDown;state.a=state.ArrowLeft;state.d=state.ArrowRight;
+   for(var k=0;k<DIRS.length;k++){var key=DIRS[k][0];
+    if(state[key]&&!prevDir[key])sendKey(key,true);
+    if(!state[key]&&prevDir[key])sendKey(key,false);
+    prevDir[key]=!!state[key];}
+   window.__swvpPad={connected:true,id:pad.id||'gamepad'};
+  } else if(window.__swvpPad&&window.__swvpPad.connected){window.__swvpPad.connected=false;}
+ }catch(e){}
+ requestAnimationFrame(pollPad);
+}
+if(typeof navigator!=='undefined'&&navigator.getGamepads){
+ window.addEventListener('gamepadconnected',function(e){toast('🎮 Controller connected — console mode on');});
+ window.addEventListener('gamepaddisconnected',function(){toast('🎮 Controller disconnected');});
+ requestAnimationFrame(pollPad);
+}
+/* PC: keyboard menu navigation — arrows move focus among visible buttons, Enter/Space activate (native) */
+document.addEventListener('keydown',function(e){
+ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ var ae=document.activeElement;
+ var tag=ae&&ae.tagName;
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+ /* only hijack when focus is on a button/link or nothing interactive is focused and a menu-ish overlay is open */
+ var btns=Array.prototype.slice.call(document.querySelectorAll('button,a[href],[role="button"]'))
+  .filter(function(el){return el.offsetParent!==null&&!el.disabled;});
+ if(!btns.length)return;
+ var i=btns.indexOf(ae);
+ if(i<0)return; /* game has focus: arrows stay gameplay */
+ e.preventDefault();
+ var n=(e.key==='ArrowDown'||e.key==='ArrowRight')?(i+1)%btns.length:(i-1+btns.length)%btns.length;
+ btns[n].focus();
+});
+/* mobile: touch targets + no hover-only */
+try{
+ var st=document.createElement('style');st.id='swvp-input-css';
+ st.textContent='@media (pointer:coarse){button,a[href],[role="button"]{min-height:48px} }'+
+  ':focus-visible{outline:2px solid #22ff88;outline-offset:2px}';
+ document.head.appendChild(st);
+}catch(e){}
+window.__swvpInput={page:page,map:btnKeys,toast:toast,sendKey:sendKey};
+})();
+</script>
+
+<script>/* LOOT HUNT 2026-12-16 (Cee: seasonal items earned as missions/loot, everyone can earn, no lockout).
+   Shared state wraith_hunt_v1. Rewards: molecules (wraith_coins), hunt shards, cosmetics only.
+   Characters free, no ions generated, no pay-to-win. Past-season items return via rerun board. */
+(function(){
+var KEY='wraith_hunt_v1';
+var MISSIONS=[
+ {id:'fight_hits',game:'fight',icon:'🗡',name:'Land 50 hits in Vanix Fight',goal:50,reward:{mol:60,shards:1}},
+ {id:'fight_chant',game:'fight',icon:'👥',name:'Trigger CROWD CHANT 2 times',goal:2,reward:{mol:80,shards:2}},
+ {id:'delve_parts',game:'delve',icon:'🦖',name:'Break 4 boss parts in Delve Boss Hunt',goal:4,reward:{mol:100,shards:2}},
+ {id:'delve_beast',game:'delve',icon:'⛏️',name:'Finish 2 beasts in Boss Hunt',goal:2,reward:{mol:120,shards:2}},
+ {id:'town_runs',game:'town',icon:'🏙️',name:'Complete 10 Town interactions / deliveries (E)',goal:10,reward:{mol:70,shards:1}},
+ {id:'pet_feed',game:'pet',icon:'🍖',name:'Feed your pet 5 times',goal:5,reward:{mol:50,shards:1}},
+ {id:'beat_squad',game:'hub',icon:'🥁',name:'Win 2 Beat Squad battles',goal:2,reward:{mol:60,shards:1}}
+];
+var COSMETICS=[
+ {id:'winter_drop_skin',name:'❄️ Winter Drop Fight skin',cost:10,season:'Winter'},
+ {id:'receipt_trail',name:'🧾 Receipt trail effect',cost:6,season:'Arc 4'},
+ {id:'chant_aura',name:'👥 Crowd Chant aura',cost:8,season:'Rerun'},
+ {id:'beast_horn_hat',name:'🦖 Beast Horn hat (pet)',cost:5,season:'Rerun'}
+];
+function weekId(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);var first=new Date(Date.UTC(t.getUTCFullYear(),0,4));var wk=1+Math.round(((t-first)/864e5-3+((first.getUTCDay()+6)%7))/7);return t.getUTCFullYear()+'-W'+wk;}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return s;}catch(e){}return{v:1,week:weekId(),progress:{},claimed:{},shards:0,cosmetics:[],rerunSeen:[]};}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+function ensureWeek(s){var w=weekId();if(s.week!==w){s.week=w;s.progress={};s.claimed={};}return s;}
+function progress(id,n){n=n||1;var s=ensureWeek(load());var m=null;for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)m=MISSIONS[i];if(!m)return null;var before=s.progress[id]||0;s.progress[id]=Math.min(m.goal,before+n);save(s);if(before<m.goal&&s.progress[id]>=m.goal)toast('🎯 Hunt mission complete: '+m.name+' — claim on the hub board!');return s.progress[id];}
+function claim(id){var s=ensureWeek(load());var m=null;for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)m=MISSIONS[i];if(!m||s.claimed[id]||(s.progress[id]||0)<m.goal)return null;s.claimed[id]=1;s.shards+=m.reward.shards;try{var c=parseFloat(localStorage.getItem('wraith_coins'))||0;localStorage.setItem('wraith_coins',String(c+m.reward.mol));}catch(e){}save(s);return m.reward;}
+function buyCosmetic(id){var s=load();var c=null;for(var i=0;i<COSMETICS.length;i++)if(COSMETICS[i].id===id)c=COSMETICS[i];if(!c||s.cosmetics.indexOf(id)>=0||s.shards<c.cost)return null;s.shards-=c.cost;s.cosmetics.push(id);save(s);return c;}
+function toast(t){try{var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:10001;background:#160a24;color:#fff;border:2px solid #22ff88;border-radius:12px;padding:10px 14px;font:800 14px sans-serif;max-width:92vw;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove();},3600);}catch(e){}}
+window.WraithHunt={missions:MISSIONS,cosmetics:COSMETICS,load:function(){return ensureWeek(load());},progress:progress,claim:claim,buyCosmetic:buyCosmetic,weekId:weekId,toast:toast};
+})();
+</script>
+<script>(function(){if(!window.WraithHunt)return;var chantSeen=0;
+document.addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase();if(k==='x'||k==='y')WraithHunt.progress('fight_hits',1);});
+/* crowd chant: poll HUD text for CHANT! (additive, read-only) */
+setInterval(function(){try{var t=document.body.innerText||'';var on=t.indexOf('CHANT!')>=0;if(on&&!chantSeen){chantSeen=1;WraithHunt.progress('fight_chant',1);}if(!on)chantSeen=0;}catch(e){}},900);
+})();</script>
+<!-- swvp-style-mix-2026-12-16: Nintendo clean + PS cinematic + Sega loud, Savage Wraith own -->
+<style id="swvp-style-mix">
+:root{--sw-red:#e11d2e;--sw-violet:#7c3aed;--sw-black:#07060a;--sw-white:#fff;--sw-core:#22ff88;--sw-radius:18px;--sw-gap:14px}
+body{background:radial-gradient(1200px 600px at 50% -10%,rgba(124,58,237,.28),transparent 60%),radial-gradient(900px 500px at 90% 110%,rgba(225,29,46,.18),transparent 55%),var(--sw-black)}
+button,.card,[class*="Card"]{border-radius:var(--sw-radius)}
+.swAchToast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:99999;background:linear-gradient(135deg,#15101f,#2a0f2e);color:#fff;border:2px solid var(--sw-core);border-radius:16px;padding:12px 18px;font:700 15px system-ui;box-shadow:0 0 24px rgba(34,255,136,.45),0 12px 32px rgba(0,0,0,.6);transition:transform .35s cubic-bezier(.2,1.4,.4,1);max-width:92vw;text-align:center}
+.swAchToast.show{transform:translate(-50%,0)}
+.swScorePop{position:fixed;z-index:99998;color:var(--sw-core);font:900 22px system-ui;text-shadow:0 0 12px rgba(34,255,136,.8),2px 2px 0 #000;pointer-events:none;animation:swPop 1s ease-out forwards}
+@keyframes swPop{0%{opacity:0;transform:translateY(10px) scale(.7)}25%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+#swSting{position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 45%,rgba(124,58,237,.5),#07060a 70%);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#swSting b{font:900 clamp(44px,12vw,110px) system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sw-violet),0 0 42px var(--sw-red),4px 4px 0 var(--sw-red);animation:swStingIn .7s cubic-bezier(.2,1.6,.4,1)}
+#swSting small{position:absolute;bottom:12%;color:#cfc7e6;font:600 13px system-ui}
+@keyframes swStingIn{0%{transform:scale(2.4);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:scale(1)}}
+.swActRow{display:flex;gap:var(--sw-gap);flex-wrap:wrap;margin:14px}
+.swActCard{flex:1 1 180px;background:linear-gradient(160deg,rgba(124,58,237,.28),rgba(10,8,16,.92));border:1px solid rgba(255,255,255,.16);border-radius:var(--sw-radius);padding:16px;color:#fff;cursor:pointer;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.swActCard:hover{border-color:var(--sw-core);box-shadow:0 0 18px rgba(34,255,136,.35)}
+.swActCard b{display:block;font-size:17px;margin-bottom:6px}.swActCard span{opacity:.85;font-size:13px}
+</style>
+<script>
+(function(){if(window.WraithAch)return;
+var DEFS=[{id:'first_chant',icon:'👥',name:'Crowd Favorite',desc:'Trigger your first CROWD CHANT'},{id:'part_break',icon:'🦖',name:'Breaker',desc:'Break a boss part in Delve'},{id:'hunt_claim',icon:'🎯',name:'Hunter',desc:'Claim a Loot Hunt mission'},{id:'controller',icon:'🎮',name:'Console Mode',desc:'Connect a controller'},{id:'beat_squad',icon:'🥁',name:'Beat Commander',desc:'Win with Beat Squad'},{id:'sting',icon:'⚡',name:'Watch It Exist',desc:'See the VANIX sting'}];
+function load(){try{return JSON.parse(localStorage.getItem('wraith_ach_v1')||'{}')}catch(e){return{}}}
+function save(s){try{localStorage.setItem('wraith_ach_v1',JSON.stringify(s))}catch(e){}}
+function toast(a){var t=document.createElement('div');t.className='swAchToast';t.textContent='🏆 '+a.icon+' '+a.name+' — '+a.desc;document.body.appendChild(t);requestAnimationFrame(function(){t.classList.add('show')});setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove()},400)},3400);
+ var p=document.createElement('div');p.className='swScorePop';p.textContent='+ACHIEVEMENT';p.style.left='50%';p.style.bottom='90px';document.body.appendChild(p);setTimeout(function(){p.remove()},1050);}
+function unlock(id){var s=load();if(s[id])return false;var a=DEFS.filter(function(d){return d.id===id})[0];if(!a)return false;s[id]=Date.now();save(s);toast(a);return true;}
+window.WraithAch={defs:DEFS,load:load,unlock:unlock};
+window.addEventListener('gamepadconnected',function(){unlock('controller')});
+/* watch existing game text for events */
+var seen={};
+function scan(txt){if(!txt)return;
+ if(txt.indexOf('CROWD CHANT')>=0)unlock('first_chant');
+ if(/part|HORN|TAIL/i.test(txt)&&/break|\+25|drop/i.test(txt))unlock('part_break');
+ if(txt.indexOf('FOE DOWN')>=0)unlock('beat_squad');}
+if(window.MutationObserver&&document.body){new MutationObserver(function(ms){ms.forEach(function(m){scan(m.target&&m.target.textContent)})}).observe(document.body,{childList:true,characterData:true,subtree:true});}
+/* hunt claim via storage poll */
+setInterval(function(){try{var h=JSON.parse(localStorage.getItem('wraith_hunt_v1')||'{}');if(h.claimed&&Object.keys(h.claimed).length)unlock('hunt_claim');}catch(e){}},4000);
+})();
+</script>
+<!-- swvp-moba-feel-2026-12-16: announcements, last-hit pop, tower shake. VFX variety. -->
+<style id="swvp-moba-feel-css">
+#swMobaAnnounce{position:fixed;top:16%;left:50%;transform:translateX(-50%) scale(.8);z-index:9995;font-size:clamp(26px,7vw,54px);font-weight:900;letter-spacing:.06em;color:#fff;text-shadow:0 0 18px #ff2e4d,0 0 42px #7b2ff7;opacity:0;pointer-events:none;transition:all .18s;text-align:center}
+#swMobaAnnounce.show{opacity:1;transform:translateX(-50%) scale(1)}
+.swLastHit{position:fixed;z-index:9994;font-weight:900;color:#39ff88;text-shadow:0 0 10px #39ff88;pointer-events:none;animation:swLH 1s forwards}
+@keyframes swLH{to{transform:translateY(-46px);opacity:0}}
+@keyframes swTowerShake{0%,100%{transform:translate(0)}25%{transform:translate(var(--sx),calc(var(--sy)*-1))}50%{transform:translate(calc(var(--sx)*-1),var(--sy))}75%{transform:translate(var(--sx),var(--sy))}}
+body.swTowerShake{animation:swTowerShake .45s}
+</style>
+<script id="swvp-moba-feel">
+(function(){
+var kills=0,chain=0,lastKill=0,seen={};
+var WORDS=['FIRST BLOOD','DOUBLE TAKEDOWN','TRIPLE TAKEDOWN','RAMPAGE','UNSTOPPABLE','DOMAIN LEGEND'];
+function announce(txt,color){var el=document.getElementById('swMobaAnnounce');
+ if(!el){el=document.createElement('div');el.id='swMobaAnnounce';document.body.appendChild(el);}
+ el.textContent=txt;el.style.textShadow='0 0 18px '+(color||'#ff2e4d')+',0 0 42px #7b2ff7';
+ el.classList.add('show');setTimeout(function(){el.classList.remove('show');},1600);}
+function lastHitPop(){var p=document.createElement('div');p.className='swLastHit';p.textContent='+LAST HIT';
+ p.style.left=(42+Math.random()*16)+'%';p.style.top=(38+Math.random()*18)+'%';document.body.appendChild(p);
+ setTimeout(function(){p.remove();},1050);}
+function towerShake(){var s=4+Math.random()*7;document.body.style.setProperty('--sx',s+'px');
+ document.body.style.setProperty('--sy',(s*.7)+'px');document.body.classList.remove('swTowerShake');
+ void document.body.offsetWidth;document.body.classList.add('swTowerShake');
+ setTimeout(function(){document.body.classList.remove('swTowerShake');},500);}
+function onKill(){var now=Date.now();chain=(now-lastKill<6000)?chain+1:1;lastKill=now;kills++;
+ announce('⚔️ '+(WORDS[Math.min(chain-1,WORDS.length-1)]||'TAKEDOWN'),['#ff2e4d','#ff8a00','#ffe600','#39ff88','#7b2ff7'][Math.floor(Math.random()*5)]);
+ lastHitPop();}
+window.WraithMobaFeel={announce:announce,onKill:onKill,towerShake:towerShake,lastHitPop:lastHitPop,getKills:function(){return kills;}};
+function scan(txt){if(!txt)return;var key=txt.slice(0,80);var now=Date.now();if(seen[key]&&now-seen[key]<2500)return;
+ if(/TOWER FALLS/.test(txt)){seen[key]=now;announce('🏰 '+txt.trim().slice(0,42),'#ffe600');towerShake();}
+ else if(/\bKO\b|ELIMINATED|TAKEDOWN/.test(txt)&&/MOBA|6V6|TOWER|NEXUS|MINION/i.test(document.body.innerText.slice(0,4000))){seen[key]=now;onKill();}
+ else if(/LAST HIT|\+GOLD/i.test(txt)){seen[key]=now;lastHitPop();}}
+if(window.MutationObserver&&document.body){new MutationObserver(function(ms){ms.forEach(function(m){scan(m.target&&m.target.textContent);});}).observe(document.body,{childList:true,characterData:true,subtree:true});}
+})();
+</script>
+
+<style id="showdown-landscape-2026-12-17">
+/* SHOWDOWN LANDSCAPE FIX 2026-12-17 (Cee): brawl/Showdown FPS screen fits
+   landscape phones: canvas gets the height, HUD shrinks instead of clipping,
+   thumbs pin to safe-area corners, bravery HUD moves off the pad. */
+@media (orientation:landscape){
+ html,body{height:100dvh;max-width:none;overflow:hidden}
+ #survivalRoot{height:100dvh;min-height:0}
+ #survivalRoot #brawlGame{flex:1;min-height:0;height:100%}
+ #survivalRoot #bhud{flex:none;flex-wrap:nowrap;gap:6px;padding:4px calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left));font-size:clamp(10px,1.8vw,12px)}
+ #survivalRoot #bhudL,#survivalRoot #bhudR{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #survivalRoot #bhpWrap{flex:1 1 60px;min-width:40px}
+ #survivalRoot #bhud .hud-btn{flex:none;display:inline-block;min-height:36px;padding:6px 9px}
+ #survivalRoot #bmsg{flex:none;max-width:100%;min-height:16px;padding:0 calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left));font-size:clamp(10px,2vw,13px);text-overflow:ellipsis}
+ #survivalRoot #bwrap{flex:1;min-height:0;width:100%;max-width:none;margin:0}
+ #survivalRoot #bcv{width:100%;height:100%;object-fit:contain}
+ #survivalRoot #bsupWrap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:7;width:min(340px,40vw);max-width:none;padding:3px 8px;background:rgba(7,7,13,.55);border-radius:8px}
+ #survivalRoot #bsupLbl{font-size:9px;padding-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #survivalRoot #bkeys{display:none}
+ #survivalRoot #bctl{flex:none;max-width:none;width:100%}
+ #survivalRoot #bctl .thumbs{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:6;margin:0;padding:0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));pointer-events:none}
+ #survivalRoot #bctl .thumbs>*{pointer-events:auto}
+ #survivalRoot #bctl .pad-caption{display:none}
+ #survivalRoot #bctl .mini-row{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(146px + env(safe-area-inset-bottom));z-index:6;margin:0;max-width:46vw;flex-wrap:wrap;justify-content:flex-end}
+ #survivalRoot #fpsSkillBar .big-row{display:flex;align-items:flex-end;gap:8px}
+ #survivalRoot #fpsShootBtn{width:72px;height:72px;flex:none}
+ #survivalRoot #fpsSpecBtn,#survivalRoot #fpsDashBtn{width:60px;height:60px;flex:none}
+ #survivalRoot #skillBar,#survivalRoot #mobaSkillBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(34px + env(safe-area-inset-bottom));z-index:7;width:min(430px,48vw);max-width:none;padding:0;margin:0}
+ #survivalRoot .sk-tile{min-height:48px}
+ #braveHud{left:calc(10px + env(safe-area-inset-left))!important;bottom:auto!important;top:calc(52px + env(safe-area-inset-top));max-width:36vw;font-size:11px!important;padding:6px 9px!important;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (orientation:landscape) and (max-height:430px){
+ #survivalRoot #bctl .cross{width:112px;height:112px}
+ #survivalRoot #bctl .cross .pad-btn{width:38px;height:38px}
+ #survivalRoot #fpsShootBtn{width:66px;height:66px}
+ #survivalRoot #fpsSpecBtn,#survivalRoot #fpsDashBtn{width:56px;height:56px}
+ #survivalRoot #bctl .mini-row{bottom:calc(132px + env(safe-area-inset-bottom))}
+}
+</style>
+<script id="showdown-landscape-fit">
+(function(){function fit(){try{var g=document.getElementById('brawlGame');if(!g)return;
+ var land=window.innerWidth>window.innerHeight;
+ document.documentElement.classList.toggle('sd-land',!!land);
+ var cv=document.getElementById('bcv');if(cv&&land){cv.style.width='100%';cv.style.height='100%';}
+}catch(e){}}
+window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);
+document.addEventListener('fullscreenchange',fit);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);
+fit();window.__showdownLandscapeFit=fit;})();
+</script>
+
+<style id="fight-anim-fit-2026-12-17">
+/* FIGHT FIT 2026-12-17 (Cee: screensizes doesn't fit): Classic + brawl select/battle
+   fit portrait/landscape/phone/PC. Canvas contain, HUD wraps, controls reachable,
+   overlays scroll internally, safe-area respected. Additive; showdown-landscape kept. */
+html,body{height:100dvh;max-width:100%;overflow:hidden}
+#topModeSel,#fightRoot,#survivalRoot{height:100dvh;min-height:0;max-width:100%;overflow:hidden}
+#fightRoot,#survivalRoot{display:flex;flex-direction:column}
+#classicGame,#standGame,#brawlGame{flex:1;min-height:0;height:100%;max-width:100%;overflow:hidden}
+#fightRoot #hud,#survivalRoot #shud,#survivalRoot #bhud{flex:none;flex-wrap:wrap;max-width:100%;padding-left:calc(8px + env(safe-area-inset-left));padding-right:calc(8px + env(safe-area-inset-right));font-size:clamp(10px,2.6vw,14px)}
+#fightRoot #wrap,#survivalRoot #swrap,#survivalRoot #bwrap{flex:1;min-height:0;width:100%;max-width:100%;margin:0 auto;overflow:hidden}
+#fightRoot #cv,#survivalRoot #scv,#survivalRoot #bcv{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+#fightRoot #ctl2,#survivalRoot #sctl,#survivalRoot #bctl{flex:none;max-width:100%;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+#fightRoot #ctl2 .thumbs,#survivalRoot #sctl .thumbs,#survivalRoot #bctl .thumbs{max-width:100%;flex-wrap:wrap}
+#fightRoot #ov,#survivalRoot #sov,#survivalRoot #bov{position:fixed;inset:0;max-width:100dvw;max-height:100dvh;overflow-x:hidden;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));box-sizing:border-box}
+#fightRoot #ovb,#survivalRoot #sovb,#survivalRoot #bovb{max-width:min(1100px,100%);box-sizing:border-box}
+#fModeSel,#modeSel,#topModeSel{overflow-x:hidden;overflow-y:auto;max-height:100dvh;box-sizing:border-box;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#fightRoot .vf-grid,#survivalRoot .selgrid{max-width:100%;overflow-x:hidden}
+#braveHud{max-width:calc(100vw - 24px);box-sizing:border-box;white-space:normal}
+@media (orientation:portrait){
+ #fightRoot #wrap{max-height:calc(100dvh - 190px)}
+ #survivalRoot #bwrap{max-height:calc(100dvh - 210px)}
+ #fightRoot #ctl2 .big-btn,#survivalRoot #bctl .big-btn{min-width:52px;min-height:52px}
+}
+@media (orientation:landscape){
+ #fightRoot #classicGame,#survivalRoot #standGame{height:100dvh}
+ #fightRoot #hud{flex-wrap:nowrap}
+ #fightRoot #ctl2 .thumbs{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:6;margin:0;padding:0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));pointer-events:none}
+ #fightRoot #ctl2 .thumbs>*{pointer-events:auto}
+ #fightRoot .fight-foot,#fightRoot .hub-link{display:none!important}
+}
+@media (max-width:380px){#braveHud{font-size:11px!important;left:6px;bottom:6px}}
+</style>
+<script id="fight-anim-fit">
+(function(){function fit(){try{
+ var land=window.innerWidth>window.innerHeight;
+ document.documentElement.classList.toggle('fight-land',!!land);
+ document.documentElement.classList.toggle('fight-port',!land);
+ ['cv','scv','bcv'].forEach(function(id){var cv=document.getElementById(id);if(cv){cv.style.width='100%';cv.style.height='100%';cv.style.objectFit='contain';}});
+}catch(e){}}
+window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);
+document.addEventListener('fullscreenchange',fit);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);
+fit();window.__fightAnimFit=fit;})();
+</script>
 </body></html>
