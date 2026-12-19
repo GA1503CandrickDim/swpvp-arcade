@@ -2097,7 +2097,7 @@ btn.onclick=function(){panel.style.display=panel.style.display==='block'?'none':
 <nav id="swPlat" aria-label="Savage Wraith platform">
  <div class="row"><span class="brand">SAVAGE <i>WRAITH</i></span>
  <button type="button" data-swplat="home" class="on">HOME</button><button type="button" data-swplat="store">STORE</button><button type="button" data-swplat="library">LIBRARY</button><button type="button" data-swplat="cian">CIAN</button><button type="button" data-swplat="vault">VAULT</button>
- <span class="wal"><span>🪙 <b id="swPlatMol">—</b></span><span>⚛ <b id="swPlatAtom">—</b> atoms</span><span>◆ <b id="swPlatIon">—</b> ions</span><span id="swPlatRank">👑 Rank</span></span></div>
+ <span class="wal"><span>🪙 <b id="swPlatMol">0</b></span><span>⚛ <b id="swPlatAtom">0</b> atoms</span><span>◆ <b id="swPlatIon">0</b> ions</span><span id="swPlatRank">👑 Rank</span></span></div>
 </nav>
 <section id="swPlatPanel" aria-live="polite"></section>
 <script id="swvp-platform-nav-js">
@@ -2106,14 +2106,14 @@ btn.onclick=function(){panel.style.display=panel.style.display==='block'?'none':
 function el(id){return document.getElementById(id);}
 function txt(id){var e=el(id);return e&&e.textContent?e.textContent.trim():"";}
 function ls(k){try{return localStorage.getItem(k);}catch(e){return null;}}
-function num(v){var n=parseFloat(v);return isNaN(n)?null:Math.floor(n);}
+function num(v){if(v===null||v===undefined||v==="")return null;var n=parseFloat(v);if(!isNaN(n))return Math.floor(n);try{var o=JSON.parse(v);if(o&&typeof o==="object"){var k=["ions","atoms","balance","amount","value"];for(var i=0;i<k.length;i++){if(typeof o[k[i]]==="number")return Math.floor(o[k[i]]);}}}catch(e){}return null;}
 function wallet(){
  var mol=num(txt("pillMolecules")); if(mol===null)mol=num(ls("wraith_coins"));
  var atom=num(txt("pillAtoms")); if(atom===null)atom=num(ls("wraith_atom_balance_v1"));
  var ion=num(ls("sw_ion_wallet"));
- if(el("swPlatMol"))el("swPlatMol").textContent=mol===null?"—":mol;
- if(el("swPlatAtom"))el("swPlatAtom").textContent=atom===null?"—":atom;
- if(el("swPlatIon"))el("swPlatIon").textContent=ion===null?"—":ion;
+ if(el("swPlatMol"))el("swPlatMol").textContent=mol===null?0:mol;
+ if(el("swPlatAtom"))el("swPlatAtom").textContent=atom===null?0:atom;
+ if(el("swPlatIon"))el("swPlatIon").textContent=ion===null?0:ion;
 }
 function weekKey(){var d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/86400000)+1)/7);return y+"-W"+w;}
 var DROPS=["Receipt Trail cosmetic","Chant Aura cosmetic","Beast Horn Hat cosmetic","Winter Drop skin shard pack","Kavio card frame cosmetic"];
@@ -2351,6 +2351,50 @@ function init(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 window.__swDomainFund={fundTotal:fundTotal,claimGift:claimGift,giftForWeek:giftForWeek,weekKey:weekKey,walletSanity:walletSanity,spamCheck:spamCheck,render:render,GOAL:GOAL};
+})();
+</script>
+
+<!-- dock-nav-fix-2026-12-19: floating buttons docked, nav one row, wallet 0 fallback -->
+<style id="swvp-dock-nav-css">
+/* compact one-row scrollable platform nav */
+#swPlat{padding:calc(4px + env(safe-area-inset-top)) 6px 4px}
+#swPlat .row{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:5px}
+#swPlat .row::-webkit-scrollbar{display:none}
+#swPlat .brand{flex:0 0 auto;font-size:13px;white-space:nowrap}
+#swPlat button{flex:0 0 auto;min-height:36px;padding:5px 10px;border-radius:999px;font-size:13px;white-space:nowrap}
+#swPlat .wal{flex:0 0 auto;flex-wrap:nowrap;margin-left:2px;font-size:12px;gap:5px}
+#swPlat .wal span{flex:0 0 auto;white-space:nowrap;padding:5px 8px}
+/* bottom action dock: one bar, scrolls sideways, never stacks over cards */
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body.playing{padding-bottom:0}
+#swDock{position:fixed;left:0;right:0;bottom:0;z-index:9997;display:flex;gap:6px;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(8,4,18,.96);border-top:2px solid #7c3aed;box-sizing:border-box}
+#swDock::-webkit-scrollbar{display:none}
+body.playing #swDock{display:none}
+#swDock>*{flex:0 0 auto}
+#swDock button,#swDock #arc-quality-toggle{position:static!important;min-height:44px!important;padding:8px 12px!important;font-size:13px!important;white-space:nowrap;border-radius:999px!important;box-shadow:none!important}
+#swDock #arc-quality-widget{position:static!important}
+/* panels/menus open above the dock, not under it */
+#swBondPanel,#swFundPanel{bottom:calc(82px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 110px)}
+#swFusionPanel,#swRankPanel{bottom:calc(82px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 110px)}
+#arc-quality-menu{position:fixed!important;right:max(10px,env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));z-index:2147483001}
+</style>
+<script id="swvp-dock-nav-js">
+(function(){
+"use strict";
+var IDS=["huntBtn","swFusionBtn","swBondBtn","swFundBtn","swRankBtn","beatSquadBtn","arc-quality-widget"];
+function dock(){
+ if(!document.body)return false;
+ var bar=document.getElementById("swDock");
+ if(!bar){bar=document.createElement("nav");bar.id="swDock";bar.setAttribute("aria-label","Hub actions");document.body.appendChild(bar);}
+ var moved=0;
+ IDS.forEach(function(id){var e=document.getElementById(id);if(e&&e.parentNode!==bar){bar.appendChild(e);moved++;}});
+ return moved;
+}
+function init(){dock();/* late-created buttons (rank/fusion/quality) get docked too */
+ var tries=0;var t=setInterval(function(){dock();if(++tries>=20)clearInterval(t);},500);
+ if(window.__swPlat&&window.__swPlat.wallet)window.__swPlat.wallet();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+window.__swDock={dock:dock,ids:IDS.slice()};
 })();
 </script>
 </body></html>
