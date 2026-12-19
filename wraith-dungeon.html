@@ -553,6 +553,50 @@ html,body{touch-action:none;overscroll-behavior:none}
 .ck-mol{margin-left:auto;flex:none;border:1px solid #8a6d14;background:#171106;color:#ffd94d;border-radius:999px;padding:4px 10px;font-size:12px;letter-spacing:1px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
 .ck-mol b{color:#fff}
 </style>
+<style>
+/* DELVE PORTRAIT PHONE FIX 2026-12-19 — portrait coarse only.
+   Landscape + classic/FP toggle JS untouched. De-crowd: compact 2-row
+   toolbar (VIEW toggle stays visible/tappable), stage flexes, skill bar
+   + ATTACK share one row, duplicate pad A/B/S + hub link step aside
+   (STRIKE/SKILL/pause/arcade remain in skill bar/toolbar), D-pad left
+   with pause/modes right, one-line HUD. */
+@media (pointer:coarse) and (orientation:portrait){
+#delveGame[style*="block"]{height:100dvh;max-height:100dvh;overflow:hidden}
+#delveGame #ckBest{display:none}
+#delveGame #ckToolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 6px;flex:none}
+#delveGame #ckToolbar .ck-title{display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:1px;text-align:center}
+#delveGame #ckToolbar button{min-height:40px;min-width:0;padding:4px 2px;font-size:10px;letter-spacing:0;white-space:normal;line-height:1.15}
+#delveGame #ckToolbar .ck-mol{display:none}
+#delveGame #wrap{flex:1 1 auto;min-height:120px}
+#delveGame #ctl{flex:none;width:100%;max-width:none;padding:4px 6px;gap:6px;align-items:center;flex-wrap:wrap}
+#delveGame #nrjBar{padding:0 2px 2px}
+#delveGame #nrjBar .nrj-track{height:8px}
+#delveGame #acts,#delveGame #actsE{flex:1 1 0;min-width:0;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#delveGame #acts button,#delveGame #actsE button{min-width:0;min-height:44px!important;padding:1px;font-size:10px}
+#delveGame #atkCluster{gap:3px}
+#delveGame #batk{width:64px;height:64px}
+#delveGame #bitem{min-height:24px;padding:2px 8px}
+#delveGame #pad{flex:none;width:100%;max-width:none;justify-content:flex-start;padding:2px 8px;flex-wrap:nowrap}
+#delveGame #pad .abtns,#delveGame #pad .rpad-label{display:none}
+#delveGame #pad .dpad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:4px}
+#delveGame #pad .dir{width:44px;height:44px}
+#delveGame{position:relative}
+#delveGame #prow{position:absolute;right:8px;bottom:64px;z-index:7;width:auto;max-width:46vw;padding:0;gap:6px;justify-content:flex-end}
+#delveGame #prow #bp,#delveGame #prow #bModes{min-height:44px;padding:8px 10px;font-size:11px}
+#delveGame #hud{flex:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:4px;margin:2px 6px calc(6px + env(safe-area-inset-bottom));padding:4px 6px;font-size:10px;scrollbar-width:none}
+#delveGame #hud .dun-pill{padding:3px 6px;white-space:nowrap}
+#delveGame #dunExplore{min-height:36px;padding:4px 10px;font-size:11px;flex:none}
+#delveGame>div:last-child{display:none}
+#delveGame #fpHint{bottom:4px;font-size:9px;padding:2px 8px}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:359px){
+#delveGame #ckToolbar button{font-size:9px;min-height:38px}
+#delveGame #pad .dpad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}
+#delveGame #pad .dir{width:40px;height:40px}
+#delveGame #batk{width:58px;height:58px}
+#delveGame #acts button,#delveGame #actsE button{font-size:9px}
+}
+</style>
 </head><body>
 <div id="ckOffline" role="status">📶 OFFLINE — progress saves locally on this device.</div>
 <div id="ckLoading" class="ck-ov" role="status"><div class="ck-box"><div class="ck-t">LOADING WRAITH DELVE…</div><div class="ck-s" style="text-align:center">Digging the dungeon…</div></div></div>
