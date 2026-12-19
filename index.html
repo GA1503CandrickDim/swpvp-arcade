@@ -381,6 +381,7 @@ body:not(.tavern-view) #tavern-section{display:none}
 <button type="button" class="game" data-mode="dino" data-search="dino run lanes collapse cave jump slide chomp rush"><span class="i">🦕</span><span class="t">DINO RUN</span><span class="b" data-best="dino">🏆 BEST: —</span><span class="b" data-plays="dino">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="serpent" data-search="wraith serpent snake eat grow"><span class="i">🐍</span><span class="t">WRAITH SERPENT</span><span class="b" data-best="serpent">🏆 BEST: —</span><span class="b" data-plays="serpent">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="flap" data-search="wraith wings flap fly gaps"><span class="i">🪽</span><span class="t">WRAITH WINGS</span><span class="b" data-best="flap">🏆 BEST: —</span><span class="b" data-plays="flap">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="retro" data-search="retro pack arcade classic maze tank chess burger bubble digger"><span class="i">🕹️</span><span class="t">RETRO PACK 10</span><span class="b" data-best="retro">🏆 BEST: —</span><span class="b" data-plays="retro">▶ PLAYS: —</span></button>
 <a class="game" href="productivity.html" data-search="brain gym focus lab reaction math memory word puzzle productivity timer tasks"> <span class="i">🧠</span><span class="t">BRAIN GYM + FOCUS</span></a>
 <a class="game guide" data-mode="guide" href="guide.html" data-search="guide wiki how to play help manual economy tavern exchange wallet ion"><span class="i">📖</span><span class="t">GUIDE &amp; WIKI</span></a>
 </div>
@@ -507,12 +508,13 @@ var CARDMAP = {
   "slice": {"file": "wraith-slice.html", "go": null},
   "tetris": {"file": "tetris.html", "go": null},
   "invader": {"file": "star-invader.html", "go": null},
+  "retro": {"file": "retro-pack.html", "go": null},
   "defense": {"page": "wraith-defense.html"},
   "tavern": {"page": "tavern.html"},
   "worldpet": {"page": "wraith-pet.html"},
   "worlddefense": {"page": "wraith-defense.html"}
 };
-var MODE_TITLES = {"pet":"YOUR HOUSE — WAKE UP AT HOME","delve":"DIG DOWN — DELVE","worldpet":"PET — AT HOME","worlddefense":"DEFENSE GATE","fight":"VANIX FIGHT","survival":"VANIX FIGHT","town":"WRAITH TOWN — GTA × SAVAGE WRAITH","moba":"WRAITH MOBA — 6V6","showdown":"SHOWDOWN FPS","dino":"DINO RUN","pinball":"PINBALL","flap":"WRAITH WINGS","serpent":"WRAITH SERPENT","cards":"WRAITH CARDS","sav":"SAV","slimeball":"SLIMEBALL","slice":"WRAITH SLICE","tetris":"TETRIS","invader":"STAR INVADER","defense":"WRAITH DEFENSE","waves":"WAVES — HOLD THE ARENA","tavern":"THE TAVERN"};
+var MODE_TITLES = {"pet":"YOUR HOUSE — WAKE UP AT HOME","delve":"DIG DOWN — DELVE","worldpet":"PET — AT HOME","worlddefense":"DEFENSE GATE","fight":"VANIX FIGHT","survival":"VANIX FIGHT","town":"WRAITH TOWN — GTA × SAVAGE WRAITH","moba":"WRAITH MOBA — 6V6","showdown":"SHOWDOWN FPS","dino":"DINO RUN","pinball":"PINBALL","flap":"WRAITH WINGS","serpent":"WRAITH SERPENT","cards":"WRAITH CARDS","sav":"SAV","slimeball":"SLIMEBALL","slice":"WRAITH SLICE","tetris":"TETRIS","invader":"STAR INVADER","retro":"RETRO PACK 10","defense":"WRAITH DEFENSE","waves":"WAVES — HOLD THE ARENA","tavern":"THE TAVERN"};
 /* ===== PER-GAME ORIENTATION LOCK (Cee 2026-11-04) — BEGIN ==============================================
    Insert after the MODE_TITLES line (line 133), before walletText (line 134).
    Hook 1: in playMode, insert `orientLock(id);` between
@@ -2354,6 +2356,258 @@ window.__swDomainFund={fundTotal:fundTotal,claimGift:claimGift,giftForWeek:giftF
 })();
 </script>
 
+<!-- winter-drop-spin-2026-12-19 additive: disk-only slot-in, ship tap Cee's.
+     Economy: 1 free spin/day, extra spins 15 atoms (cloud atom wallet
+     transaction, same pattern as 15-atom revives), rewards atoms /
+     molecules / hunt skin shards only. 10 shards = random Winter Drop
+     Fight skin. No ions, no real-money purchase, no ad reward. -->
+<style id="swvp-winter-spin-css">
+#swSpinBtn{position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9998;background:#160a24;color:#fff;border:2px solid #22ff88;border-radius:999px;padding:12px 16px;font-weight:900;box-shadow:0 0 18px rgba(34,255,136,.45);cursor:pointer}
+#swSpinPanel{position:fixed;inset:auto 12px calc(128px + env(safe-area-inset-bottom)) 12px;z-index:9999;max-width:520px;margin:auto;background:linear-gradient(160deg,#12071f,#1d0b2e 55%,#2a0a12);color:#fff;border:2px solid #22ff88;border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.65);font-family:system-ui,sans-serif;max-height:78dvh;overflow:auto;text-align:center}
+#swSpinPanel[hidden]{display:none}
+#swSpinPanel h2{margin:0 0 4px;font-size:24px;letter-spacing:.05em}#swSpinPanel h2 b{color:#e1062c}#swSpinPanel h2 i{color:#7b2ff7;font-style:normal}
+#swSpinPanel small{color:#d8ccff}
+.swSpinStage{position:relative;width:min(76vw,340px);aspect-ratio:1;margin:12px auto 4px}
+.swSpinStage canvas{width:100%;height:100%;filter:drop-shadow(0 0 22px rgba(123,47,247,.45))}
+.swSpinPin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid #39ff88;filter:drop-shadow(0 0 8px #39ff88);z-index:2}
+#swSpinGo{margin-top:12px;background:linear-gradient(90deg,#e1062c,#7b2ff7);color:#fff;border:0;border-radius:999px;padding:15px 38px;font-size:18px;font-weight:900;letter-spacing:.06em;cursor:pointer;min-height:52px}
+#swSpinGo:disabled{opacity:.45;cursor:default}
+#swSpinOut{min-height:52px;margin-top:10px;font-size:20px;font-weight:800}
+#swSpinOut small{display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:3px}
+.swSpinWallet{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-weight:700;margin-top:4px}
+.swSpinWallet b{color:#39ff88}
+.swSpinRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.swSpinRow button{background:#fff;color:#160a24;border:0;border-radius:12px;padding:11px 14px;font-weight:900;cursor:pointer;min-height:48px}
+.swSpinRow button:disabled{opacity:.45;cursor:default}
+#swSpinOwned{font-size:13px;color:#efe9ff;margin-top:8px}
+</style>
+<button id="swSpinBtn" type="button">❄️ WINTER SPIN</button>
+<section id="swSpinPanel" hidden aria-label="Winter Drop Spin">
+<h2>WINTER <b>DROP</b> <i>SPIN</i></h2>
+<small>Free spin daily · extra spins 15 atoms · 10 shards = random Winter Drop Fight skin.<br>Play-only rewards — atoms, molecules, skin shards. Nothing cashes out, characters stay free.</small>
+<div class="swSpinStage"><div class="swSpinPin"></div><canvas id="swSpinWheel" width="840" height="840"></canvas></div>
+<button id="swSpinGo" type="button">FREE SPIN</button>
+<div id="swSpinOut" role="status"></div>
+<div class="swSpinWallet"><span>⚛ Atoms <b id="swSpinAtoms">—</b></span><span>🪙 Molecules <b id="swSpinMols">0</b></span><span>🔷 Shards <b id="swSpinShards">0</b>/10</span></div>
+<div class="swSpinRow">
+<button id="swSpinExchange" type="button">EXCHANGE 10 🔷 — RANDOM FIGHT SKIN</button>
+<button id="swSpinClaim" type="button" hidden>CLAIM PENDING ATOMS</button>
+<button id="swSpinClose" type="button">✕ CLOSE</button>
+</div>
+<div id="swSpinOwned"></div>
+</section>
+<script id="swvp-winter-spin-js">
+(function(){
+'use strict';
+var KEY='wraith_winter_spin_v1',HUNT_KEY='wraith_hunt_v1',COST=15,SHARD_GOAL=10;
+var SEG=[
+ {label:'25 ATOMS',type:'atoms',amt:25,color:'#e1062c'},
+ {label:'SKIN SHARD',type:'shard',amt:1,color:'#7b2ff7'},
+ {label:'50 MOLECULES',type:'mols',amt:50,color:'#1a1a26'},
+ {label:'10 ATOMS',type:'atoms',amt:10,color:'#3b1163'},
+ {label:'2 SHARDS',type:'shard',amt:2,color:'#e1062c'},
+ {label:'100 MOLECULES',type:'mols',amt:100,color:'#1a1a26'},
+ {label:'50 ATOMS',type:'atoms',amt:50,color:'#7b2ff7'},
+ {label:'CORE GLOW',type:'core',amt:1,color:'#0d3b22'}];
+var SKINS=['Winter Drop — Kavio','Winter Drop — Kynth','Winter Drop — Grim','Winter Drop — Glavio','Winter Drop — Vex','Winter Drop — Sorrow','Winter Drop — Taka','Winter Drop — Akta'];
+var rot=0,spinning=false;
+function el(id){return document.getElementById(id);}
+function today(){return (typeof window!=='undefined'&&window.__swSpinToday)||new Date().toISOString().slice(0,10);}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return s;}catch(e){}return{v:1,lastFreeDay:'',spins:0,ownedSkins:[],pendingAtoms:0};}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+function huntLoad(){try{var s=JSON.parse(localStorage.getItem(HUNT_KEY)||'null');if(s&&s.v===1)return s;}catch(e){}
+ var wk='';try{if(window.WraithHunt&&WraithHunt.weekId)wk=WraithHunt.weekId();}catch(e){}
+ return{v:1,week:wk,progress:{},claimed:{},shards:0,cosmetics:[],rerunSeen:[]};}
+function huntSave(s){try{localStorage.setItem(HUNT_KEY,JSON.stringify(s));}catch(e){}}
+function shards(){var s=huntLoad();return Math.max(0,Math.floor(s.shards||0));}
+function addShards(n){var s=huntLoad();s.shards=Math.max(0,Math.floor(s.shards||0)+n);huntSave(s);return s.shards;}
+function molecules(){try{var c=parseFloat(localStorage.getItem('wraith_coins'));return isFinite(c)&&c>0?Math.floor(c):0;}catch(e){return 0;}}
+function addMolecules(n){var v=molecules()+n;try{localStorage.setItem('wraith_coins',String(v));}catch(e){}return v;}
+function freeAvailable(){return load().lastFreeDay!==today();}
+/* Atom adapter: cloud wallet transaction (ion_wallets doc, ions field =
+   atoms, same pattern as 15-atom revives). Unlinked = no fake local mint:
+   extra spins wait for a linked wallet, atom rewards bank as pending. */
+function atomAdapter(){
+ if(typeof window!=='undefined'&&window.__swSpinAtomAdapter)return window.__swSpinAtomAdapter;
+ var uid=null;try{if(window.__atomWallet)uid=window.__atomWallet.uid;}catch(e){}
+ if(!uid||typeof firebase==='undefined'||!firebase||!firebase.firestore)return null;
+ var db;try{db=firebase.firestore();}catch(e){return null;}
+ var code='';try{code=localStorage.getItem('wraith_ion_code_v1')||'';}catch(e){}
+ function tx(delta,need){
+  var ref=db.collection('ion_wallets').doc(uid);
+  return db.runTransaction(function(t){return t.get(ref).then(function(doc){
+   if(!doc.exists)throw new Error('no-wallet');
+   var d=doc.data()||{},bal=(typeof d.ions==='number')?d.ions:0;
+   if(need&&bal<need)throw new Error('insufficient');
+   t.update(ref,{ions:bal+delta,code:code,ts:Date.now()});
+   return bal+delta;});});
+ }
+ return{
+  balance:function(){try{return window.__atomWallet.bal;}catch(e){return null;}},
+  spend:function(n){return tx(-n,n).then(function(){return true;});},
+  credit:function(n){return tx(n,0).then(function(){return true;});}
+ };
+}
+function creditAtoms(n){
+ var ad=atomAdapter();
+ if(!ad){var s=load();s.pendingAtoms=(s.pendingAtoms||0)+n;save(s);return Promise.resolve('pending');}
+ return ad.credit(n).then(function(){return 'credited';}).catch(function(){
+  var s=load();s.pendingAtoms=(s.pendingAtoms||0)+n;save(s);return 'pending';});
+}
+function claimPending(){
+ var s=load(),n=s.pendingAtoms||0,ad=atomAdapter();
+ if(!n)return Promise.resolve({ok:false,reason:'none'});
+ if(!ad)return Promise.resolve({ok:false,reason:'unlinked',pending:n});
+ return ad.credit(n).then(function(){var s2=load();s2.pendingAtoms=0;save(s2);render();
+  return{ok:true,credited:n};}).catch(function(){return{ok:false,reason:'failed',pending:n};});
+}
+function applyReward(seg){
+ var out={type:seg.type,label:seg.label,atoms:0,mols:0,shards:0,atomStatus:null};
+ var jobs=[];
+ if(seg.type==='atoms'){out.atoms=seg.amt;jobs.push(creditAtoms(seg.amt).then(function(st){out.atomStatus=st;}));}
+ if(seg.type==='mols'){out.mols=seg.amt;addMolecules(seg.amt);}
+ if(seg.type==='shard'){out.shards=seg.amt;addShards(seg.amt);}
+ if(seg.type==='core'){out.shards=1;out.atoms=COST;addShards(1);
+  jobs.push(creditAtoms(COST).then(function(st){out.atomStatus=st;}));}
+ return Promise.all(jobs).then(function(){return out;});
+}
+function spin(forcedIdx){
+ if(spinning)return Promise.resolve({ok:false,reason:'spinning'});
+ var free=freeAvailable();
+ var begin;
+ if(free){begin=Promise.resolve(true);}
+ else{
+  var ad=atomAdapter();
+  if(!ad)return Promise.resolve({ok:false,reason:'unlinked',cost:COST});
+  begin=ad.spend(COST).then(function(){return true;}).catch(function(){return false;});
+ }
+ spinning=true;
+ return begin.then(function(paid){
+  if(!paid){spinning=false;render();
+   return{ok:false,reason:'insufficient',cost:COST};}
+  var s=load();if(free)s.lastFreeDay=today();s.spins=(s.spins||0)+1;save(s);
+  var idx=(typeof forcedIdx==='number'&&forcedIdx>=0&&forcedIdx<SEG.length)
+   ?Math.floor(forcedIdx):Math.floor(Math.random()*SEG.length);
+  return animate(idx).then(function(){return applyReward(SEG[idx]);}).then(function(reward){
+   spinning=false;render(reward);
+   return{ok:true,free:free,cost:free?0:COST,idx:idx,reward:reward,
+    shards:shards(),molecules:molecules(),pendingAtoms:load().pendingAtoms||0};
+  });
+ });
+}
+function exchange(forcedIdx){
+ var have=shards();
+ if(have<SHARD_GOAL)return{ok:false,reason:'shards',have:have,need:SHARD_GOAL};
+ var s=load(),pool=SKINS.filter(function(k){return s.ownedSkins.indexOf(k)<0;});
+ if(!pool.length)return{ok:false,reason:'all-owned',have:have};
+ var pick=(typeof forcedIdx==='number'&&forcedIdx>=0&&forcedIdx<pool.length)
+  ?pool[Math.floor(forcedIdx)]:pool[Math.floor(Math.random()*pool.length)];
+ addShards(-SHARD_GOAL);
+ s=load();s.ownedSkins.push(pick);save(s);
+ var h=huntLoad();if(h.cosmetics.indexOf('winter_drop_skin')<0){h.cosmetics.push('winter_drop_skin');huntSave(h);}
+ render();
+ return{ok:true,skin:pick,shardsLeft:shards(),owned:s.ownedSkins.slice()};
+}
+function draw(){
+ var cv=el('swSpinWheel');if(!cv||!cv.getContext)return;
+ var ctx=cv.getContext('2d'),c=420,r=400,step=Math.PI*2/SEG.length;
+ ctx.clearRect(0,0,840,840);
+ SEG.forEach(function(s,i){
+  var a=rot+i*step;
+  ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,a,a+step);ctx.closePath();
+  ctx.fillStyle=s.color;ctx.fill();ctx.strokeStyle='#f5f2ff';ctx.lineWidth=3;ctx.stroke();
+  ctx.save();ctx.translate(c,c);ctx.rotate(a+step/2);
+  ctx.fillStyle='#fff';ctx.font='800 34px system-ui';ctx.textAlign='right';
+  ctx.fillText(s.label,r-24,12);ctx.restore();
+ });
+ ctx.beginPath();ctx.arc(c,c,86,0,7);ctx.fillStyle='#0a0a0f';ctx.fill();
+ ctx.strokeStyle='#39ff88';ctx.lineWidth=5;ctx.stroke();
+ ctx.fillStyle='#39ff88';ctx.font='900 40px system-ui';ctx.textAlign='center';
+ ctx.fillText('SAV',c,c+14);
+}
+function animate(idx){
+ var step=Math.PI*2/SEG.length;
+ var target=-Math.PI/2-(idx*step+step/2)+Math.PI*2*(6+Math.floor(Math.random()*3));
+ var start=rot,dur=3200;
+ if(typeof requestAnimationFrame==='undefined'||typeof performance==='undefined'){
+  rot=target;draw();return Promise.resolve();}
+ var t0=performance.now();
+ return new Promise(function(resolve){
+  (function frame(t){
+   var p=Math.min(1,(t-t0)/dur),ease=1-Math.pow(1-p,4);
+   rot=start+(target-start)*ease;draw();
+   if(p<1)return requestAnimationFrame(frame);
+   resolve();
+  })(t0);
+ });
+}
+function render(reward){
+ var s=load(),ad=atomAdapter(),bal=ad&&ad.balance?ad.balance():null;
+ var a=el('swSpinAtoms');if(a)a.textContent=(bal===null||bal===undefined)
+  ?(s.pendingAtoms?('+'+s.pendingAtoms+' pending — link wallet'):'link wallet'):String(bal);
+ var m=el('swSpinMols');if(m)m.textContent=String(molecules());
+ var sh=el('swSpinShards');if(sh)sh.textContent=String(shards());
+ var go=el('swSpinGo');
+ if(go){go.disabled=spinning;
+  go.textContent=freeAvailable()?'FREE SPIN':'SPIN AGAIN — '+COST+' ATOMS';}
+ var ex=el('swSpinExchange');if(ex)ex.disabled=shards()<SHARD_GOAL;
+ var cl=el('swSpinClaim');if(cl)cl.hidden=!(s.pendingAtoms>0);
+ var ow=el('swSpinOwned');
+ if(ow)ow.textContent=s.ownedSkins.length?('Your Winter Drop skins: '+s.ownedSkins.join(' · ')):'No Winter Drop skin yet — 10 shards unlocks a random one. Shards also drop from Loot Hunt.';
+ if(reward){
+  var o=el('swSpinOut');
+  if(o){
+   var main=reward.type==='core'?'CORE GLOW — shard + '+COST+' atoms!':'You got '+reward.label+'!';
+   var sub=shards()>=SHARD_GOAL?'10 shards — exchange for your random Fight skin!':'Shards carry all season. Skin at '+SHARD_GOAL+'.';
+   if(reward.atomStatus==='pending')sub='Atoms banked as pending — link your Tavern wallet to claim. '+sub;
+   o.innerHTML='';o.textContent=main;
+   var sm=document.createElement('small');sm.textContent=sub;o.appendChild(sm);
+  }
+ }
+ draw();
+}
+function say(main,sub){
+ var o=el('swSpinOut');if(!o)return;
+ o.innerHTML='';o.textContent=main;
+ if(sub){var sm=document.createElement('small');sm.textContent=sub;o.appendChild(sm);}
+}
+function init(){
+ var btn=el('swSpinBtn'),panel=el('swSpinPanel');
+ if(btn&&panel)btn.onclick=function(){panel.hidden=!panel.hidden;render();};
+ var close=el('swSpinClose');if(close&&panel)close.onclick=function(){panel.hidden=true;};
+ var go=el('swSpinGo');
+ if(go)go.onclick=function(){
+  go.disabled=true;say('Spinning…','');
+  spin().then(function(r){
+   if(!r.ok){
+    if(r.reason==='unlinked')say('Link your atom wallet first','Free spin resets tomorrow — extra spins cost '+COST+' atoms from your Tavern coin purse.');
+    else if(r.reason==='insufficient')say('Not enough atoms','Extra spin is '+COST+' atoms — free one resets tomorrow.');
+    render();
+   }
+  });
+ };
+ var ex=el('swSpinExchange');
+ if(ex)ex.onclick=function(){
+  var r=exchange();
+  if(r.ok)say('❄️ '+r.skin+' unlocked!','Random Winter Drop Fight skin — cosmetic only, power unchanged.');
+  else if(r.reason==='all-owned')say('Full Winter Drop set owned','Every random skin collected — shards stay banked for reruns.');
+  else say('Need '+SHARD_GOAL+' shards','You have '+r.have+' — spin free daily or run Loot Hunt missions.');
+  render();
+ };
+ var cl=el('swSpinClaim');
+ if(cl)cl.onclick=function(){claimPending().then(function(r){
+  say(r.ok?('⚛ +'+r.credited+' atoms claimed!'):'Link your Tavern wallet to claim pending atoms','');
+  render();});};
+ try{if(/[?&]spin=open/.test(location.search)&&panel)panel.hidden=false;}catch(e){}
+ render();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.__swWinterSpin={spin:spin,exchange:exchange,claimPending:claimPending,
+ freeAvailable:freeAvailable,state:load,shards:shards,molecules:molecules,
+ render:render,SEG:SEG,SKINS:SKINS,COST:COST,SHARD_GOAL:SHARD_GOAL,KEY:KEY};
+})();
+</script>
+
 <!-- dock-nav-fix-2026-12-19: floating buttons docked, nav one row, wallet 0 fallback -->
 <style id="swvp-dock-nav-css">
 /* compact one-row scrollable platform nav */
@@ -2374,14 +2628,14 @@ body.playing #swDock{display:none}
 #swDock button,#swDock #arc-quality-toggle{position:static!important;min-height:44px!important;padding:8px 12px!important;font-size:13px!important;white-space:nowrap;border-radius:999px!important;box-shadow:none!important}
 #swDock #arc-quality-widget{position:static!important}
 /* panels/menus open above the dock, not under it */
-#swBondPanel,#swFundPanel{bottom:calc(82px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 110px)}
+#swBondPanel,#swFundPanel,#swSpinPanel{bottom:calc(82px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 110px)}
 #swFusionPanel,#swRankPanel{bottom:calc(82px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 110px)}
 #arc-quality-menu{position:fixed!important;right:max(10px,env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));z-index:2147483001}
 </style>
 <script id="swvp-dock-nav-js">
 (function(){
 "use strict";
-var IDS=["huntBtn","swFusionBtn","swBondBtn","swFundBtn","swRankBtn","beatSquadBtn","arc-quality-widget"];
+var IDS=["huntBtn","swSpinBtn","swFusionBtn","swBondBtn","swFundBtn","swRankBtn","beatSquadBtn","arc-quality-widget"];
 function dock(){
  if(!document.body)return false;
  var bar=document.getElementById("swDock");
