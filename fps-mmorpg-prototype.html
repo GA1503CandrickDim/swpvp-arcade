@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SAVAGE WRAITH — FPS MMORPG Town + Street Vehicles</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0a0414;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:8px}
+h1{font-size:20px;margin:4px 0;color:#ff2a4d;letter-spacing:1px}
+h1 span{color:#39ff88}
+#hud{font-weight:800;color:#d9c8ff;margin:4px 0;font-size:15px}
+#quest{font-weight:800;color:#ffd166;margin:2px 0;font-size:15px}
+#msg{min-height:22px;color:#39ff88;font-weight:700;margin:4px 0}
+canvas{background:#120826;border:2px solid #7b2ff7;border-radius:14px;width:min(96vw,900px);height:auto;max-height:60dvh;touch-action:none;cursor:crosshair}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:10px 15px;font-weight:800;font-size:15px;cursor:pointer}
+button.on{border-color:#39ff88;color:#39ff88}
+button:active{transform:scale(.96)}
+#bFire{border-color:#ff2a4d;color:#ff8fa3;padding:14px 26px;font-size:17px}
+#garage{display:none;max-width:900px;margin:8px auto;background:#120826;border:2px solid #ffd166;border-radius:16px;padding:10px;text-align:left}
+#garage h2{margin:2px 0 8px;color:#ffd166;font-size:19px;text-align:center}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.gcard{background:#1d0b38;border:2px solid #7b2ff7;border-radius:12px;padding:9px;line-height:1.4}
+.gcard.sel{border-color:#39ff88}.gcard b{color:#fff}.gcard small{color:#cdbcf5}
+.gcard button{padding:7px 11px;font-size:13px;margin-top:6px}
+#help{color:#b9a8e8;font-size:13px;max-width:780px;margin:6px auto;line-height:1.45}
+@media (max-height:500px){h1{font-size:15px}canvas{max-height:50dvh}button{padding:6px 10px;font-size:12px}#bFire{padding:8px 18px;font-size:14px}#help{display:none}#hud,#quest{font-size:12px}}
+</style></head><body>
+<h1>🎯 FPS <span>MMORPG TOWN</span></h1>
+<div class="row">
+<button id="clsStriker">⚡ STRIKER</button>
+<button id="clsMedic">💚 MEDIC</button>
+<button id="clsGunner">🛡️ GUNNER</button>
+<button id="clsWraith">👁️ WRAITH</button>
+<button id="bHap">📳 HAPTICS ON</button>
+</div>
+<div id="hud">🧬 0 molecules</div>
+<div id="quest">📜 Quest loading…</div>
+<canvas id="cv" width="900" height="540"></canvas>
+<div id="msg">🎯 Pick a class. WASD move, drag to look, SPACE / FIRE to shoot.</div>
+<div class="row">
+<button id="bFire">🔥 FIRE</button>
+<button id="bAbility">✨ ABILITY</button>
+<button id="bTalk">💬 TALK</button>
+<button id="bReload">↻ RELOAD</button>
+<button id="bCar">🚗 ENTER CAR</button>
+<button id="bGarage">🔧 GARAGE</button>
+<button id="bRace">🏁 STREET RACE</button>
+<button id="bReset">↺ NEW SAVE</button>
+</div>
+<div id="garage"></div>
+<div id="help">🏙️ <b>One Town, first-person:</b> quests, classes, crew NPCs, districts (🎯 Arsenal · 🍺 Tavern · 🛒 Market · 🏹 Range), levels and loot — the MMORPG loop inside an FPS.
+<b>Move</b> WASD / left-thumb stick · <b>Look</b> drag / ←→ · <b>Fire</b> SPACE or hold FIRE · <b>Ability</b> Q · <b>Talk</b> E near crew · <b>Reload</b> R · <b>Sprint</b> SHIFT.
+Classes: ⚡ Striker burst cone · 💚 Medic heal · 🛡️ Gunner shield + knockback · 👁️ Wraith dash. Switch class anytime, level + molecules carry.
+<b>Vehicles:</b> 🔧 GARAGE southwest — buy/tune living street cars with molecules, 🚗 ENTER CAR (F), W/S throttle/brake, A/D steer, SHIFT nitro, 🏁 STREET RACE checkpoints vs a rival time. Ram drones, drive-by shoot, exit anytime.
+Molecules only — no ions, no real money, power never sold, everything earnable free. Progress caches on device; airplane + saver bottom-right. Solo prototype: crew/enemies/rival times are bots until real multiplayer servers exist.</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true});
+const W=900,H=540,TAU=Math.PI*2;
+let hap=true;try{hap=localStorage.getItem('sw-haptics')!=='off'}catch(e){}
+function vibe(p){if(hap&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function hapLabel(){$('bHap').textContent=hap?'📳 HAPTICS ON':'📳 HAPTICS OFF';$('bHap').className=hap?'on':''}
+$('bHap').onclick=()=>{hap=!hap;try{localStorage.setItem('sw-haptics',hap?'on':'off')}catch(e){}
+ if(!hap&&navigator.vibrate)navigator.vibrate(0);hapLabel();if(hap)vibe([20,30,20])};
+hapLabel();
+function msg(t){$('msg').textContent=t}
+/* ===== classes ===== */
+const CLASSES={
+ striker:{label:'⚡ STRIKER',weapon:'🌱 Living Rifle',hp:100,speed:3.3,dmg:2,rate:210,mag:30,reload:900,spread:.012,pellets:1,ability:'⚡ BURST',cd:9000,color:'#39ff88'},
+ medic:{label:'💚 MEDIC',weapon:'🔫 Pulse Pistol',hp:90,speed:3.6,dmg:1,rate:150,mag:16,reload:650,spread:.02,pellets:1,ability:'💚 HEAL',cd:10000,color:'#7CFFB2'},
+ gunner:{label:'🛡️ GUNNER',weapon:'🌿 Vine SMG',hp:140,speed:2.8,dmg:1,rate:85,mag:40,reload:1100,spread:.055,pellets:2,ability:'🛡️ SHIELD',cd:12000,color:'#ffd166'},
+ wraith:{label:'👁️ WRAITH',weapon:'🎯 Core Lance',hp:85,speed:3.9,dmg:5,rate:750,mag:5,reload:1300,spread:.002,pellets:1,ability:'👁️ DASH',cd:8000,color:'#c77dff'}};
+/* ===== town map ===== */
+const MW=24,MH=24;
+const grid=[];
+for(let y=0;y<MH;y++){grid.push([]);for(let x=0;x<MW;x++)grid[y].push(x===0||y===0||x===MW-1||y===MH-1?'#':'.')}
+function block(x,y,w,h,c){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)grid[j][i]=c}
+block(4,3,3,2,'A');block(10,2,4,3,'T');block(18,3,3,3,'M');
+block(3,9,4,3,'V');block(11,9,3,4,'#');block(18,10,4,2,'R');
+block(5,16,3,3,'M');block(12,17,4,3,'A');block(19,17,3,4,'T');
+block(8,6,1,1,'V');block(16,7,1,1,'V');block(8,14,1,1,'V');block(16,15,1,1,'V');block(2,20,2,1,'V');block(21,14,1,2,'V');
+const WALL={ '#':['#3a2a5e','#241743'],'A':['#7a1030','#4a0a1e'],'T':['#5b21b6','#38136e'],'M':['#8a6d1f','#54420f'],'R':['#14532d','#0b3319'],'V':['#4c1d95','#2e1065']};
+function cell(x,y){if(x<0||y<0||x>=MW||y>=MH)return'#';return grid[y][x]}
+function solid(x,y){return cell(Math.floor(x),Math.floor(y))!=='.'}
+function openAt(x,y,r){r=r||.22;return!solid(x-r,y-r)&&!solid(x+r,y-r)&&!solid(x-r,y+r)&&!solid(x+r,y+r)}
+const DISTRICTS=[
+ {name:'🎯 ARSENAL',x:5.5,y:6.2,color:'#ff2a4d'},
+ {name:'🍺 TAVERN',x:12,y:6.2,color:'#c77dff'},
+ {name:'🛒 MARKET',x:19.5,y:7.2,color:'#ffd166'},
+ {name:'🏹 RANGE',x:20,y:13.2,color:'#39ff88'},
+ {name:'🔧 GARAGE',x:5.5,y:21.2,color:'#ffd166'}];
+/* ===== state / save ===== */
+let S={cls:'striker',level:1,xp:0,mol:0,quest:0,qprog:0,kills:0,visited:[],garage:null};
+try{const raw=localStorage.getItem('sw-fps-mmo');if(raw){const p=JSON.parse(raw);if(p&&CLASSES[p.cls])S=Object.assign(S,p)}}catch(e){}
+const VEHICLES={
+ cub:{icon:'🚗',name:'Core Cub',price:0,speed:7.2,accel:5.2,grip:2.5,armor:1,color:'#39ff88',desc:'Starter living hatch. Balanced, forgiving.'},
+ vine:{icon:'🏎️',name:'Vine Runner',price:450,speed:9.0,accel:6.8,grip:2.9,armor:1,color:'#7CFFB2',desc:'Street racer grown from vines. Fast corners.'},
+ wraith:{icon:'🛻',name:'Wraith Hauler',price:700,speed:8.2,accel:5.8,grip:2.2,armor:3,color:'#c77dff',desc:'Armored crew truck. Rams drones flat.'},
+ lance:{icon:'🚀',name:'Core Lance GT',price:1200,speed:10.6,accel:8.4,grip:3.1,armor:2,color:'#ff2a4d',desc:'Top street machine. Earn it, never bought with ions.'}};
+const TUNES={
+ engine:{icon:'⚙️',name:'Engine',desc:'+top speed & accel'},
+ tires:{icon:'🛞',name:'Tires',desc:'+grip / steering'},
+ nitro:{icon:'🔥',name:'Nitro',desc:'+SHIFT boost'},
+ armor:{icon:'🛡️',name:'Armor',desc:'less crash/enemy damage, harder ram'}};
+function defaultGarage(){return{owned:['cub'],sel:'cub',tune:{engine:0,tires:0,nitro:0,armor:0},best:null,races:0,wins:0}}
+if(!S.garage||!VEHICLES[S.garage.sel])S.garage=defaultGarage();
+for(const k of Object.keys(TUNES))if(typeof S.garage.tune[k]!=='number')S.garage.tune[k]=0;
+if(!Array.isArray(S.garage.owned)||!S.garage.owned.length)S.garage.owned=['cub'];
+function save(){try{localStorage.setItem('sw-fps-mmo',JSON.stringify(S))}catch(e){}}
+function veh(){return VEHICLES[S.garage.sel]}
+function vehStats(){const v=veh(),t=S.garage.tune;return{
+ speed:v.speed+t.engine*.55,accel:v.accel+t.engine*.5,grip:v.grip+t.tires*.28,
+ nitro:1.25+t.nitro*.16,armor:v.armor+t.armor}}
+const CAR={x:5.5,y:21.5,a:0}; /* parked living car at garage */
+const V={in:false,speed:0,ramAt:0,crashAt:0};
+const RACE={on:false,idx:0,start:0,target:0,points:[[5.5,21.5],[9.5,20.5],[15.5,21.5],[21.5,21.5],[20.5,14.5],[20.5,8.5],[15.5,6.5],[8.5,7.5],[2.5,8.5],[2.5,14.5],[5.5,21.5]]};
+const P={x:2.5,y:2.5,a:.35,hp:100,ammo:30,reloading:0,lastShot:0,abilityAt:0,shieldUntil:0,hurtAt:0};
+let enemies=[],npcs=[],cores=[],floats=[],parts=[];
+let bossSpawned=false,spawnTimer=0,hitmarkAt=0,muzzleAt=0;
+const QUESTS=[
+ {icon:'🤖',title:'Clear the drones',need:5,reward:120,xp:60,hint:'Follow the gold marker. Drones hunt back.'},
+ {icon:'💚',title:'Collect living cores',need:6,reward:150,xp:70,hint:'Green cores glow across Town.'},
+ {icon:'🏙️',title:'Visit 3 districts',need:3,reward:180,xp:80,hint:'Arsenal, Tavern, Market, Range — gold markers.'},
+ {icon:'💀',title:'Defeat the WARDEN',need:1,reward:400,xp:160,hint:'Big, slow, hits hard. Use your ability.'},
+ {icon:'♾️',title:'Town patrol (repeatable)',need:10,reward:250,xp:100,hint:'Keep Town safe. Reward grows each patrol.'}];
+let patrols=0;
+function cls(){return CLASSES[S.cls]}
+function xpNext(){return 100*S.level}
+function gainXp(n){S.xp+=n;while(S.xp>=xpNext()){S.xp-=xpNext();S.level++;P.hp=cls().hp;
+  msg('⬆️ LEVEL '+S.level+'! HP restored, damage up.');vibe([60,40,60,40,120]);
+  burst(P.x,P.y,'#ffd166',26)}save()}
+function earn(n,why){S.mol+=n;if(why)msg(why+' +'+n+' 🧬');save();hud()}
+function questText(){const q=QUESTS[S.quest];
+ return '📜 '+q.icon+' '+q.title+' — '+Math.min(S.qprog,q.need)+'/'+q.need+' · reward '+q.reward+' 🧬'}
+let lastHud='';
+function hud(){const s=cls().label+' Lv'+S.level+' · ❤️ '+Math.max(0,Math.ceil(P.hp))+'/'+cls().hp
+  +' · '+cls().weapon+' '+P.ammo+'/'+cls().mag+' · 🧬 '+S.mol+' · XP '+S.xp+'/'+xpNext()
+  +(V.in?' · '+veh().icon+' '+veh().name+' '+Math.abs(Math.round(V.speed*9))+' km/h':'')
+  +(RACE.on?' · 🏁 checkpoint '+(RACE.idx+1)+'/'+(RACE.points.length-1):'');
+ if(s!==lastHud){lastHud=s;$('hud').textContent=s;$('quest').textContent=questText()}}
+function questEvent(kind){
+ const q=QUESTS[S.quest];
+ if(S.quest===0&&kind!=='kill')return;
+ if(S.quest===1&&kind!=='core')return;
+ if(S.quest===2&&kind!=='district')return;
+ if(S.quest===3&&kind!=='boss')return;
+ if(S.quest===4&&kind!=='kill')return;
+ S.qprog++;
+ if(S.qprog>=q.need){
+  const reward=q.reward+(S.quest===4?patrols*50:0);
+  msg('✅ QUEST DONE: '+q.title+'! +'+reward+' 🧬');
+  vibe([50,40,50,40,140]);S.mol+=reward;gainXp(q.xp);
+  if(S.quest<4){S.quest++;S.qprog=0;if(S.quest===3)spawnBoss();
+   if(S.quest===2)S.qprog=S.visited.length;
+   setTimeout(()=>msg('📜 New quest: '+QUESTS[S.quest].icon+' '+QUESTS[S.quest].title+' — '+QUESTS[S.quest].hint),1600);
+  }else{patrols++;S.qprog=0}
+ }
+ save();hud();
+}
+/* ===== world entities ===== */
+const SPAWNS=[[20.5,2.5],[2.5,13.5],[9.5,20.5],[21.5,21.5],[15.5,6.5],[6.5,13.5],[21.5,8.5],[9.5,8.5]];
+function spawnEnemy(kind,x,y){
+ const base=kind==='warden'?{hp:60+10*S.level,dmg:16,speed:1.15,size:1.5,icon:'💀',name:'WARDEN'}
+  :kind==='rival'?{hp:8+2*S.level,dmg:8,speed:1.9,size:1,icon:'🥷',name:'Rival'}
+  :{hp:5+S.level,dmg:5,speed:1.6,size:.85,icon:'🤖',name:'Drone'};
+ enemies.push(Object.assign({kind,x,y,maxhp:base.hp,atkAt:0,wob:Math.random()*TAU,alert:false},base));
+}
+function spawnBoss(){if(bossSpawned)return;bossSpawned=true;spawnEnemy('warden',21.5,21.5);
+ msg('💀 THE WARDEN entered Town — gold marker, southeast.');vibe([120,60,120])}
+const REACH=[];(function(){const seen=new Set(['2,2']),q=[[2,2]];
+ while(q.length){const cur=q.shift(),x=cur[0],y=cur[1];REACH.push([x+.5,y+.5]);
+  for(const d of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+d[0],ny=y+d[1],k=nx+','+ny;
+   if(nx<0||ny<0||nx>=MW||ny>=MH||seen.has(k))continue;
+   if(openAt(nx+.5,ny+.5,.22)){seen.add(k);q.push([nx,ny])}}}})();
+function scatterCores(){cores=[];let tries=0;
+ while(cores.length<10&&tries++<400){const c=REACH[Math.floor(Math.random()*REACH.length)];
+  const x=c[0]+(Math.random()-.5)*.4,y=c[1]+(Math.random()-.5)*.4;
+  if(openAt(x,y,.3)&&Math.hypot(x-P.x,y-P.y)>3)cores.push({x,y,bob:Math.random()*TAU})}}
+const NPC_DEFS=[
+ {icon:'🎯',name:'Arsenal Keeper',x:5.5,y:7,line:'Arsenal is east of spawn in Town look — here, your class IS your loadout. Switch anytime, level carries.'},
+ {icon:'🍺',name:'Tavern Host',x:12,y:7,line:'No blood for borders. Play for them. Quests pay molecules, never ions.'},
+ {icon:'🛒',name:'Market Runner',x:19.5,y:8,line:'Cores glow green. Grab six and the board pays out. Watch the drones.'},
+ {icon:'💚',name:'Crew Medic',x:3.5,y:14,line:'Hurt? Stand by me a second, or pop HEAL if you run Medic class.'},
+ {icon:'🏹',name:'Range Coach',x:20,y:14,line:'Wraith dash through the Warden, Gunner shield the hit, Striker burst the pack.'}];
+function resetNpcs(){npcs=NPC_DEFS.map(d=>Object.assign({},d,{tx:d.x,ty:d.y,wait:0}))}
+function burst(x,y,color,n){for(let i=0;i<(n||14);i++){const a=Math.random()*TAU,s=.5+Math.random()*1.6;
+ parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:26+Math.random()*20,color})}}
+function floatText(x,y,t,color){floats.push({x,y,t,color:color||'#fff',life:55})}
+/* ===== raycast ===== */
+function castRay(a){
+ const dx=Math.cos(a),dy=Math.sin(a);
+ let mx=Math.floor(P.x),my=Math.floor(P.y);
+ const ddx=Math.abs(1/(dx||1e-9)),ddy=Math.abs(1/(dy||1e-9));
+ let sx,sy,sdx,sdy;
+ if(dx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
+ if(dy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
+ let side=0,c='#';
+ for(let i=0;i<64;i++){
+  if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+  c=cell(mx,my);if(c!=='.')break;
+ }
+ const dist=side===0?sdx-ddx:sdy-ddy;
+ const hitX=P.x+dx*dist,hitY=P.y+dy*dist;
+ const wallX=side===0?hitY-Math.floor(hitY):hitX-Math.floor(hitX);
+ return{dist:Math.max(.05,dist),side,c,wallX};
+}
+function los(x1,y1,x2,y2){
+ const d=Math.hypot(x2-x1,y2-y1),steps=Math.ceil(d*4);
+ for(let i=1;i<steps;i++){const t=i/steps;if(solid(x1+(x2-x1)*t,y1+(y2-y1)*t))return false}
+ return true;
+}
+function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;return d}
+/* ===== vehicles / garage / street race ===== */
+function tuneCost(k){return 120+S.garage.tune[k]*140}
+function renderGarage(){
+ const g=$('garage'),st=vehStats();
+ let h='<h2>🔧 LIVING GARAGE — street vehicles, molecules only</h2><div class="ggrid">';
+ for(const k of Object.keys(VEHICLES)){const v=VEHICLES[k],own=S.garage.owned.includes(k),sel=S.garage.sel===k;
+  h+='<div class="gcard'+(sel?' sel':'')+'"><b>'+v.icon+' '+v.name+'</b><br><small>'+v.desc+'<br>Speed '+v.speed.toFixed(1)+' · Grip '+v.grip.toFixed(1)+' · Armor '+v.armor+'</small><br>'
+   +(sel?'<button disabled>✅ SELECTED</button>':own?'<button data-veh="'+k+'">SELECT</button>'
+     :'<button data-buy="'+k+'">BUY '+v.price+' 🧬</button>')+'</div>'}
+ h+='</div><p style="text-align:center;color:#ffd166;font-weight:800">Tuning '+veh().icon+' '+veh().name
+  +' — top '+st.speed.toFixed(1)+' · grip '+st.grip.toFixed(1)+' · nitro x'+st.nitro.toFixed(2)+' · armor '+st.armor
+  +(S.garage.best?' · 🏁 best '+(S.garage.best/1000).toFixed(1)+'s':'')+' · races '+S.garage.races+' · wins '+S.garage.wins+'</p><div class="ggrid">';
+ for(const k of Object.keys(TUNES)){const t=TUNES[k],lv=S.garage.tune[k];
+  h+='<div class="gcard"><b>'+t.icon+' '+t.name+' Lv'+lv+'/5</b><br><small>'+t.desc+'</small><br>'
+   +(lv>=5?'<button disabled>MAX</button>':'<button data-tune="'+k+'">UPGRADE '+tuneCost(k)+' 🧬</button>')+'</div>'}
+ h+='</div><p style="text-align:center"><button id="gRace">🏁 START STREET RACE</button> <button id="gClose">CLOSE</button></p>';
+ g.innerHTML=h;
+ g.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyVehicle(b.dataset.buy));
+ g.querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>selectVehicle(b.dataset.veh));
+ g.querySelectorAll('[data-tune]').forEach(b=>b.onclick=()=>buyTune(b.dataset.tune));
+ $('gRace').onclick=()=>{toggleGarage(false);startRace()};
+ $('gClose').onclick=()=>toggleGarage(false);
+}
+function toggleGarage(force){const g=$('garage');
+ const show=force!==undefined?force:g.style.display!=='block';
+ g.style.display=show?'block':'none';if(show)renderGarage()}
+function buyVehicle(k){const v=VEHICLES[k];if(!v||S.garage.owned.includes(k))return false;
+ if(S.mol<v.price){msg('🔧 Need '+v.price+' 🧬 for '+v.icon+' '+v.name+' — quests/races pay molecules.');vibe([40,40,40]);return false}
+ S.mol-=v.price;S.garage.owned.push(k);S.garage.sel=k;save();renderGarage();hud();
+ msg(v.icon+' '+v.name+' is yours! ENTER CAR at the garage.');vibe([50,40,90]);return true}
+function selectVehicle(k){if(!S.garage.owned.includes(k))return false;
+ S.garage.sel=k;save();renderGarage();hud();msg(veh().icon+' '+veh().name+' selected.');return true}
+function buyTune(k){if(!TUNES[k]||S.garage.tune[k]>=5)return false;const cost=tuneCost(k);
+ if(S.mol<cost){msg('🔧 Need '+cost+' 🧬 to tune '+TUNES[k].name+'.');vibe([40,40,40]);return false}
+ S.mol-=cost;S.garage.tune[k]++;save();renderGarage();hud();
+ msg(TUNES[k].icon+' '+TUNES[k].name+' Lv'+S.garage.tune[k]+' fitted!');vibe([40,30,70]);return true}
+function enterCar(force){
+ if(V.in){V.in=false;V.speed=0;CAR.x=P.x;CAR.y=P.y;CAR.a=P.a;
+  P.x+=Math.cos(P.a+Math.PI/2)*.8;P.y+=Math.sin(P.a+Math.PI/2)*.8;
+  if(!openAt(P.x,P.y)){P.x=CAR.x;P.y=CAR.y}
+  $('bCar').textContent='🚗 ENTER CAR';msg('🚶 Out of '+veh().name+'. Parked here — F to hop back in.');vibe(30);hud();return true}
+ const d=Math.hypot(CAR.x-P.x,CAR.y-P.y);
+ if(d>2.2&&!force){msg('🚗 Your '+veh().name+' is at 🔧 GARAGE southwest — gold marker/minimap.');return false}
+ if(force){P.x=CAR.x;P.y=CAR.y}
+ P.a=CAR.a;V.in=true;V.speed=0;$('bCar').textContent='🚶 EXIT CAR';
+ msg(veh().icon+' '+veh().name+' — W throttle · S brake · A/D steer · SHIFT nitro · F exit. Ram drones!');
+ vibe([35,25,55]);hud();return true}
+function startRace(){
+ if(!V.in){P.x=CAR.x;P.y=CAR.y;enterCar(true)}
+ RACE.on=true;RACE.idx=0;RACE.start=performance.now();
+ RACE.target=Math.round(52000/vehStats().speed*7.2); /* rival ghost time scales with your build */
+ msg('🏁 STREET RACE! Hit every gold checkpoint. Rival time '+(RACE.target/1000).toFixed(1)+'s — beat it for bonus.');
+ vibe([60,40,60,40,120]);hud();return true}
+function raceCheckpoint(){
+ const pt=RACE.points[RACE.idx+1];if(!pt)return;
+ if(Math.hypot(pt[0]-P.x,pt[1]-P.y)>1.9)return;
+ RACE.idx++;vibe([45,30,75]);
+ if(RACE.idx>=RACE.points.length-1){
+  const t=performance.now()-RACE.start,win=t<=RACE.target;
+  RACE.on=false;S.garage.races++;if(win)S.garage.wins++;
+  if(!S.garage.best||t<S.garage.best)S.garage.best=Math.round(t);
+  const pay=win?320:170;earn(pay,'🏁 Race '+(t/1000).toFixed(1)+'s '+(win?'— BEAT THE RIVAL!':'— rival kept it, still paid'));
+  gainXp(win?70:40);save();
+ }else msg('🏁 Checkpoint '+RACE.idx+'/'+(RACE.points.length-1)+' — next gold marker!');
+ hud();
+}
+/* ===== combat ===== */
+function reload(){const c=cls();if(P.reloading||P.ammo===c.mag)return;
+ P.reloading=performance.now()+c.reload;msg('↻ Reloading '+c.weapon+'…');vibe(25)}
+function damageEnemy(e,dmg){
+ e.hp-=dmg;e.alert=true;hitmarkAt=performance.now();
+ floatText(e.x,e.y,'-'+dmg,'#ffd166');burst(e.x,e.y,'#39ff88',6);vibe(18);
+ if(e.hp<=0){
+  enemies=enemies.filter(x=>x!==e);S.kills++;
+  burst(e.x,e.y,e.kind==='warden'?'#ffd166':'#ff2a4d',e.kind==='warden'?42:18);
+  const pay=e.kind==='warden'?150:e.kind==='rival'?22:14;
+  earn(pay,e.icon+' '+e.name+' down!');gainXp(e.kind==='warden'?60:14);
+  vibe(e.kind==='warden'?[80,40,80,40,160]:[35,30,55]);
+  if(e.kind==='warden'){bossSpawned=false;questEvent('boss')}else questEvent('kill');
+  save();
+ }
+}
+function shoot(now){
+ const c=cls();
+ if(P.reloading||now-P.lastShot<c.rate)return;
+ if(P.ammo<=0){msg('🔫 Empty — RELOAD (R)');vibe([40,40,40]);reload();return}
+ P.lastShot=now;P.ammo--;muzzleAt=now;vibe(c.dmg>=5?[70,30,40]:22);
+ const dmg=c.dmg+Math.floor((S.level-1)/2);
+ for(let p=0;p<c.pellets;p++){
+  const a=P.a+(Math.random()-.5)*2*c.spread;
+  const wall=castRay(a).dist;
+  let best=null,bestD=1e9;
+  for(const e of enemies){
+   const d=Math.hypot(e.x-P.x,e.y-P.y);
+   if(d>wall+.2||d>16)continue;
+   const ea=Math.atan2(e.y-P.y,e.x-P.x);
+   const tol=Math.atan2(.42*e.size,Math.max(.6,d));
+   if(Math.abs(angDiff(ea,a))<tol&&d<bestD&&los(P.x,P.y,e.x,e.y)){best=e;bestD=d}
+  }
+  if(best)damageEnemy(best,dmg);
+ }
+ if(P.ammo===0)reload();
+ hud();
+}
+function ability(){
+ const now=performance.now(),c=cls();
+ if(now<P.abilityAt){msg(c.ability+' recharging… '+Math.ceil((P.abilityAt-now)/1000)+'s');return}
+ P.abilityAt=now+c.cd;vibe([40,30,70]);
+ if(S.cls==='medic'){P.hp=Math.min(c.hp,P.hp+45);msg('💚 HEAL +45 HP');burst(P.x,P.y,'#39ff88',22)}
+ else if(S.cls==='gunner'){P.shieldUntil=now+3000;msg('🛡️ SHIELD 3s + knockback!');
+  for(const e of enemies.slice()){const d=Math.hypot(e.x-P.x,e.y-P.y);
+   if(d<2.6){const a=Math.atan2(e.y-P.y,e.x-P.x);
+    const nx=e.x+Math.cos(a)*1.4,ny=e.y+Math.sin(a)*1.4;
+    if(openAt(nx,ny,.25)){e.x=nx;e.y=ny}damageEnemy(e,2)}}}
+ else if(S.cls==='wraith'){let moved=0;
+  for(let s=2.6;s>.4;s-=.2){const nx=P.x+Math.cos(P.a)*s,ny=P.y+Math.sin(P.a)*s;
+   if(openAt(nx,ny)){burst(P.x,P.y,'#c77dff',18);P.x=nx;P.y=ny;moved=s;break}}
+  msg(moved?'👁️ DASH!':'👁️ Dash blocked by wall');burst(P.x,P.y,'#c77dff',18)}
+ else{msg('⚡ BURST cone!');let hit=0;
+  for(const e of enemies.slice()){const d=Math.hypot(e.x-P.x,e.y-P.y);
+   const ea=Math.atan2(e.y-P.y,e.x-P.x);
+   if(d<6&&Math.abs(angDiff(ea,P.a))<.5&&los(P.x,P.y,e.x,e.y)){damageEnemy(e,3);hit++}}
+  if(!hit)msg('⚡ Burst — nothing in the cone')}
+ hud();
+}
+function talk(){
+ let best=null,bd=2.4;
+ for(const n of npcs){const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;best=n}}
+ if(!best){msg('💬 No crew nearby — gold dots on minimap are districts, white dots crew.');return}
+ msg(best.icon+' '+best.name+': “'+best.line+'”');vibe([20,30,20]);
+ if(best.name==='Crew Medic'&&P.hp<cls().hp){P.hp=Math.min(cls().hp,P.hp+25);msg('💚 Crew Medic patched you +25 HP. “'+best.line+'”')}
+ hud();
+}
+function setClass(k){
+ if(!CLASSES[k])return;S.cls=k;const c=cls();
+ P.hp=c.hp;P.ammo=c.mag;P.reloading=0;P.abilityAt=0;
+ for(const key of Object.keys(CLASSES))$('cls'+key[0].toUpperCase()+key.slice(1)).className=key===k?'on':'';
+ msg(c.label+' — '+c.weapon+' · ability '+c.ability+' (Q)');vibe([30,40,30]);save();hud();
+}
+for(const k of Object.keys(CLASSES))$('cls'+k[0].toUpperCase()+k.slice(1)).onclick=()=>setClass(k);
+$('bAbility').onclick=ability;$('bTalk').onclick=talk;$('bReload').onclick=reload;
+$('bCar').onclick=()=>enterCar();$('bGarage').onclick=()=>toggleGarage();$('bRace').onclick=startRace;
+let firing=false;
+$('bFire').addEventListener('pointerdown',e=>{e.preventDefault();firing=true;shoot(performance.now())});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('bFire').addEventListener(ev,()=>firing=false));
+$('bReset').onclick=()=>{S={cls:S.cls,level:1,xp:0,mol:0,quest:0,qprog:0,kills:0,visited:[],garage:defaultGarage()};V.in=false;V.speed=0;RACE.on=false;CAR.x=5.5;CAR.y=21.5;CAR.a=0;$('bCar').textContent='🚗 ENTER CAR';
+ patrols=0;bossSpawned=false;P.x=2.5;P.y=2.5;P.a=.35;enemies=[];scatterCores();resetNpcs();
+ setClass(S.cls);msg('↺ New save — quest 1: clear the drones.');save();hud()};
+/* ===== input ===== */
+const keys={};
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+ if(e.key===' '){e.preventDefault();firing=true}
+ if(e.key.toLowerCase()==='q')ability();
+ if(e.key.toLowerCase()==='e')talk();
+ if(e.key.toLowerCase()==='r')reload();
+ if(e.key.toLowerCase()==='f')enterCar();
+ if(e.key.toLowerCase()==='g')toggleGarage();});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key===' ')firing=false});
+let joy=null,lookDrag=null;
+cv.addEventListener('pointerdown',e=>{
+ const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+ if(e.pointerType==='touch'&&x<.42)joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,dx:0,dy:0};
+ else lookDrag={id:e.pointerId,lx:e.clientX};
+ cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{
+ if(joy&&e.pointerId===joy.id){joy.dx=Math.max(-1,Math.min(1,(e.clientX-joy.sx)/46));
+  joy.dy=Math.max(-1,Math.min(1,(e.clientY-joy.sy)/46))}
+ else if(lookDrag&&e.pointerId===lookDrag.id){P.a+=(e.clientX-lookDrag.lx)*.006;lookDrag.lx=e.clientX}});
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>{
+ if(joy&&e.pointerId===joy.id)joy=null;
+ if(lookDrag&&e.pointerId===lookDrag.id)lookDrag=null;}));
+/* ===== step ===== */
+let lastT=performance.now();
+function step(now){
+ const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;
+ const c=cls();
+ if(P.reloading&&now>=P.reloading){P.reloading=0;P.ammo=c.mag;msg('🔫 '+c.weapon+' ready');hud()}
+ if(firing)shoot(now);
+ /* move */
+ let f=0,s=0;
+ if(keys['w']||keys['arrowup'])f+=1;if(keys['s']||keys['arrowdown'])f-=1;
+ if(keys['a'])s-=1;if(keys['d'])s+=1;
+ if(!V.in){if(keys['arrowleft'])P.a-=2.4*dt;if(keys['arrowright'])P.a+=2.4*dt}
+ if(joy){f+=-joy.dy;s+=joy.dx}
+ const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}
+ if(V.in){
+  const st=vehStats(),nitro=keys['shift']&&f>0;
+  const top=st.speed*(nitro?st.nitro:1);
+  if(f>0)V.speed=Math.min(top,V.speed+st.accel*f*dt*(nitro?1.5:1));
+  else if(f<0)V.speed=Math.max(-3.2,V.speed+st.accel*1.15*f*dt);
+  else V.speed-=V.speed*Math.min(1,dt*1.4); /* engine braking / roll */
+  if(Math.abs(V.speed)<.04&&!f)V.speed=0;
+  const steer=s+(keys['arrowleft']?-1:0)+(keys['arrowright']?1:0);
+  P.a+=Math.max(-1,Math.min(1,steer))*st.grip*dt*Math.sign(V.speed||1)*Math.min(1,Math.abs(V.speed)/3+.25);
+  if(nitro&&Math.random()<.35){burst(P.x-Math.cos(P.a),P.y-Math.sin(P.a),'#39ff88',2);vibe(12)}
+  const nx=P.x+Math.cos(P.a)*V.speed*dt,ny=P.y+Math.sin(P.a)*V.speed*dt;
+  let moved=false;
+  if(openAt(nx,P.y,.38)){P.x=nx;moved=true}
+  if(openAt(P.x,ny,.38)){P.y=ny;moved=true}
+  if(!moved&&Math.abs(V.speed)>1.2&&now-V.crashAt>500){V.crashAt=now;
+   const dmg=Math.max(0,Math.round(Math.abs(V.speed)*1.4)-vehStats().armor*2);
+   if(dmg>0)P.hp-=dmg;msg('💥 Crash! '+(dmg?'-'+dmg+' HP (armor helped)':'armor ate it'));vibe([80,40,80])}
+  if(!moved)V.speed*=.25;
+  CAR.x=P.x;CAR.y=P.y;CAR.a=P.a;
+  /* ram enemies */
+  if(Math.abs(V.speed)>2.4&&now>V.ramAt)for(const e of enemies.slice()){
+   if(Math.hypot(e.x-P.x,e.y-P.y)<1.05){V.ramAt=now+350;
+    damageEnemy(e,2+vehStats().armor);V.speed*=.82;msg(veh().icon+' RAMMED '+e.icon+' '+e.name+'!');break}}
+  if(RACE.on)raceCheckpoint();
+ }else{
+  const sp=c.speed*(keys['shift']?1.45:1)*dt;
+  const mx=(Math.cos(P.a)*f-Math.sin(P.a)*s)*sp,my=(Math.sin(P.a)*f+Math.cos(P.a)*s)*sp;
+  if(openAt(P.x+mx,P.y))P.x+=mx;
+  if(openAt(P.x,P.y+my))P.y+=my;
+ }
+ /* districts */
+ for(const d of DISTRICTS){
+  if(Math.hypot(d.x-P.x,d.y-P.y)<1.6&&!S.visited.includes(d.name)){
+   S.visited.push(d.name);msg('🏙️ District: '+d.name+' ('+S.visited.length+'/4)');
+   vibe([30,40,60]);save();if(S.quest===2)questEvent('district');hud()}}
+ /* cores */
+ for(const core of cores.slice()){
+  if(Math.hypot(core.x-P.x,core.y-P.y)<.75){
+   cores=cores.filter(x=>x!==core);earn(12,'💚 Living core');gainXp(6);
+   burst(core.x,core.y,'#39ff88',14);vibe([25,30,45]);questEvent('core');
+   if(cores.length<4)scatterCores();}}
+ /* ambient spawns keep Town alive */
+ spawnTimer-=dt;
+ const cap=S.quest===3?4:6;
+ if(spawnTimer<=0){spawnTimer=2.2;
+  if(enemies.filter(e=>e.kind!=='warden').length<cap){
+   const sp=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];
+   if(Math.hypot(sp[0]-P.x,sp[1]-P.y)>6)
+    spawnEnemy(Math.random()<.3?'rival':'drone',sp[0],sp[1]);}}
+ /* enemies */
+ for(const e of enemies){
+  const d=Math.hypot(P.x-e.x,P.y-e.y);
+  if(d<9&&los(e.x,e.y,P.x,P.y))e.alert=true;
+  if(e.alert&&d>1.25){
+   e.wob+=dt*3;
+   const a=Math.atan2(P.y-e.y,P.x-e.x)+Math.sin(e.wob)*.35;
+   const nx=e.x+Math.cos(a)*e.speed*dt,ny=e.y+Math.sin(a)*e.speed*dt;
+   if(openAt(nx,e.y,.25))e.x=nx;
+   if(openAt(e.x,ny,.25))e.y=ny;
+  }
+  if(e.alert&&d<1.6&&now>e.atkAt){
+   e.atkAt=now+950;
+   if(now<P.shieldUntil){msg('🛡️ Shield blocked '+e.name+'!');vibe(30)}
+   else{const ed=V.in?Math.max(1,e.dmg-vehStats().armor*2):e.dmg;P.hp-=ed;P.hurtAt=now;vibe([60,30,60]);
+    msg('💥 '+e.icon+' '+e.name+' hit you -'+ed+' HP'+(V.in?' (car armor)':''));
+    if(P.hp<=0){P.hp=c.hp;P.x=2.5;P.y=2.5;P.a=.35;V.in=false;V.speed=0;RACE.on=false;$('bCar').textContent='🚗 ENTER CAR';
+     msg('💀 Down! Respawned at Town gate — level + molecules kept.');vibe([100,50,100])}
+    hud()}
+  }
+ }
+ /* npcs wander near home */
+ for(const n of npcs){
+  n.wait-=dt;
+  const d=Math.hypot(n.tx-n.x,n.ty-n.y);
+  if(d<.15&&n.wait<=0){n.wait=2+Math.random()*3;
+   const hx=NPC_DEFS.find(d2=>d2.name===n.name);
+   n.tx=hx.x+(Math.random()-.5)*3;n.ty=hx.y+(Math.random()-.5)*3;
+   if(!openAt(n.tx,n.ty,.25)){n.tx=n.x;n.ty=n.y}}
+  else if(d>=.15){const a=Math.atan2(n.ty-n.y,n.tx-n.x);
+   const nx=n.x+Math.cos(a)*.7*dt,ny=n.y+Math.sin(a)*.7*dt;
+   if(openAt(nx,ny,.25)){n.x=nx;n.y=ny}else n.wait=0}
+ }
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life--}
+ parts=parts.filter(p=>p.life>0);
+ for(const f2 of floats)f2.life--;
+ floats=floats.filter(f2=>f2.life>0);
+ if(S.cls==='medic'&&P.hp<c.hp)P.hp=Math.min(c.hp,P.hp+dt*1.2);
+ hud();
+}
+/* ===== draw ===== */
+function draw(){
+ const now=performance.now();
+ /* sky + floor */
+ const sky=ctx.createLinearGradient(0,0,0,H/2);
+ sky.addColorStop(0,'#1b0636');sky.addColorStop(1,'#4c1d95');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H/2);
+ const fl=ctx.createLinearGradient(0,H/2,0,H);
+ fl.addColorStop(0,'#241743');fl.addColorStop(1,'#0a0414');
+ ctx.fillStyle=fl;ctx.fillRect(0,H/2,W,H/2);
+ ctx.fillStyle='rgba(57,255,136,.85)';
+ for(let i=0;i<40;i++){const sx=(i*173)%W,sy=(i*67)%(H/2-30);ctx.fillRect(sx,sy,2,2)}
+ const FOV=1.15,cols=150,cw=W/cols,zbuf=[];
+ for(let i=0;i<cols;i++){
+  const a=P.a-FOV/2+FOV*i/cols;
+  const r=castRay(a),dist=r.dist*Math.cos(a-P.a);
+  zbuf.push(r.dist);
+  const wh=Math.min(H*1.6,H/Math.max(.12,dist));
+  const y0=(H-wh)/2;
+  const colsWall=WALL[r.c]||WALL['#'];
+  ctx.fillStyle=r.side?colsWall[1]:colsWall[0];
+  ctx.fillRect(i*cw,y0,cw+1,wh);
+  /* windows / trim */
+  if(dist<9){
+   const wx=r.wallX;
+   if(wx>.18&&wx<.42||wx>.58&&wx<.82){
+    ctx.fillStyle='rgba(255,209,102,'+Math.max(.12,.75-dist*.07)+')';
+    ctx.fillRect(i*cw,y0+wh*.22,cw+1,wh*.16);
+    ctx.fillRect(i*cw,y0+wh*.55,cw+1,wh*.16);
+   }
+   ctx.fillStyle='rgba(57,255,136,.8)';
+   ctx.fillRect(i*cw,y0,cw+1,Math.max(2,wh*.02));
+  }
+  const shade=Math.min(.72,dist/16);
+  ctx.fillStyle='rgba(5,0,14,'+shade+')';ctx.fillRect(i*cw,y0,cw+1,wh);
+ }
+ /* sprites far -> near */
+ const sprites=[];
+ for(const core of cores)sprites.push({x:core.x,y:core.y,icon:'💚',size:.45,bob:Math.sin(now/300+core.bob)*8});
+ for(const n of npcs)sprites.push({x:n.x,y:n.y,icon:n.icon,size:.95,label:n.name});
+ for(const e of enemies)sprites.push({x:e.x,y:e.y,icon:e.icon,size:e.size,hp:e.hp/e.maxhp,label:e.name,enemy:true});
+ for(const d of DISTRICTS)sprites.push({x:d.x,y:d.y,icon:'◆',size:.6,label:d.name,color:d.color,sign:true});
+ if(!V.in)sprites.push({x:CAR.x,y:CAR.y,icon:veh().icon,size:1.05,label:veh().name+' (F)'});
+ if(RACE.on){const pt=RACE.points[RACE.idx+1];if(pt)sprites.push({x:pt[0],y:pt[1],icon:'🏁',size:1.1,label:'CHECKPOINT'})}
+ sprites.sort((a,b)=>Math.hypot(b.x-P.x,b.y-P.y)-Math.hypot(a.x-P.x,a.y-P.y));
+ for(const sp of sprites){
+  const dx=sp.x-P.x,dy=sp.y-P.y,d=Math.hypot(dx,dy);
+  if(d<.35||d>17)continue;
+  const rel=angDiff(Math.atan2(dy,dx),P.a);
+  if(Math.abs(rel)>FOV*.72)continue;
+  if(!los(P.x,P.y,sp.x,sp.y))continue;
+  const sx=W/2+Math.tan(rel)/(Math.tan(FOV/2))*W/2;
+  const size=Math.min(H*1.1,(H/d)*sp.size);
+  const sy=H/2+size*.42+(sp.bob||0);
+  ctx.textAlign='center';
+  if(sp.sign){ctx.font='bold '+Math.max(11,Math.min(22,size*.34))+'px system-ui';
+   ctx.fillStyle=sp.color;ctx.fillText(sp.label,sx,H/2-size*.62);continue}
+  ctx.font=size*.82+'px system-ui';
+  ctx.fillText(sp.icon,sx,sy);
+  if(sp.label&&d<8){ctx.font='bold 13px system-ui';
+   ctx.fillStyle=sp.enemy?'#ff8fa3':'#fff';ctx.fillText(sp.label,sx,sy-size*.88)}
+  if(sp.hp!==undefined&&d<10){const bw=Math.min(90,size*.8);
+   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(sx-bw/2,sy-size*.8,bw,7);
+   ctx.fillStyle=sp.hp>.4?'#39ff88':'#ff2a4d';
+   ctx.fillRect(sx-bw/2,sy-size*.8,bw*Math.max(0,sp.hp),7)}
+ }
+ /* particles + floats (screen-projected, simple) */
+ for(const p of parts){
+  const dx=p.x-P.x,dy=p.y-P.y,d=Math.hypot(dx,dy);if(d<.3||d>14)continue;
+  const rel=angDiff(Math.atan2(dy,dx),P.a);if(Math.abs(rel)>.8)continue;
+  const sx=W/2+Math.tan(rel)/Math.tan(FOV/2)*W/2;
+  ctx.fillStyle=p.color;ctx.beginPath();
+  ctx.arc(sx,H/2+(Math.random()-.5)*40,Math.max(2,7/d),0,TAU);ctx.fill();
+ }
+ ctx.textAlign='center';ctx.font='bold 18px system-ui';
+ for(const f2 of floats){
+  const dx=f2.x-P.x,dy=f2.y-P.y,d=Math.hypot(dx,dy);if(d<.3)continue;
+  const rel=angDiff(Math.atan2(dy,dx),P.a);if(Math.abs(rel)>.8)continue;
+  const sx=W/2+Math.tan(rel)/Math.tan(FOV/2)*W/2;
+  ctx.fillStyle=f2.color;ctx.fillText(f2.t,sx,H/2-70-(55-f2.life)*1.1);
+ }
+ if(V.in){ /* dashboard */
+  ctx.fillStyle='rgba(10,4,20,.78)';ctx.fillRect(W/2-190,H-92,380,92);
+  ctx.strokeStyle=veh().color;ctx.lineWidth=3;ctx.strokeRect(W/2-190,H-92,380,92);
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';
+  ctx.fillText(veh().icon+' '+Math.abs(Math.round(V.speed*9))+' km/h',W/2,H-48);
+  ctx.font='bold 14px system-ui';ctx.fillStyle=keys['shift']?'#39ff88':'#cdbcf5';
+  ctx.fillText(veh().name+(keys['shift']?' · 🔥 NITRO':' · SHIFT nitro · F exit'),W/2,H-20);
+ }
+ /* weapon viewmodel */
+ const c=cls(),kick=now-muzzleAt<90?14:0,bobY=Math.sin(now/180)*3;
+ ctx.save();ctx.translate(W/2+150,H-58+bobY+kick);ctx.rotate(-.06);
+ ctx.fillStyle='#160a24';ctx.strokeStyle=c.color;ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(-130,58);ctx.lineTo(-30,-6);ctx.lineTo(120,-22);
+ ctx.lineTo(190,-14);ctx.lineTo(190,4);ctx.lineTo(60,16);ctx.lineTo(34,64);
+ ctx.lineTo(-6,64);ctx.lineTo(-24,26);ctx.lineTo(-90,72);ctx.closePath();
+ ctx.fill();ctx.stroke();
+ ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(28,-2,10+Math.sin(now/160)*2,0,TAU);ctx.fill();
+ if(now-muzzleAt<70){ctx.fillStyle='#ffd166';ctx.beginPath();
+  ctx.arc(208,-5,20+Math.random()*14,0,TAU);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(208,-5,8,0,TAU);ctx.fill()}
+ ctx.restore();
+ ctx.font='bold 15px system-ui';ctx.textAlign='right';ctx.fillStyle='#fff';
+ ctx.fillText(c.weapon+'  '+P.ammo+'/'+c.mag+(P.reloading?'  ↻':''),W-18,H-16);
+ /* crosshair + hitmarker */
+ ctx.strokeStyle=now-hitmarkAt<140?'#ffd166':'#39ff88';ctx.lineWidth=3;
+ const cx=W/2,cy=H/2,g=now-hitmarkAt<140?7:11;
+ ctx.beginPath();
+ ctx.moveTo(cx-g-9,cy);ctx.lineTo(cx-g,cy);ctx.moveTo(cx+g,cy);ctx.lineTo(cx+g+9,cy);
+ ctx.moveTo(cx,cy-g-9);ctx.lineTo(cx,cy-g);ctx.moveTo(cx,cy+g);ctx.lineTo(cx,cy+g+9);
+ ctx.stroke();
+ /* HP / XP / ability bars */
+ const bw=250;
+ ctx.textAlign='left';ctx.font='bold 13px system-ui';
+ ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(16,H-58,bw,16);
+ ctx.fillStyle=P.hp>c.hp*.35?'#39ff88':'#ff2a4d';
+ ctx.fillRect(16,H-58,bw*Math.max(0,P.hp/c.hp),16);
+ ctx.fillStyle='#fff';ctx.fillText('❤️ '+Math.ceil(P.hp)+'/'+c.hp,22,H-45);
+ ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(16,H-36,bw,12);
+ ctx.fillStyle='#c77dff';ctx.fillRect(16,H-36,bw*(S.xp/xpNext()),12);
+ ctx.fillStyle='#fff';ctx.fillText('Lv'+S.level+' XP',22,H-26);
+ const cdLeft=Math.max(0,P.abilityAt-now);
+ ctx.fillStyle=cdLeft?'#8d7bb8':'#ffd166';ctx.font='bold 15px system-ui';
+ ctx.fillText(c.ability+(cdLeft?' '+Math.ceil(cdLeft/1000)+'s':' READY (Q)'),16,H-68);
+ if(now<P.shieldUntil){ctx.strokeStyle='rgba(255,209,102,.8)';ctx.lineWidth=6;
+  ctx.strokeRect(4,4,W-8,H-8)}
+ if(now-P.hurtAt<220){ctx.fillStyle='rgba(255,42,77,.20)';ctx.fillRect(0,0,W,H)}
+ /* quest marker arrow */
+ const target=RACE.on&&RACE.points[RACE.idx+1]
+  ?{x:RACE.points[RACE.idx+1][0],y:RACE.points[RACE.idx+1][1],label:'🏁 checkpoint'}:questTarget();
+ if(target){
+  const rel=angDiff(Math.atan2(target.y-P.y,target.x-P.x),P.a);
+  const d=Math.hypot(target.x-P.x,target.y-P.y);
+  ctx.save();ctx.translate(W/2,44);ctx.rotate(rel);
+  ctx.fillStyle='#ffd166';ctx.beginPath();
+  ctx.moveTo(0,-16);ctx.lineTo(10,10);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();
+  ctx.restore();
+  ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.fillStyle='#ffd166';
+  ctx.fillText(target.label+' '+d.toFixed(0)+'m',W/2,78);
+ }
+ drawMinimap(now);
+ /* joystick */
+ if(joy){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(110,H-120,52,0,TAU);ctx.stroke();
+  ctx.fillStyle='rgba(57,255,136,.7)';ctx.beginPath();
+  ctx.arc(110+joy.dx*36,H-120+joy.dy*36,22,0,TAU);ctx.fill()}
+}
+function questTarget(){
+ if(S.quest===1&&cores.length){let b=cores[0],bd=1e9;
+  for(const c2 of cores){const d=Math.hypot(c2.x-P.x,c2.y-P.y);if(d<bd){bd=d;b=c2}}
+  return{x:b.x,y:b.y,label:'💚 core'}}
+ if(S.quest===2){for(const d of DISTRICTS)if(!S.visited.includes(d.name))
+  return{x:d.x,y:d.y,label:d.name}}
+ if(S.quest===3){const w=enemies.find(e=>e.kind==='warden');
+  if(w)return{x:w.x,y:w.y,label:'💀 WARDEN'}}
+ if(enemies.length){let b=enemies[0],bd=1e9;
+  for(const e of enemies){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;b=e}}
+  return{x:b.x,y:b.y,label:b.icon+' '+b.name}}
+ return null;
+}
+function drawMinimap(now){
+ const ms=132,ox=W-ms-14,oy=14,cellS=ms/MW;
+ ctx.fillStyle='rgba(10,4,20,.82)';ctx.fillRect(ox-4,oy-4,ms+8,ms+8);
+ ctx.strokeStyle='#7b2ff7';ctx.lineWidth=2;ctx.strokeRect(ox-4,oy-4,ms+8,ms+8);
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const ch=grid[y][x];
+  if(ch!=='.'){ctx.fillStyle=(WALL[ch]||WALL['#'])[0];
+   ctx.fillRect(ox+x*cellS,oy+y*cellS,cellS,cellS)}}
+ for(const d of DISTRICTS){ctx.fillStyle=d.color;
+  ctx.beginPath();ctx.arc(ox+d.x*cellS,oy+d.y*cellS,3.4,0,TAU);ctx.fill()}
+ for(const core of cores){ctx.fillStyle='#39ff88';
+  ctx.fillRect(ox+core.x*cellS-1.6,oy+core.y*cellS-1.6,3.2,3.2)}
+ for(const n of npcs){ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(ox+n.x*cellS,oy+n.y*cellS,2.6,0,TAU);ctx.fill()}
+ for(const e of enemies){ctx.fillStyle=e.kind==='warden'?'#ffd166':'#ff2a4d';
+  ctx.beginPath();ctx.arc(ox+e.x*cellS,oy+e.y*cellS,e.kind==='warden'?4.4:3,0,TAU);ctx.fill()}
+ ctx.fillStyle='#ffd166';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+ ctx.fillText('🔧',ox+5.5*cellS,oy+21.5*cellS+3);
+ if(!V.in){ctx.font='11px system-ui';ctx.fillText(veh().icon,ox+CAR.x*cellS,oy+CAR.y*cellS+4)}
+ if(RACE.on&&RACE.points[RACE.idx+1]){const pt=RACE.points[RACE.idx+1];
+  ctx.font='12px system-ui';ctx.fillText('🏁',ox+pt[0]*cellS,oy+pt[1]*cellS+4)}
+ const t=questTarget();
+ if(t&&Math.floor(now/350)%2===0){ctx.strokeStyle='#ffd166';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(ox+t.x*cellS,oy+t.y*cellS,7,0,TAU);ctx.stroke()}
+ ctx.save();ctx.translate(ox+P.x*cellS,oy+P.y*cellS);ctx.rotate(P.a);
+ ctx.fillStyle='#39ff88';ctx.beginPath();
+ ctx.moveTo(7,0);ctx.lineTo(-5,-4.5);ctx.lineTo(-5,4.5);ctx.closePath();ctx.fill();
+ ctx.restore();
+}
+/* ===== boot ===== */
+scatterCores();resetNpcs();
+spawnEnemy('drone',8.5,2.5);spawnEnemy('drone',15.5,6.5);spawnEnemy('rival',20.5,8.5);
+if(S.quest===3)spawnBoss();
+setClass(S.cls);
+msg('📜 '+QUESTS[S.quest].icon+' '+QUESTS[S.quest].title+' — '+QUESTS[S.quest].hint);
+function frame(now){step(now);draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__fps={shoot,ability,talk,setClass,reload,damageEnemy,spawnEnemy,spawnBoss,questEvent,earn,gainXp,step,draw,castRay,los,openAt,questTarget,enterCar,startRace,buyVehicle,selectVehicle,buyTune,toggleGarage,renderGarage,vehStats,raceCheckpoint,
+ get S(){return S},get P(){return P},get enemies(){return enemies},
+ get npcs(){return npcs},get cores(){return cores},get V(){return V},get CAR(){return CAR},get RACE(){return RACE},CLASSES,QUESTS,DISTRICTS,VEHICLES,TUNES};
+</script>
+<!-- SW-AIRPLANE-MODE -->
+<style>
+#swAir{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-family:system-ui}
+#swAir button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#swAir button.on{border-color:#39ff88;color:#39ff88}
+#swAirStatus{background:rgba(10,4,20,.88);color:#d9c8ff;border:1px solid #7b2ff7;border-radius:10px;padding:4px 8px;font-size:11px;max-width:230px;text-align:right}
+#swDim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:9998;display:none}
+@media (max-height:500px){#swAir button{padding:5px 9px;font-size:11px}#swAirStatus{font-size:10px;max-width:170px}}
+</style>
+<div id="swDim"></div>
+<div id="swAir">
+<div id="swAirStatus">…</div>
+<button id="swSaverBtn" type="button">🔋 SAVER OFF</button>
+<button id="swAirBtn" type="button">✈️ AIRPLANE OFF</button>
+</div>
+<script>
+(function(){
+"use strict";
+var slug=(location.pathname.split('/').pop()||document.title).replace(/\.html?$/,'');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var airplane=ls('sw-airplane')==='1';
+var saver=ls('sw-saver')==='1';
+var btn=document.getElementById('swAirBtn'),sbtn=document.getElementById('swSaverBtn'),
+    status=document.getElementById('swAirStatus'),dim=document.getElementById('swDim');
+function queue(){try{return JSON.parse(ls('sw-sync-queue')||'[]')}catch(e){return[]}}
+function setQueue(q){ls('sw-sync-queue',JSON.stringify(q.slice(-100)))}
+function isOffline(){return airplane||!navigator.onLine}
+function snapshot(){
+  var hud=document.getElementById('hud'),msg=document.getElementById('msg');
+  var snap={proto:slug,t:Date.now(),hud:hud?hud.textContent.trim().slice(0,200):'',msg:msg?msg.textContent.trim().slice(0,120):''};
+  ls('sw-progress-'+slug,JSON.stringify(snap));return snap;
+}
+function render(note){
+  btn.textContent='✈️ AIRPLANE '+(airplane?'ON':'OFF');btn.className=airplane?'on':'';
+  sbtn.textContent='🔋 SAVER '+(saver?'ON · 30fps':'OFF');sbtn.className=saver?'on':'';
+  dim.style.display=saver?'block':'none';
+  var q=queue().length;
+  status.textContent=(note?note+' · ':'')+(isOffline()?'offline — progress cached on device':'online')
+    +(q?' · '+q+' action'+(q>1?'s':'')+' queued to sync':' · sync queue empty')
+    +(saver?' · battery saver on':'');
+}
+function flush(){
+  if(isOffline()){render();return}
+  var q=queue();if(!q.length){render();return}
+  ls('sw-sync-log',JSON.stringify({t:Date.now(),synced:q.length,proto:slug}));
+  setQueue([]);snapshot();
+  render('synced '+q.length+' queued action'+(q.length>1?'s':'')+' (local demo, no server yet)');
+}
+function gateHardware(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(/CAMERA|USE MY LOCATION/.test(t)){
+      if(airplane&&/CAMERA/.test(t)){
+        var vids=document.querySelectorAll('video'),live=false;
+        for(var j=0;j<vids.length;j++){var s=vids[j].srcObject;
+          if(s&&s.getTracks&&s.getTracks().some(function(tr){return tr.readyState==='live'}))live=true}
+        if(live)btns[i].click(); /* let the game turn its own camera off cleanly */
+      }
+      btns[i].disabled=airplane;
+      btns[i].title=airplane?'Off in airplane mode (battery)':'';
+    }
+  }
+}
+btn.addEventListener('click',function(){
+  airplane=!airplane;ls('sw-airplane',airplane?'1':'0');
+  if(airplane){snapshot();gateHardware();render('airplane on — camera/location off, play cached')}
+  else{gateHardware();flush()}
+});
+sbtn.addEventListener('click',function(){
+  saver=!saver;ls('sw-saver',saver?'1':'0');render(saver?'battery saver: 30fps + dim':'saver off');
+});
+/* queue player actions while offline for later sync */
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b===btn||b===sbtn)return;
+  snapshot();
+  if(isOffline()){
+    var q=queue();q.push({proto:slug,action:(b.id||b.textContent.trim().slice(0,40)),t:Date.now()});
+    setQueue(q);render();
+  }
+},true);
+window.addEventListener('offline',function(){snapshot();render('connection lost — cached')});
+window.addEventListener('online',function(){flush()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)snapshot()});
+window.addEventListener('pagehide',snapshot);
+setInterval(function(){if(!document.hidden)snapshot()},15000);
+/* adaptive fps: present 60/45/30 by frame cost, saver, or low battery.
+   Simulation always steps at a fixed 60/s (catch-up steps between presents),
+   so gameplay speed is identical at every tier and on 120Hz screens. */
+var nativeRaf=window.requestAnimationFrame.bind(window);
+var STEP=1000/60,pending=null,scheduled=false,lastPresent=0,acc=0,simTime=performance.now();
+var tier=60,battTier=60,slowFrames=0,fastFrames=0,rafId=0,stepCost=0;
+window.__swPerf={tier:60,steps:0,presents:0};
+function targetFps(){return saver?30:Math.min(tier,battTier)}
+if(navigator.getBattery){try{navigator.getBattery().then(function(b){
+  function upd(){battTier=(!b.charging&&b.level<=0.1)?24:(!b.charging&&b.level<=0.2)?30:60}
+  upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);
+}).catch(function(){})}catch(e){}}
+function tick(now){
+  scheduled=false;
+  if(!pending)return;
+  if(document.hidden){lastPresent=now;acc=0;scheduled=true;nativeRaf(tick);return}
+  var interval=1000/targetFps();
+  if(lastPresent&&now-lastPresent<interval-1){scheduled=true;nativeRaf(tick);return}
+  var elapsed=lastPresent?now-lastPresent:STEP;lastPresent=now;
+  acc+=Math.min(elapsed,250);
+  var steps=Math.floor(acc/STEP);
+  if(steps<1)steps=1;
+  if(steps>4)steps=4;
+  /* slow device: cap catch-up by measured step cost, slow-mo beats spiral */
+  while(steps>1&&stepCost*steps>26)steps--;
+  if(steps>=4)acc=0;else acc-=steps*STEP;if(acc>STEP)acc=STEP;
+  var t0=performance.now();
+  for(var i=0;i<steps;i++){var cb=pending;pending=null;if(!cb)break;
+    simTime+=STEP;cb(simTime);window.__swPerf.steps++}
+  window.__swPerf.presents++;window.__swPerf.tier=targetFps();
+  var cost=performance.now()-t0;
+  stepCost=stepCost?stepCost*0.8+(cost/Math.max(1,steps))*0.2:cost/Math.max(1,steps);
+  if(cost>14){slowFrames++;fastFrames=0}
+  else if(cost<6){fastFrames++;slowFrames=0}
+  else{slowFrames=0;fastFrames=0}
+  if(slowFrames>=45&&tier>30){tier=tier>45?45:30;slowFrames=0}
+  else if(fastFrames>=240&&tier<60){tier=tier<45?45:60;fastFrames=0}
+  if(pending&&!scheduled){scheduled=true;nativeRaf(tick)}
+}
+window.requestAnimationFrame=function(cb){pending=cb;
+  if(!scheduled){scheduled=true;nativeRaf(tick)}return ++rafId};
+window.cancelAnimationFrame=function(){pending=null};
+/* restore note from cached progress */
+var prev=null;try{prev=JSON.parse(ls('sw-progress-'+slug)||'null')}catch(e){}
+gateHardware();
+if(prev&&prev.hud)render('cached progress: '+prev.hud.slice(0,80));
+else render();
+if(!isOffline())flush();
+})();
+</script>
+</body></html>

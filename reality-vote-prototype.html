@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Reality Vote — Territory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0614;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+h1{margin:8px 0 2px;font-size:22px;letter-spacing:1px}h1 span{color:#ff2a4d}.sub{color:#c9b8ff;font-size:13px;margin-bottom:6px;padding:0 10px}
+#hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px auto;max-width:980px;padding:0 8px}
+.stat{background:#1c1033;border:1px solid #6d28d9;border-radius:10px;padding:5px 10px;font-weight:700;font-size:14px}
+canvas{display:block;margin:0 auto;width:min(98vw,960px);aspect-ratio:960/600;background:#150a26;border:2px solid #ff2a4d;border-radius:14px;touch-action:none}
+#controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px auto 4px;max-width:980px;padding:0 8px}
+button{background:#2a1450;color:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:800;cursor:pointer;min-height:48px}
+button:active{transform:scale(.96)}button.on{background:#ff2a4d;border-color:#fff}button:disabled{opacity:.4}
+#msg{min-height:44px;font-weight:800;color:#7CFC9A;margin:4px;padding:0 12px;line-height:1.35}
+.help{max-width:900px;margin:4px auto 18px;padding:0 14px;color:#d8ccff;font-size:14px;line-height:1.45}
+@media (max-height:500px){h1{font-size:16px;margin:2px}.sub{display:none}.stat{padding:2px 7px;font-size:12px}
+canvas{width:min(98vw,calc((100dvh - 170px)*1.6))}button{padding:7px 10px;min-height:38px;font-size:13px}.help{font-size:12px}#msg{min-height:30px}}
+</style></head><body>
+<h1>REALITY <span>VOTE</span></h1>
+<div class="sub">Hidden roles · night actions · territory. <b>Not a detective game</b> — nobody is accused or eliminated. You vote which reality becomes real.</div>
+<div id="hud">
+<div class="stat" id="round">🌙 ROUND 1/7</div><div class="stat" id="phase">PHASE: NIGHT</div>
+<div class="stat" id="role">🎭 ROLE ?</div><div class="stat" id="land">🗺️ YOU 2 · RIVALS 4</div>
+<div class="stat" id="mol">🧬 0</div><div class="stat" id="score">⭐ 0</div>
+</div>
+<canvas id="game" width="960" height="600"></canvas>
+<div id="msg">Night: tap a district, pick a secret action.</div>
+<div id="controls">
+<button id="bPlant">🌱 PLANT</button><button id="bSurge">⚡ SURGE</button>
+<button id="bShield">🛡️ SHIELD</button><button id="bGlitch">🌀 GLITCH</button>
+<button id="bNight">🌙 LOCK NIGHT</button>
+<button id="bVoteA" disabled>🗳️ REALITY A</button><button id="bVoteB" disabled>🗳️ REALITY B</button>
+<button id="bNew">🔁 NEW GAME</button><button id="bHap">📳 HAPTICS ON</button>
+</div>
+<p class="help">How it plays: you + 5 rivals each get a <b>hidden role</b> with a secret agenda (favor 🌱, 🐾 or ⚙️ districts). At <b>night</b> everyone secretly acts on a district — plant, surge, shield or glitch. At dawn two <b>realities</b> appear, built from the night's actions, and everyone <b>votes</b>. The winning reality collapses into truth: districts flip territory, shields block flips, glitches scramble. Score ⭐ for districts matching your agenda + 🧬 molecules. First to hold 5 districts, or best score after 7 rounds, takes the domain. No detective work, no voting people out — the vote is on reality itself.</p>
+<script>
+'use strict';
+const cv=document.getElementById('game'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true});
+const $=id=>document.getElementById(id);
+const W=960,H=600;
+let hap=true;try{hap=localStorage.getItem('sw-haptics')!=='off'}catch(e){}
+function vibe(p){if(!hap||!navigator.vibrate)return;try{navigator.vibrate(p)}catch(e){}}
+function hapLabel(){const b=$('bHap');if(!navigator.vibrate){b.textContent='📳 NO VIBE';b.disabled=true;return}b.textContent=hap?'📳 HAPTICS ON':'📳 HAPTICS OFF'}
+$('bHap').onclick=()=>{hap=!hap;try{localStorage.setItem('sw-haptics',hap?'on':'off')}catch(e){}if(!hap&&navigator.vibrate)navigator.vibrate(0);hapLabel();if(hap)vibe([20,30,20])};
+hapLabel();
+
+const KINDS={plant:{e:'🌱',name:'PLANT',col:'#22c55e'},beast:{e:'🐾',name:'BEAST',col:'#f59e0b'},tech:{e:'⚙️',name:'TECH',col:'#a78bfa'}};
+const ROLES=[
+ {e:'🌱',name:'GROWER',agenda:'plant',power:'PLANT +1'},
+ {e:'🦊',name:'RUNNER',agenda:'beast',power:'SURGE +1'},
+ {e:'⚙️',name:'BUILDER',agenda:'tech',power:'SHIELD +1'},
+ {e:'👁️',name:'OBSERVER',agenda:'tech',power:'Vote counts +1'},
+ {e:'🌀',name:'GLITCH',agenda:'beast',power:'GLITCH +1'},
+ {e:'🛡️',name:'WARDEN',agenda:'plant',power:'SHIELD +1'}];
+const ACTIONS={plant:'🌱 PLANT',surge:'⚡ SURGE',shield:'🛡️ SHIELD',glitch:'🌀 GLITCH'};
+let districts,players,round,phase,sel,myAction,realities,mol,score,over,frame=0,parts=[],floats=[],lastResult='';
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(){
+ const kinds=shuffle(['plant','plant','beast','beast','tech','tech']);
+ const names=['ROOTS','RUNS','CORES','GARDEN','DEN','FORGE'];
+ districts=kinds.map((k,i)=>({id:i,name:names[i],kind:k,owner:i<2?'you':'rival',shield:0,
+   x:170+(i%3)*310,y:165+Math.floor(i/3)*270,w:280,h:230,flash:0}));
+ const roles=shuffle(ROLES.slice());
+ players=roles.map((r,i)=>({role:r,you:i===0,action:null,target:null,vote:null}));
+ round=1;phase='night';sel=0;myAction='plant';realities=null;mol=0;score=0;over=false;lastResult='';
+ $('msg').textContent='🎭 Your hidden role: '+players[0].role.e+' '+players[0].role.name+' — agenda: favor '+KINDS[players[0].role.agenda].e+' districts ('+players[0].role.power+'). Night: tap a district, pick a secret action.';
+ vibe([30,40,60]);syncUI();
+}
+function syncUI(){
+ $('round').textContent='🌙 ROUND '+Math.min(round,7)+'/7';
+ $('phase').textContent='PHASE: '+(over?'DONE':phase.toUpperCase());
+ $('role').textContent='🎭 '+players[0].role.e+' '+players[0].role.name+' → '+KINDS[players[0].role.agenda].e;
+ const mine=districts.filter(d=>d.owner==='you').length;
+ $('land').textContent='🗺️ YOU '+mine+' · RIVALS '+(6-mine);
+ $('mol').textContent='🧬 '+mol;$('score').textContent='⭐ '+score;
+ for(const k of Object.keys(ACTIONS))$('b'+k[0].toUpperCase()+k.slice(1)).className=(myAction===k&&phase==='night')?'on':'';
+ $('bNight').disabled=phase!=='night'||over;
+ $('bVoteA').disabled=phase!=='vote'||over;$('bVoteB').disabled=phase!=='vote'||over;
+ if(realities&&phase==='vote'){
+  $('bVoteA').textContent='🗳️ A: '+realities[0].label;
+  $('bVoteB').textContent='🗳️ B: '+realities[1].label;
+ }else{$('bVoteA').textContent='🗳️ REALITY A';$('bVoteB').textContent='🗳️ REALITY B'}
+}
+for(const k of Object.keys(ACTIONS))$('b'+k[0].toUpperCase()+k.slice(1)).onclick=()=>{if(phase!=='night')return;myAction=k;vibe([18,25,18]);syncUI()};
+$('bNew').onclick=newGame;
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',e=>{if(phase!=='night'||over)return;const p=pos(e);
+ for(const d of districts)if(Math.abs(p.x-d.x)<d.w/2&&Math.abs(p.y-d.y)<d.h/2){sel=d.id;vibe([15,20,15]);
+  $('msg').textContent='🎯 '+KINDS[d.kind].e+' '+d.name+' selected ('+(d.owner==='you'?'yours':'rival')+'). Secret action: '+ACTIONS[myAction]+'. Lock the night when ready.';break}});
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*3.4;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:30,col})}}
+function float(x,y,t,col){floats.push({x,y,t,col:col||'#7CFC9A',life:60})}
+function power(p,act){let v=1;const r=p.role;
+ if(act==='plant'&&r.name==='GROWER')v++;if(act==='surge'&&r.name==='RUNNER')v++;
+ if(act==='shield'&&(r.name==='BUILDER'||r.name==='WARDEN'))v++;if(act==='glitch'&&r.name==='GLITCH')v++;return v}
+$('bNight').onclick=lockNight;
+function lockNight(){
+ if(phase!=='night'||over)return;
+ players[0].action=myAction;players[0].target=sel;
+ for(let i=1;i<players.length;i++){const p=players[i];
+  const acts=Object.keys(ACTIONS);p.action=acts[Math.floor(Math.random()*acts.length)];
+  // bots lean toward their agenda districts
+  const fav=districts.filter(d=>d.kind===p.role.agenda);
+  p.target=(Math.random()<.65&&fav.length)?fav[Math.floor(Math.random()*fav.length)].id:Math.floor(Math.random()*6);}
+ // tally night pressure per district
+ const press=districts.map(()=>({plant:0,surge:0,shield:0,glitch:0}));
+ for(const p of players)press[p.target][p.action]+=power(p,p.action);
+ // Reality A: strongest pressure flips its district toward the actor majority owner
+ // Reality B: glitch/shield twist — second-strongest flips, shields hold, kinds shift
+ const ranked=districts.map((d,i)=>({d,total:press[i].plant+press[i].surge+press[i].glitch})).sort((a,b)=>b.total-a.total);
+ const aD=ranked[0].d,bD=ranked[1].d;
+ realities=[
+  {label:KINDS[aD.kind].e+' '+aD.name+' flips',district:aD.id,mode:'flip',press},
+  {label:'🌀 '+bD.name+' mutates',district:bD.id,mode:'mutate',press}];
+ phase='vote';vibe([40,40,80]);
+ $('msg').textContent='🌅 Dawn. Night actions done in secret. Two realities stand: A) '+realities[0].label+'  ·  B) '+realities[1].label+'. Vote reality — not a person.';
+ syncUI();
+}
+function botVote(p){
+ // bots vote for the reality touching their agenda kind, else coin flip
+ const a=districts[realities[0].district],b=districts[realities[1].district];
+ if(a.kind===p.role.agenda&&b.kind!==p.role.agenda)return 0;
+ if(b.kind===p.role.agenda&&a.kind!==p.role.agenda)return 1;
+ return Math.random()<.5?0:1;
+}
+$('bVoteA').onclick=()=>castVote(0);$('bVoteB').onclick=()=>castVote(1);
+function castVote(v){
+ if(phase!=='vote'||over)return;
+ players[0].vote=v;let tally=[0,0];
+ tally[v]+=players[0].role.name==='OBSERVER'?2:1;
+ for(let i=1;i<players.length;i++){players[i].vote=botVote(players[i]);tally[players[i].vote]+=players[i].role.name==='OBSERVER'?2:1}
+ const win=tally[0]===tally[1]?(Math.random()<.5?0:1):(tally[0]>tally[1]?0:1);
+ const R=realities[win],d=districts[R.district],press=R.press[R.district];
+ let note='';
+ if(press.shield>=2&&R.mode==='flip'){note='🛡️ Shields held — '+d.name+' did not flip.';d.shield=0}
+ else if(R.mode==='flip'){d.owner=d.owner==='you'?'rival':'you';d.flash=40;burst(d.x,d.y,KINDS[d.kind].col,26);
+  note='⚡ Reality '+(win===0?'A':'B')+' collapsed: '+d.name+' is now '+(d.owner==='you'?'YOURS':'rival')+' territory.'}
+ else{const order=['plant','beast','tech'];d.kind=order[(order.indexOf(d.kind)+1)%3];d.flash=40;
+  burst(d.x,d.y,'#c4b5fd',26);note='🌀 Reality '+(win===0?'A':'B')+' collapsed: '+d.name+' mutated to '+KINDS[d.kind].e+' '+KINDS[d.kind].name+'.'}
+ if(press.glitch>=2){const other=districts[Math.floor(Math.random()*6)];
+  if(other.id!==d.id){other.owner=other.owner==='you'?'rival':'you';other.flash=40;note+=' 🌀 Glitch surge also flipped '+other.name+'.'}}
+ // scoring: agenda districts you hold + molecules
+ const agendaHeld=districts.filter(x=>x.owner==='you'&&x.kind===players[0].role.agenda).length;
+ const gained=agendaHeld*10+15;mol+=gained;score+=agendaHeld;
+ float(d.x,d.y-70,'+'+gained+' 🧬');
+ lastResult='🗳️ Vote A '+tally[0]+' — B '+tally[1]+'. '+note+' +'+gained+' 🧬';
+ vibe([60,40,60,40,160]);
+ const mine=districts.filter(x=>x.owner==='you').length;
+ if(mine>=5){over=true;$('msg').textContent='🏆 DOMAIN TAKEN! You hold '+mine+'/6 districts. '+lastResult}
+ else if(mine===0){over=true;$('msg').textContent='💀 Domain lost — rivals hold everything. '+lastResult}
+ else if(round>=7){over=true;$('msg').textContent=(mine>=3?'🏆 You win the domain ':'🌙 Rivals take the domain ')+'('+mine+'/6 districts, ⭐'+score+'). '+lastResult}
+ else{round++;phase='night';realities=null;
+  $('msg').textContent=lastResult+' 🌙 Round '+round+': night again — tap a district, secret action.'}
+ syncUI();
+}
+function draw(){frame++;
+ ctx.fillStyle=phase==='night'?'#0d0720':'#1a0f33';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(139,92,246,.15)';for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ ctx.font='30px serif';ctx.textAlign='left';ctx.fillText(phase==='night'?'🌙':'🌅',18,42);
+ ctx.fillStyle='#c9b8ff';ctx.font='bold 17px system-ui';
+ ctx.fillText(over?'DOMAIN DECIDED':phase==='night'?'NIGHT — secret actions':'DAWN — vote reality',58,40);
+ for(const d of districts){const k=KINDS[d.kind];if(d.flash>0)d.flash--;
+  ctx.save();ctx.translate(d.x,d.y);
+  ctx.fillStyle=d.owner==='you'?'rgba(34,197,94,.20)':'rgba(255,42,77,.16)';
+  ctx.strokeStyle=sel===d.id&&phase==='night'?'#fff':(d.flash>0?'#7CFC9A':k.col);ctx.lineWidth=sel===d.id&&phase==='night'?5:3;
+  ctx.beginPath();ctx.roundRect(-d.w/2,-d.h/2,d.w,d.h,18);ctx.fill();ctx.stroke();
+  ctx.font='52px serif';ctx.textAlign='center';ctx.fillText(k.e,0,-18);
+  ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.fillText(d.name,0,22);
+  ctx.font='bold 15px system-ui';ctx.fillStyle=d.owner==='you'?'#7CFC9A':'#fca5a5';
+  ctx.fillText(d.owner==='you'?'💚 YOURS':'🔴 RIVAL',0,48);
+  if(d.kind===players[0].role.agenda){ctx.font='16px serif';ctx.fillText('🎭 agenda',0,74)}
+  ctx.restore()}
+ if(phase==='vote'&&realities){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,H-92,W,92);
+  ctx.fillStyle='#fff';ctx.font='bold 21px system-ui';ctx.textAlign='center';
+  ctx.fillText('🗳️ A: '+realities[0].label+'    ·    B: '+realities[1].label,W/2,H-52);
+  ctx.fillStyle='#c9b8ff';ctx.font='15px system-ui';ctx.fillText('Vote reality, not a person. Nobody gets eliminated.',W/2,H-26)}
+ for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.life--;ctx.globalAlpha=p.life/30;ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
+ parts=parts.filter(p=>p.life>0);
+ ctx.font='bold 18px system-ui';ctx.textAlign='center';
+ for(const f of floats){f.y-=.7;f.life--;ctx.globalAlpha=Math.min(1,f.life/25);ctx.fillStyle=f.col;ctx.fillText(f.t,f.x,f.y)}ctx.globalAlpha=1;
+ floats=floats.filter(f=>f.life>0);
+ requestAnimationFrame(draw)}
+newGame();draw();
+</script>
+<!-- SW-AIRPLANE-MODE -->
+<style>
+#swAir{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-family:system-ui}
+#swAir button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#swAir button.on{border-color:#39ff88;color:#39ff88}
+#swAirStatus{background:rgba(10,4,20,.88);color:#d9c8ff;border:1px solid #7b2ff7;border-radius:10px;padding:4px 8px;font-size:11px;max-width:230px;text-align:right}
+#swDim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:9998;display:none}
+@media (max-height:500px){#swAir button{padding:5px 9px;font-size:11px}#swAirStatus{font-size:10px;max-width:170px}}
+</style>
+<div id="swDim"></div>
+<div id="swAir">
+<div id="swAirStatus">…</div>
+<button id="swSaverBtn" type="button">🔋 SAVER OFF</button>
+<button id="swAirBtn" type="button">✈️ AIRPLANE OFF</button>
+</div>
+<script>
+(function(){
+"use strict";
+var slug=(location.pathname.split('/').pop()||document.title).replace(/\.html?$/,'');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var airplane=ls('sw-airplane')==='1';
+var saver=ls('sw-saver')==='1';
+var btn=document.getElementById('swAirBtn'),sbtn=document.getElementById('swSaverBtn'),
+    status=document.getElementById('swAirStatus'),dim=document.getElementById('swDim');
+function queue(){try{return JSON.parse(ls('sw-sync-queue')||'[]')}catch(e){return[]}}
+function setQueue(q){ls('sw-sync-queue',JSON.stringify(q.slice(-100)))}
+function isOffline(){return airplane||!navigator.onLine}
+function snapshot(){
+  var hud=document.getElementById('hud'),msg=document.getElementById('msg');
+  var snap={proto:slug,t:Date.now(),hud:hud?hud.textContent.trim().slice(0,200):'',msg:msg?msg.textContent.trim().slice(0,120):''};
+  ls('sw-progress-'+slug,JSON.stringify(snap));return snap;
+}
+function render(note){
+  btn.textContent='✈️ AIRPLANE '+(airplane?'ON':'OFF');btn.className=airplane?'on':'';
+  sbtn.textContent='🔋 SAVER '+(saver?'ON · 30fps':'OFF');sbtn.className=saver?'on':'';
+  dim.style.display=saver?'block':'none';
+  var q=queue().length;
+  status.textContent=(note?note+' · ':'')+(isOffline()?'offline — progress cached on device':'online')
+    +(q?' · '+q+' action'+(q>1?'s':'')+' queued to sync':' · sync queue empty')
+    +(saver?' · battery saver on':'');
+}
+function flush(){
+  if(isOffline()){render();return}
+  var q=queue();if(!q.length){render();return}
+  ls('sw-sync-log',JSON.stringify({t:Date.now(),synced:q.length,proto:slug}));
+  setQueue([]);snapshot();
+  render('synced '+q.length+' queued action'+(q.length>1?'s':'')+' (local demo, no server yet)');
+}
+function gateHardware(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(/CAMERA|USE MY LOCATION/.test(t)){
+      if(airplane&&/CAMERA/.test(t)){
+        var vids=document.querySelectorAll('video'),live=false;
+        for(var j=0;j<vids.length;j++){var s=vids[j].srcObject;
+          if(s&&s.getTracks&&s.getTracks().some(function(tr){return tr.readyState==='live'}))live=true}
+        if(live)btns[i].click(); /* let the game turn its own camera off cleanly */
+      }
+      btns[i].disabled=airplane;
+      btns[i].title=airplane?'Off in airplane mode (battery)':'';
+    }
+  }
+}
+btn.addEventListener('click',function(){
+  airplane=!airplane;ls('sw-airplane',airplane?'1':'0');
+  if(airplane){snapshot();gateHardware();render('airplane on — camera/location off, play cached')}
+  else{gateHardware();flush()}
+});
+sbtn.addEventListener('click',function(){
+  saver=!saver;ls('sw-saver',saver?'1':'0');render(saver?'battery saver: 30fps + dim':'saver off');
+});
+/* queue player actions while offline for later sync */
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b===btn||b===sbtn)return;
+  snapshot();
+  if(isOffline()){
+    var q=queue();q.push({proto:slug,action:(b.id||b.textContent.trim().slice(0,40)),t:Date.now()});
+    setQueue(q);render();
+  }
+},true);
+window.addEventListener('offline',function(){snapshot();render('connection lost — cached')});
+window.addEventListener('online',function(){flush()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)snapshot()});
+window.addEventListener('pagehide',snapshot);
+setInterval(function(){if(!document.hidden)snapshot()},15000);
+/* adaptive fps: present 60/45/30 by frame cost, saver, or low battery.
+   Simulation always steps at a fixed 60/s (catch-up steps between presents),
+   so gameplay speed is identical at every tier and on 120Hz screens. */
+var nativeRaf=window.requestAnimationFrame.bind(window);
+var STEP=1000/60,pending=null,scheduled=false,lastPresent=0,acc=0,simTime=performance.now();
+var tier=60,battTier=60,slowFrames=0,fastFrames=0,rafId=0,stepCost=0;
+window.__swPerf={tier:60,steps:0,presents:0};
+function targetFps(){return saver?30:Math.min(tier,battTier)}
+if(navigator.getBattery){try{navigator.getBattery().then(function(b){
+  function upd(){battTier=(!b.charging&&b.level<=0.1)?24:(!b.charging&&b.level<=0.2)?30:60}
+  upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);
+}).catch(function(){})}catch(e){}}
+function tick(now){
+  scheduled=false;
+  if(!pending)return;
+  if(document.hidden){lastPresent=now;acc=0;scheduled=true;nativeRaf(tick);return}
+  var interval=1000/targetFps();
+  if(lastPresent&&now-lastPresent<interval-1){scheduled=true;nativeRaf(tick);return}
+  var elapsed=lastPresent?now-lastPresent:STEP;lastPresent=now;
+  acc+=Math.min(elapsed,250);
+  var steps=Math.floor(acc/STEP);
+  if(steps<1)steps=1;
+  if(steps>4)steps=4;
+  /* slow device: cap catch-up by measured step cost, slow-mo beats spiral */
+  while(steps>1&&stepCost*steps>26)steps--;
+  if(steps>=4)acc=0;else acc-=steps*STEP;if(acc>STEP)acc=STEP;
+  var t0=performance.now();
+  for(var i=0;i<steps;i++){var cb=pending;pending=null;if(!cb)break;
+    simTime+=STEP;cb(simTime);window.__swPerf.steps++}
+  window.__swPerf.presents++;window.__swPerf.tier=targetFps();
+  var cost=performance.now()-t0;
+  stepCost=stepCost?stepCost*0.8+(cost/Math.max(1,steps))*0.2:cost/Math.max(1,steps);
+  if(cost>14){slowFrames++;fastFrames=0}
+  else if(cost<6){fastFrames++;slowFrames=0}
+  else{slowFrames=0;fastFrames=0}
+  if(slowFrames>=45&&tier>30){tier=tier>45?45:30;slowFrames=0}
+  else if(fastFrames>=240&&tier<60){tier=tier<45?45:60;fastFrames=0}
+  if(pending&&!scheduled){scheduled=true;nativeRaf(tick)}
+}
+window.requestAnimationFrame=function(cb){pending=cb;
+  if(!scheduled){scheduled=true;nativeRaf(tick)}return ++rafId};
+window.cancelAnimationFrame=function(){pending=null};
+/* restore note from cached progress */
+var prev=null;try{prev=JSON.parse(ls('sw-progress-'+slug)||'null')}catch(e){}
+gateHardware();
+if(prev&&prev.hud)render('cached progress: '+prev.hud.slice(0,80));
+else render();
+if(!isOffline())flush();
+})();
+</script>
+</body></html>

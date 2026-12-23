@@ -33,8 +33,10 @@ canvas{width:min(98vw,calc((100dvh - 150px)*1.6))}button{padding:7px 10px;min-he
 </div>
 <p class="help">Drag or WASD/arrows to move. FIRE (or Space) attacks nearest horde. 🌱 Medic: root pulse heals you + slows horde. 🦊 Striker: dash claw, fast. 🧍 Gunner: core shots. Keys 1/2/3 switch class. Horde smashes barricades first, then your 💚 core — repair walls and spend 🧬 molecules on upgrades between waves. Survive the wave, next one is bigger.</p>
 <script>
+function __setT(e,v){v=String(v);if(e.__v!==v){e.__v=v;e.textContent=v}}
+
 'use strict';
-const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const cv=document.getElementById('game'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true});
 const $=id=>document.getElementById(id);
 const W=960,H=600;
 let hap=true;try{hap=localStorage.getItem('sw-haptics')!=='off'}catch(e){}
@@ -140,9 +142,9 @@ function update(){frame++;
  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.life--}parts=parts.filter(p=>p.life>0);
  for(const f of floats){f.y-=.7;f.life--}floats=floats.filter(f=>f.life>0);
  if(shake>0)shake*=.85;if(flash>0)flash--;
- $('wave').textContent='🌊 WAVE '+wave;$('left').textContent='👾 LEFT '+(foes.length+toSpawn);
- $('core').textContent='💚 CORE '+Math.ceil(coreHP);$('hp').textContent='❤️ '+Math.ceil(player.hp);
- $('mol').textContent='🧬 '+mol;$('cls').textContent=CLASSES[cls].name}
+ __setT($('wave'),'🌊 WAVE '+wave);__setT($('left'),'👾 LEFT '+(foes.length+toSpawn));
+ __setT($('core'),'💚 CORE '+Math.ceil(coreHP));__setT($('hp'),'❤️ '+Math.ceil(player.hp));
+ __setT($('mol'),'🧬 '+mol);__setT($('cls'),CLASSES[cls].name)}
 function draw(){ctx.save();if(shake>.4)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
  ctx.fillStyle='#150a26';ctx.fillRect(-12,-12,W+24,H+24);
  ctx.strokeStyle='rgba(139,92,246,.16)';for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
@@ -155,7 +157,7 @@ function draw(){ctx.save();if(shake>.4)ctx.translate((Math.random()-.5)*shake,(M
   ctx.fillStyle='#a78bfa';ctx.fillRect(b.x-b.w/2,b.y-b.h/2-12,b.w*Math.max(0,b.hp/b.max),6)}
  const pulse=1+Math.sin(frame*.08)*.08;
  ctx.save();ctx.translate(core.x,core.y);ctx.scale(pulse,pulse);
- ctx.shadowColor='#22c55e';ctx.shadowBlur=26;ctx.fillStyle='#052e16';ctx.strokeStyle='#22c55e';ctx.lineWidth=4;
+ ctx.shadowColor='#22c55e';ctx.shadowBlur=(window.__swPerf&&window.__swPerf.tier<60)?0:26;ctx.fillStyle='#052e16';ctx.strokeStyle='#22c55e';ctx.lineWidth=4;
  ctx.beginPath();ctx.arc(0,0,core.r,0,6.29);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
  ctx.font='34px serif';ctx.textAlign='center';ctx.fillText('💚',0,12);ctx.restore();
  for(const f of foes){ctx.save();ctx.translate(f.x,f.y);
@@ -163,7 +165,7 @@ function draw(){ctx.save();if(shake>.4)ctx.translate((Math.random()-.5)*shake,(M
   ctx.font='34px serif';ctx.textAlign='center';ctx.fillText(f.e,0,12);
   if(f.slow>0){ctx.font='15px serif';ctx.fillText('🌿',14,-14)}ctx.restore();
   ctx.fillStyle='#000';ctx.fillRect(f.x-20,f.y-32,40,5);ctx.fillStyle='#ff2a4d';ctx.fillRect(f.x-20,f.y-32,40*Math.max(0,f.hp/f.max),5)}
- for(const s of shots){ctx.fillStyle='#7CFC9A';ctx.shadowColor='#22c55e';ctx.shadowBlur=12;
+ for(const s of shots){ctx.fillStyle='#7CFC9A';ctx.shadowColor='#22c55e';ctx.shadowBlur=(window.__swPerf&&window.__swPerf.tier<60)?0:12;
   ctx.beginPath();ctx.arc(s.x,s.y,6,0,6.29);ctx.fill();ctx.shadowBlur=0}
  ctx.save();ctx.translate(player.x,player.y);
  ctx.strokeStyle=CLASSES[cls].color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,player.r+5,0,6.29);ctx.stroke();
@@ -177,4 +179,142 @@ function draw(){ctx.save();if(shake>.4)ctx.translate((Math.random()-.5)*shake,(M
  if(flash>0){ctx.fillStyle='rgba(255,42,77,'+(flash*.03)+')';ctx.fillRect(0,0,W,H)}
  ctx.restore()}
 function loop(){update();draw();requestAnimationFrame(loop)}loop();
-</script></body></html>
+</script>
+<!-- SW-AIRPLANE-MODE -->
+<style>
+#swAir{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-family:system-ui}
+#swAir button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#swAir button.on{border-color:#39ff88;color:#39ff88}
+#swAirStatus{background:rgba(10,4,20,.88);color:#d9c8ff;border:1px solid #7b2ff7;border-radius:10px;padding:4px 8px;font-size:11px;max-width:230px;text-align:right}
+#swDim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:9998;display:none}
+@media (max-height:500px){#swAir button{padding:5px 9px;font-size:11px}#swAirStatus{font-size:10px;max-width:170px}}
+</style>
+<div id="swDim"></div>
+<div id="swAir">
+<div id="swAirStatus">…</div>
+<button id="swSaverBtn" type="button">🔋 SAVER OFF</button>
+<button id="swAirBtn" type="button">✈️ AIRPLANE OFF</button>
+</div>
+<script>
+(function(){
+"use strict";
+var slug=(location.pathname.split('/').pop()||document.title).replace(/\.html?$/,'');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var airplane=ls('sw-airplane')==='1';
+var saver=ls('sw-saver')==='1';
+var btn=document.getElementById('swAirBtn'),sbtn=document.getElementById('swSaverBtn'),
+    status=document.getElementById('swAirStatus'),dim=document.getElementById('swDim');
+function queue(){try{return JSON.parse(ls('sw-sync-queue')||'[]')}catch(e){return[]}}
+function setQueue(q){ls('sw-sync-queue',JSON.stringify(q.slice(-100)))}
+function isOffline(){return airplane||!navigator.onLine}
+function snapshot(){
+  var hud=document.getElementById('hud'),msg=document.getElementById('msg');
+  var snap={proto:slug,t:Date.now(),hud:hud?hud.textContent.trim().slice(0,200):'',msg:msg?msg.textContent.trim().slice(0,120):''};
+  ls('sw-progress-'+slug,JSON.stringify(snap));return snap;
+}
+function render(note){
+  btn.textContent='✈️ AIRPLANE '+(airplane?'ON':'OFF');btn.className=airplane?'on':'';
+  sbtn.textContent='🔋 SAVER '+(saver?'ON · 30fps':'OFF');sbtn.className=saver?'on':'';
+  dim.style.display=saver?'block':'none';
+  var q=queue().length;
+  status.textContent=(note?note+' · ':'')+(isOffline()?'offline — progress cached on device':'online')
+    +(q?' · '+q+' action'+(q>1?'s':'')+' queued to sync':' · sync queue empty')
+    +(saver?' · battery saver on':'');
+}
+function flush(){
+  if(isOffline()){render();return}
+  var q=queue();if(!q.length){render();return}
+  ls('sw-sync-log',JSON.stringify({t:Date.now(),synced:q.length,proto:slug}));
+  setQueue([]);snapshot();
+  render('synced '+q.length+' queued action'+(q.length>1?'s':'')+' (local demo, no server yet)');
+}
+function gateHardware(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(/CAMERA|USE MY LOCATION/.test(t)){
+      if(airplane&&/CAMERA/.test(t)){
+        var vids=document.querySelectorAll('video'),live=false;
+        for(var j=0;j<vids.length;j++){var s=vids[j].srcObject;
+          if(s&&s.getTracks&&s.getTracks().some(function(tr){return tr.readyState==='live'}))live=true}
+        if(live)btns[i].click(); /* let the game turn its own camera off cleanly */
+      }
+      btns[i].disabled=airplane;
+      btns[i].title=airplane?'Off in airplane mode (battery)':'';
+    }
+  }
+}
+btn.addEventListener('click',function(){
+  airplane=!airplane;ls('sw-airplane',airplane?'1':'0');
+  if(airplane){snapshot();gateHardware();render('airplane on — camera/location off, play cached')}
+  else{gateHardware();flush()}
+});
+sbtn.addEventListener('click',function(){
+  saver=!saver;ls('sw-saver',saver?'1':'0');render(saver?'battery saver: 30fps + dim':'saver off');
+});
+/* queue player actions while offline for later sync */
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b===btn||b===sbtn)return;
+  snapshot();
+  if(isOffline()){
+    var q=queue();q.push({proto:slug,action:(b.id||b.textContent.trim().slice(0,40)),t:Date.now()});
+    setQueue(q);render();
+  }
+},true);
+window.addEventListener('offline',function(){snapshot();render('connection lost — cached')});
+window.addEventListener('online',function(){flush()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)snapshot()});
+window.addEventListener('pagehide',snapshot);
+setInterval(function(){if(!document.hidden)snapshot()},15000);
+/* adaptive fps: present 60/45/30 by frame cost, saver, or low battery.
+   Simulation always steps at a fixed 60/s (catch-up steps between presents),
+   so gameplay speed is identical at every tier and on 120Hz screens. */
+var nativeRaf=window.requestAnimationFrame.bind(window);
+var STEP=1000/60,pending=null,scheduled=false,lastPresent=0,acc=0,simTime=performance.now();
+var tier=60,battTier=60,slowFrames=0,fastFrames=0,rafId=0,stepCost=0;
+window.__swPerf={tier:60,steps:0,presents:0};
+function targetFps(){return saver?30:Math.min(tier,battTier)}
+if(navigator.getBattery){try{navigator.getBattery().then(function(b){
+  function upd(){battTier=(!b.charging&&b.level<=0.1)?24:(!b.charging&&b.level<=0.2)?30:60}
+  upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);
+}).catch(function(){})}catch(e){}}
+function tick(now){
+  scheduled=false;
+  if(!pending)return;
+  if(document.hidden){lastPresent=now;acc=0;scheduled=true;nativeRaf(tick);return}
+  var interval=1000/targetFps();
+  if(lastPresent&&now-lastPresent<interval-1){scheduled=true;nativeRaf(tick);return}
+  var elapsed=lastPresent?now-lastPresent:STEP;lastPresent=now;
+  acc+=Math.min(elapsed,250);
+  var steps=Math.floor(acc/STEP);
+  if(steps<1)steps=1;
+  if(steps>4)steps=4;
+  /* slow device: cap catch-up by measured step cost, slow-mo beats spiral */
+  while(steps>1&&stepCost*steps>26)steps--;
+  if(steps>=4)acc=0;else acc-=steps*STEP;if(acc>STEP)acc=STEP;
+  var t0=performance.now();
+  for(var i=0;i<steps;i++){var cb=pending;pending=null;if(!cb)break;
+    simTime+=STEP;cb(simTime);window.__swPerf.steps++}
+  window.__swPerf.presents++;window.__swPerf.tier=targetFps();
+  var cost=performance.now()-t0;
+  stepCost=stepCost?stepCost*0.8+(cost/Math.max(1,steps))*0.2:cost/Math.max(1,steps);
+  if(cost>14){slowFrames++;fastFrames=0}
+  else if(cost<6){fastFrames++;slowFrames=0}
+  else{slowFrames=0;fastFrames=0}
+  if(slowFrames>=45&&tier>30){tier=tier>45?45:30;slowFrames=0}
+  else if(fastFrames>=240&&tier<60){tier=tier<45?45:60;fastFrames=0}
+  if(pending&&!scheduled){scheduled=true;nativeRaf(tick)}
+}
+window.requestAnimationFrame=function(cb){pending=cb;
+  if(!scheduled){scheduled=true;nativeRaf(tick)}return ++rafId};
+window.cancelAnimationFrame=function(){pending=null};
+/* restore note from cached progress */
+var prev=null;try{prev=JSON.parse(ls('sw-progress-'+slug)||'null')}catch(e){}
+gateHardware();
+if(prev&&prev.hud)render('cached progress: '+prev.hud.slice(0,80));
+else render();
+if(!isOffline())flush();
+})();
+</script>
+</body></html>

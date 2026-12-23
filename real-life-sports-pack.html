@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SAVAGE WRAITH — Real-Life Sports Pack</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0a0414;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:8px}
+h1{font-size:20px;margin:4px 0;color:#ff2a4d;letter-spacing:1px}
+h1 span{color:#39ff88}
+#hud{font-weight:800;color:#d9c8ff;margin:4px 0;font-size:15px}
+#msg{min-height:22px;color:#39ff88;font-weight:700;margin:4px 0}
+canvas{background:#120826;border:2px solid #7b2ff7;border-radius:14px;width:min(96vw,900px);height:auto;max-height:62dvh;touch-action:none}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:10px 16px;font-weight:800;font-size:15px;cursor:pointer}
+button.on{border-color:#39ff88;color:#39ff88}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.4}
+input[type=range]{width:min(50vw,260px);accent-color:#39ff88}
+#help{color:#b9a8e8;font-size:13px;max-width:760px;margin:6px auto;line-height:1.45}
+@media (max-height:500px){h1{font-size:16px}canvas{max-height:52dvh}button{padding:6px 11px;font-size:13px}#help{display:none}}
+</style></head><body>
+<h1>🏆 REAL-LIFE <span>SPORTS PACK</span></h1>
+<div class="row">
+<button id="tabPool" class="on">🎱 POOL</button>
+<button id="tabPing">🏓 PING PONG</button>
+<button id="tabGolf">⛳ GOLF</button>
+<button id="bSensor">📱 SENSORS OFF</button>
+<button id="bHap">📳 HAPTICS ON</button>
+</div>
+<div id="hud">🧬 0 molecules</div>
+<canvas id="cv" width="900" height="540"></canvas>
+<div id="msg">🎱 Drag to aim, set power, SHOOT. Pocket balls for molecules.</div>
+<div class="row" id="ctlPool">
+<label>💥 POWER <input id="power" type="range" min="10" max="100" value="55"></label>
+<button id="bShoot">🎱 SHOOT</button>
+<button id="bRack">↺ RACK</button>
+</div>
+<div class="row" id="ctlPing" style="display:none">
+<button id="bServe">🏓 SERVE</button>
+</div>
+<div class="row" id="ctlGolf" style="display:none">
+<button id="clubDriver" class="on">🏌️ DRIVER</button>
+<button id="clubIron">⛳ IRON</button>
+<button id="clubPutter">🕳️ PUTTER</button>
+<button id="bSwing">💥 HOLD TO SWING</button>
+</div>
+<div id="help">📱 <b>Your phone is the equipment:</b> POOL — tilt gently for fine aim. PING PONG — tilt left/right, your phone IS the paddle (or drag). GOLF — hold SWING and release, or swing the phone like a club with sensors on.
+⚠️ Hold your phone tight, clear space around you, never swing near people/pets/screens. Molecules only — no ions, no real money, everything earnable free. Works offline once loaded; progress caches on device.</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true});
+const W=900,H=540;
+let hap=true;try{hap=localStorage.getItem('sw-haptics')!=='off'}catch(e){}
+function vibe(p){if(hap&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function hapLabel(){$('bHap').textContent=hap?'📳 HAPTICS ON':'📳 HAPTICS OFF';$('bHap').className=hap?'on':''}
+$('bHap').onclick=()=>{hap=!hap;try{localStorage.setItem('sw-haptics',hap?'on':'off')}catch(e){}
+ if(!hap&&navigator.vibrate)navigator.vibrate(0);hapLabel();if(hap)vibe([20,30,20])};
+hapLabel();
+/* wallet */
+let wallet=0;try{wallet=parseInt(localStorage.getItem('sw-sports-wallet')||'0',10)||0}catch(e){}
+function earn(n,why){wallet+=n;try{localStorage.setItem('sw-sports-wallet',String(wallet))}catch(e){}
+ if(why)msg(why+' +'+n+' 🧬');hud()}
+let lastHud='';
+function hud(){const s='🧬 '+wallet+' molecules · '+scoreLine();
+ if(s!==lastHud){lastHud=s;$('hud').textContent=s}}
+function msg(t){$('msg').textContent=t}
+/* sensors */
+let sensors=false,tiltGamma=0,tiltBeta=0,lastSwingAt=0;
+async function enableSensors(){
+ try{
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
+   const r=await DeviceOrientationEvent.requestPermission();
+   if(r!=='granted'){msg('📱 Sensor permission denied — touch controls still work.');return}}
+  if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){
+   try{await DeviceMotionEvent.requestPermission()}catch(e){}}
+ }catch(e){}
+ sensors=true;$('bSensor').textContent='📱 SENSORS ON';$('bSensor').className='on';
+ msg('📱 Sensors on — tilt = paddle / fine aim, swing = golf club. Hold tight!');
+ vibe([30,40,30]);
+}
+$('bSensor').onclick=()=>{if(!sensors)enableSensors();
+ else{sensors=false;$('bSensor').textContent='📱 SENSORS OFF';$('bSensor').className='';msg('📱 Sensors off — touch controls.')}};
+window.addEventListener('deviceorientation',e=>{
+ if(!sensors)return;
+ if(e.gamma!==null)tiltGamma=e.gamma;
+ if(e.beta!==null)tiltBeta=e.beta;
+});
+window.addEventListener('devicemotion',e=>{
+ if(!sensors||mode!=='golf'||golf.ball.moving||golf.done)return;
+ const a=e.accelerationIncludingGravity;if(!a)return;
+ const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);
+ const now=performance.now();
+ if(mag>30&&now-lastSwingAt>1200){lastSwingAt=now;
+  const power=Math.min(100,Math.round((mag-18)*3.2));
+  golfHit(Math.max(15,power));msg('🏌️ Phone swing! Power '+Math.max(15,power)+'%');}
+});
+/* mode tabs */
+let mode='pool';
+function setMode(m){mode=m;
+ $('tabPool').className=m==='pool'?'on':'';$('tabPing').className=m==='ping'?'on':'';
+ $('tabGolf').className=m==='golf'?'on':'';
+ $('ctlPool').style.display=m==='pool'?'flex':'none';
+ $('ctlPing').style.display=m==='ping'?'flex':'none';
+ $('ctlGolf').style.display=m==='golf'?'flex':'none';
+ msg(m==='pool'?'🎱 Drag to aim, set power, SHOOT. Pocket balls for molecules.'
+  :m==='ping'?'🏓 Tilt your phone (or drag) — you are the bottom paddle. First to 7.'
+  :'⛳ Hold SWING, release to hit. Or swing the phone with sensors on.');
+ hud();}
+$('tabPool').onclick=()=>setMode('pool');
+$('tabPing').onclick=()=>setMode('ping');
+$('tabGolf').onclick=()=>setMode('golf');
+function scoreLine(){
+ if(mode==='pool')return '🎱 pocketed '+pool.pocketed+'/10 · shots '+pool.shots;
+ if(mode==='ping')return '🏓 YOU '+ping.you+' — '+ping.ai+' AI · rally '+ping.rally;
+ return '⛳ hole '+(golf.hole+1)+'/3 · strokes '+golf.strokes+' · par 3 · wind '+(golf.wind>0?'→':golf.wind<0?'←':'·');
+}
+/* pointer on canvas (logical coords) */
+let pointer={x:W/2,y:H/2,down:false};
+function toLogical(e){const r=cv.getBoundingClientRect();
+ const cx=(e.touches?e.touches[0].clientX:e.clientX),cy=(e.touches?e.touches[0].clientY:e.clientY);
+ return{x:(cx-r.left)*W/r.width,y:(cy-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',e=>{pointer={...toLogical(e),down:true};onPointer()});
+cv.addEventListener('pointermove',e=>{if(pointer.down){pointer={...toLogical(e),down:true};onPointer()}});
+window.addEventListener('pointerup',()=>pointer.down=false);
+function onPointer(){
+ if(mode==='pool'&&poolStopped()){const c=pool.balls[0];
+  pool.aim=Math.atan2(pointer.y-c.y,pointer.x-c.x)}
+ if(mode==='ping')ping.px=Math.max(70,Math.min(W-70,pointer.x));
+}
+/* ================= POOL ================= */
+const PT={x:60,y:70,w:780,h:400}; /* table */
+const POCKETS=[[PT.x,PT.y],[PT.x+PT.w/2,PT.y-4],[PT.x+PT.w,PT.y],
+ [PT.x,PT.y+PT.h],[PT.x+PT.w/2,PT.y+PT.h+4],[PT.x+PT.w,PT.y+PT.h]];
+const BALL_COLORS=['#ff2a4d','#ffb02a','#39ff88','#2ab8ff','#b02aff','#ff2ab8','#f5f5f5','#ff7a2a','#2affd5','#7b2ff7'];
+let pool;
+function rack(){pool={balls:[{x:230,y:270,vx:0,vy:0,r:11,cue:true,in:true}],
+ aim:0,shots:0,pocketed:0,bonusPaid:false};
+ let n=0;
+ for(let row=0;row<4;row++)for(let i=0;i<=row;i++){
+  pool.balls.push({x:600+row*20,y:270+(i-row/2)*23,vx:0,vy:0,r:11,
+   color:BALL_COLORS[n++],in:true});}
+ hud();}
+function poolStopped(){return pool.balls.every(b=>!b.in||(b.vx===0&&b.vy===0))}
+function poolShoot(power){
+ if(!poolStopped()){msg('🎱 Wait for the balls to stop.');return false}
+ const c=pool.balls[0];if(!c.in)return false;
+ const p=(power===undefined?+$('power').value:power);
+ const sp=2+p*0.13;
+ c.vx=Math.cos(pool.aim)*sp;c.vy=Math.sin(pool.aim)*sp;
+ pool.shots++;vibe(35);hud();return true;
+}
+$('bShoot').onclick=()=>poolShoot();
+$('bRack').onclick=()=>{rack();msg('🎱 Fresh rack. Break!');vibe([20,30,20])};
+function stepPool(){
+ if(sensors&&poolStopped())pool.aim+=tiltGamma*0.00035; /* tilt fine-aim */
+ for(const b of pool.balls){if(!b.in)continue;
+  b.x+=b.vx;b.y+=b.vy;b.vx*=0.985;b.vy*=0.985;
+  if(Math.hypot(b.vx,b.vy)<0.06){b.vx=0;b.vy=0}
+  /* pockets */
+  for(const[px,py]of POCKETS){
+   if(Math.hypot(b.x-px,b.y-py)<20){
+    b.in=false;b.vx=b.vy=0;
+    if(b.cue){msg('🎱 Scratch! Cue ball back — no molecules lost.');vibe([60,40,60]);
+     setTimeout(()=>{if(poolStopped()){b.x=230;b.y=270;b.in=true}},600);}
+    else{pool.pocketed++;earn(20,'🎱 Pocketed!');vibe([40,30,80]);
+     if(pool.pocketed>=10&&!pool.bonusPaid){pool.bonusPaid=true;
+      earn(100,'🏆 Table cleared in '+pool.shots+' shots!');}}
+    hud();break}}
+  if(!b.in)continue;
+  /* cushions */
+  if(b.x<PT.x+b.r){b.x=PT.x+b.r;b.vx*=-0.85;vibe(8)}
+  if(b.x>PT.x+PT.w-b.r){b.x=PT.x+PT.w-b.r;b.vx*=-0.85;vibe(8)}
+  if(b.y<PT.y+b.r){b.y=PT.y+b.r;b.vy*=-0.85;vibe(8)}
+  if(b.y>PT.y+PT.h-b.r){b.y=PT.y+PT.h-b.r;b.vy*=-0.85;vibe(8)}
+ }
+ /* ball-ball elastic, equal mass */
+ const bs=pool.balls;
+ for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){
+  const a=bs[i],b=bs[j];if(!a.in||!b.in)continue;
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=a.r+b.r;
+  if(d>0&&d<min){const nx=dx/d,ny=dy/d,overlap=(min-d)/2;
+   a.x-=nx*overlap;a.y-=ny*overlap;b.x+=nx*overlap;b.y+=ny*overlap;
+   const dvx=b.vx-a.vx,dvy=b.vy-a.vy,dot=dvx*nx+dvy*ny;
+   if(dot<0){a.vx+=dot*nx;a.vy+=dot*ny;b.vx-=dot*nx;b.vy-=dot*ny;
+    if(Math.abs(dot)>2.5)vibe(18)}}}
+}
+function drawPool(){
+ ctx.fillStyle='#0d5c2e';ctx.fillRect(PT.x-18,PT.y-18,PT.w+36,PT.h+36);
+ ctx.fillStyle='#127a3d';ctx.fillRect(PT.x,PT.y,PT.w,PT.h);
+ ctx.strokeStyle='#5a3418';ctx.lineWidth=10;ctx.strokeRect(PT.x-14,PT.y-14,PT.w+28,PT.h+28);
+ for(const[px,py]of POCKETS){ctx.fillStyle='#050505';ctx.beginPath();
+  ctx.arc(px,py,19,0,7);ctx.fill();ctx.strokeStyle='#ffb02a';ctx.lineWidth=2;ctx.stroke()}
+ const c=pool.balls[0];
+ if(poolStopped()&&c.in){const p=+$('power').value;
+  ctx.strokeStyle='rgba(57,255,136,.85)';ctx.lineWidth=3;ctx.setLineDash([8,7]);
+  ctx.beginPath();ctx.moveTo(c.x,c.y);
+  ctx.lineTo(c.x+Math.cos(pool.aim)*(90+p*2.2),c.y+Math.sin(pool.aim)*(90+p*2.2));
+  ctx.stroke();ctx.setLineDash([]);
+  /* cue stick */
+  ctx.strokeStyle='#d9a05a';ctx.lineWidth=6;ctx.beginPath();
+  ctx.moveTo(c.x-Math.cos(pool.aim)*(26+p*0.35),c.y-Math.sin(pool.aim)*(26+p*0.35));
+  ctx.lineTo(c.x-Math.cos(pool.aim)*150,c.y-Math.sin(pool.aim)*150);ctx.stroke();}
+ for(const b of pool.balls){if(!b.in)continue;
+  ctx.fillStyle=b.cue?'#ffffff':b.color;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();
+  ctx.arc(b.x-3.5,b.y-3.5,3.4,0,7);ctx.fill();
+  if(b.cue){ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(b.x,b.y,3,0,7);ctx.fill()}}
+ ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='left';
+ ctx.fillText('🎱 POOL — pocket all 10',PT.x,42);
+}
+/* ================= PING PONG ================= */
+let ping={px:W/2,ax:W/2,bx:W/2,by:H/2,vx:0,vy:0,live:false,you:0,ai:0,rally:0,pause:0};
+const PAD_W=116,PAD_Y=H-42,AI_Y=42;
+function pingServe(){
+ ping.bx=W/2;ping.by=H/2;ping.rally=0;ping.live=true;ping.pause=0;
+ const dir=Math.random()<0.5?1:-1;
+ ping.vx=(Math.random()*3-1.5);ping.vy=5.2*dir;
+ msg('🏓 Rally! Tilt or drag your paddle.');hud();return true;
+}
+$('bServe').onclick=()=>{if(ping.you>=7||ping.ai>=7){ping.you=0;ping.ai=0}pingServe()};
+function pingPoint(who){
+ ping.live=false;ping.pause=70;
+ if(who==='you'){ping.you++;earn(10,'🏓 Point to you!');vibe([40,30,90])}
+ else{ping.ai++;msg('🏓 AI point. '+(ping.ai>=7?'AI takes it — SERVE for rematch.':'Shake it off.'));vibe(70)}
+ if(ping.you>=7){earn(80,'🏆 You win '+ping.you+'–'+ping.ai+'!');msg('🏆 YOU WIN! SERVE for a new match.')}
+ hud();
+}
+function stepPing(){
+ if(sensors){const t=Math.max(-32,Math.min(32,tiltGamma));
+  ping.px=W/2+t/32*(W/2-70)}
+ if(ping.pause>0){ping.pause--;
+  if(ping.pause===0&&ping.you<7&&ping.ai<7)pingServe();return}
+ if(!ping.live)return;
+ ping.bx+=ping.vx;ping.by+=ping.vy;
+ if(ping.bx<16){ping.bx=16;ping.vx*=-1;vibe(8)}
+ if(ping.bx>W-16){ping.bx=W-16;ping.vx*=-1;vibe(8)}
+ /* AI paddle: tracks with capped speed + wobble, only defends its half */
+ const aiSpeed=4.6+Math.min(2.4,ping.you*0.35);
+ if(ping.vy<0){const target=ping.bx+Math.sin(performance.now()/280)*26;
+  const d=target-ping.ax;ping.ax+=Math.max(-aiSpeed,Math.min(aiSpeed,d))}
+ ping.ax=Math.max(70,Math.min(W-70,ping.ax));
+ /* player paddle */
+ if(ping.vy>0&&ping.by>PAD_Y-16&&ping.by<PAD_Y+14&&Math.abs(ping.bx-ping.px)<PAD_W/2+9){
+  const off=(ping.bx-ping.px)/(PAD_W/2);
+  ping.vy=-Math.min(11,Math.abs(ping.vy)+0.35);ping.vx=off*5.2;
+  ping.by=PAD_Y-16;ping.rally++;earn(1);vibe(22);hud()}
+ /* AI paddle */
+ if(ping.vy<0&&ping.by<AI_Y+16&&ping.by>AI_Y-14&&Math.abs(ping.bx-ping.ax)<PAD_W/2+9){
+  const off=(ping.bx-ping.ax)/(PAD_W/2);
+  ping.vy=Math.min(11,Math.abs(ping.vy)+0.35);ping.vx=off*5.2;ping.by=AI_Y+16;vibe(12)}
+ if(ping.by>H+20)pingPoint('ai');
+ if(ping.by<-20)pingPoint('you');
+}
+function drawPing(){
+ ctx.fillStyle='#123a6e';ctx.fillRect(50,20,W-100,H-40);
+ ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeRect(50,20,W-100,H-40);
+ ctx.beginPath();ctx.moveTo(50,H/2);ctx.lineTo(W-50,H/2);
+ ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='bold 34px system-ui';ctx.textAlign='center';
+ ctx.fillText(ping.ai,W/2,AI_Y+58);ctx.fillText(ping.you,W/2,PAD_Y-30);
+ /* paddles: phone-shaped */
+ for(const[x,y,col]of[[ping.px,PAD_Y,'#ff2a4d'],[ping.ax,AI_Y,'#7b2ff7']]){
+  ctx.fillStyle=col;ctx.beginPath();
+  ctx.roundRect(x-PAD_W/2,y-9,PAD_W,18,9);ctx.fill();
+  ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill()}
+ if(ping.live||ping.pause>0){ctx.fillStyle='#fff';ctx.beginPath();
+  ctx.arc(ping.bx,ping.by,10,0,7);ctx.fill();
+  ctx.fillStyle='#ffb02a';ctx.beginPath();ctx.arc(ping.bx-3,ping.by-3,3.5,0,7);ctx.fill()}
+ else{ctx.fillStyle='#d9c8ff';ctx.font='bold 24px system-ui';
+  ctx.fillText('🏓 Tap SERVE',W/2,H/2-16)}
+ ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='left';
+ ctx.fillText('🏓 PING PONG — first to 7',60,H-8);
+}
+/* ================= GOLF ================= */
+const HOLES=[{holeX:700,par:3},{holeX:790,par:3},{holeX:640,par:3}];
+const CLUBS={driver:{angle:28,scale:1.0,label:'DRIVER'},
+ iron:{angle:44,scale:0.68,label:'IRON'},putter:{angle:0,scale:0.30,label:'PUTTER'}};
+let golf;
+function newHole(i){const h=HOLES[i%HOLES.length];
+ golf={hole:i%HOLES.length,holeX:h.holeX,strokes:0,done:false,
+  wind:Math.round((Math.random()*2-1)*10)/10,
+  ball:{x:90,y:452,vx:0,vy:0,moving:false},club:'driver',charge:-1};
+ setClub('driver');hud();}
+function setClub(c){golf.club=c;
+ $('clubDriver').className=c==='driver'?'on':'';
+ $('clubIron').className=c==='iron'?'on':'';
+ $('clubPutter').className=c==='putter'?'on':''}
+$('clubDriver').onclick=()=>setClub('driver');
+$('clubIron').onclick=()=>setClub('iron');
+$('clubPutter').onclick=()=>setClub('putter');
+function golfHit(power){
+ const b=golf.ball;if(b.moving||golf.done)return false;
+ const club=CLUBS[golf.club];
+ const sp=power*0.21*club.scale;
+ const a=club.angle*Math.PI/180;
+ b.vx=Math.cos(a)*sp;b.vy=-Math.sin(a)*sp;
+ if(golf.club==='putter'){b.vy=0;b.y=452}
+ b.moving=true;golf.strokes++;vibe([30,20,60]);hud();return true;
+}
+let chargeDir=1;
+$('bSwing').addEventListener('pointerdown',e=>{e.preventDefault();
+ if(!golf.ball.moving&&!golf.done){golf.charge=0;chargeDir=1}});
+$('bSwing').addEventListener('pointerup',()=>{
+ if(golf.charge>=0){const p=Math.round(golf.charge);golf.charge=-1;golfHit(Math.max(8,p))}});
+function stepGolf(){
+ if(golf.charge>=0){golf.charge+=chargeDir*2.4;
+  if(golf.charge>=100){golf.charge=100;chargeDir=-1}
+  if(golf.charge<=0){golf.charge=0;chargeDir=1}}
+ const b=golf.ball;if(!b.moving)return;
+ b.vy+=0.35;b.vx+=golf.wind*0.006;
+ b.x+=b.vx;b.y+=b.vy;
+ const ground=452;
+ if(b.y>=ground){b.y=ground;
+  if(Math.abs(b.vy)>1.6){b.vy*=-0.45;b.vx*=0.72;vibe(14)}
+  else{b.vy=0;b.vx*=0.94;
+   if(Math.abs(b.vx)<0.25){b.vx=0;b.moving=false;
+    if(Math.abs(b.x-golf.holeX)<16)sink();
+    else msg('⛳ Stopped '+(Math.abs(Math.round(b.x-golf.holeX))) +' away. Stroke '+(golf.strokes+1)+' — pick a club.')}}}
+ if(b.x>W-14){b.x=W-14;b.vx*=-0.5}
+ if(b.x<14){b.x=14;b.vx*=-0.5}
+ /* rolling through the cup slowly drops */
+ if(b.y===ground&&Math.abs(b.x-golf.holeX)<13&&Math.abs(b.vx)<3.2&&b.moving)sink();
+}
+function sink(){const b=golf.ball;b.moving=false;b.vx=b.vy=0;b.x=golf.holeX;golf.done=true;
+ const s=golf.strokes;
+ const pay=s<=2?60:s===3?40:s===4?20:10;
+ const label=s===1?'🏆 HOLE IN ONE!':s===2?'🐦 Birdie!':s===3?'⛳ Par!':s===4?'⛳ Bogey.':'⛳ In at last.';
+ earn(pay,label+' Hole '+(golf.hole+1)+' in '+s+'.');
+ vibe([50,40,50,40,140]);hud();
+ setTimeout(()=>{newHole(golf.hole+1);
+  msg('⛳ Hole '+(golf.hole+1)+' — wind '+(golf.wind>0?'→ helping':golf.wind<0?'← against':'calm')+'. Your swing.')},1800);
+}
+function drawGolf(){
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,'#1a0b33');sky.addColorStop(0.75,'#3a1160');sky.addColorStop(1,'#0d5c2e');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#0d5c2e';ctx.fillRect(0,460,W,H-460);
+ ctx.fillStyle='#127a3d';ctx.fillRect(0,460,W,10);
+ /* sand + green */
+ ctx.fillStyle='#e8d28a';ctx.beginPath();ctx.ellipse(470,468,90,13,0,0,7);ctx.fill();
+ ctx.fillStyle='#1fae55';ctx.beginPath();ctx.ellipse(golf.holeX,466,120,15,0,0,7);ctx.fill();
+ /* cup + flag */
+ ctx.fillStyle='#050505';ctx.beginPath();ctx.ellipse(golf.holeX,463,15,5,0,0,7);ctx.fill();
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(golf.holeX,463);ctx.lineTo(golf.holeX,392);ctx.stroke();
+ ctx.fillStyle='#ff2a4d';ctx.beginPath();ctx.moveTo(golf.holeX,392);
+ ctx.lineTo(golf.holeX+42,403);ctx.lineTo(golf.holeX,414);ctx.fill();
+ /* tee + ball */
+ ctx.fillStyle='#d9c8ff';ctx.fillRect(84,458,12,5);
+ const b=golf.ball;
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,8,0,7);ctx.fill();
+ ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(b.x-2,b.y-2,2.6,0,7);ctx.fill();
+ /* aim guide when still */
+ if(!b.moving&&!golf.done){const club=CLUBS[golf.club],a=club.angle*Math.PI/180;
+  ctx.strokeStyle='rgba(57,255,136,.8)';ctx.lineWidth=3;ctx.setLineDash([7,7]);
+  ctx.beginPath();ctx.moveTo(b.x,b.y);
+  ctx.lineTo(b.x+Math.cos(a)*110,b.y-Math.sin(a)*110);ctx.stroke();ctx.setLineDash([])}
+ /* power meter */
+ if(golf.charge>=0){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W/2-160,60,320,30);
+  ctx.fillStyle=golf.charge>85?'#ff2a4d':golf.charge>55?'#ffb02a':'#39ff88';
+  ctx.fillRect(W/2-156,64,312*golf.charge/100,22);
+  ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='center';
+  ctx.fillText('POWER '+Math.round(golf.charge)+'%',W/2,52)}
+ ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='left';
+ ctx.fillText('⛳ GOLF — hole '+(golf.hole+1)+'/3 · '+CLUBS[golf.club].label,24,36);
+ ctx.textAlign='right';
+ ctx.fillText('wind '+(golf.wind>0?'→':golf.wind<0?'←':'·')+' '+Math.abs(golf.wind),W-24,36);
+}
+/* main loop */
+function frame(){
+ ctx.fillStyle='#120826';ctx.fillRect(0,0,W,H);
+ if(mode==='pool'){stepPool();drawPool()}
+ else if(mode==='ping'){stepPing();drawPing()}
+ else{stepGolf();drawGolf()}
+ hud();
+ requestAnimationFrame(frame);
+}
+rack();newHole(0);setMode('pool');requestAnimationFrame(frame);
+window.__sports={poolShoot,rack,pingServe,golfHit,setMode,setClub,earn,
+ get pool(){return pool},get ping(){return ping},get golf(){return golf},
+ get wallet(){return wallet},get mode(){return mode},
+ stepPool,stepPing,stepGolf,poolStopped};
+</script>
+<!-- SW-AIRPLANE-MODE -->
+<style>
+#swAir{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-family:system-ui}
+#swAir button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#swAir button.on{border-color:#39ff88;color:#39ff88}
+#swAirStatus{background:rgba(10,4,20,.88);color:#d9c8ff;border:1px solid #7b2ff7;border-radius:10px;padding:4px 8px;font-size:11px;max-width:230px;text-align:right}
+#swDim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:9998;display:none}
+@media (max-height:500px){#swAir button{padding:5px 9px;font-size:11px}#swAirStatus{font-size:10px;max-width:170px}}
+</style>
+<div id="swDim"></div>
+<div id="swAir">
+<div id="swAirStatus">…</div>
+<button id="swSaverBtn" type="button">🔋 SAVER OFF</button>
+<button id="swAirBtn" type="button">✈️ AIRPLANE OFF</button>
+</div>
+<script>
+(function(){
+"use strict";
+var slug=(location.pathname.split('/').pop()||document.title).replace(/\.html?$/,'');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var airplane=ls('sw-airplane')==='1';
+var saver=ls('sw-saver')==='1';
+var btn=document.getElementById('swAirBtn'),sbtn=document.getElementById('swSaverBtn'),
+    status=document.getElementById('swAirStatus'),dim=document.getElementById('swDim');
+function queue(){try{return JSON.parse(ls('sw-sync-queue')||'[]')}catch(e){return[]}}
+function setQueue(q){ls('sw-sync-queue',JSON.stringify(q.slice(-100)))}
+function isOffline(){return airplane||!navigator.onLine}
+function snapshot(){
+  var hud=document.getElementById('hud'),msg=document.getElementById('msg');
+  var snap={proto:slug,t:Date.now(),hud:hud?hud.textContent.trim().slice(0,200):'',msg:msg?msg.textContent.trim().slice(0,120):''};
+  ls('sw-progress-'+slug,JSON.stringify(snap));return snap;
+}
+function render(note){
+  btn.textContent='✈️ AIRPLANE '+(airplane?'ON':'OFF');btn.className=airplane?'on':'';
+  sbtn.textContent='🔋 SAVER '+(saver?'ON · 30fps':'OFF');sbtn.className=saver?'on':'';
+  dim.style.display=saver?'block':'none';
+  var q=queue().length;
+  status.textContent=(note?note+' · ':'')+(isOffline()?'offline — progress cached on device':'online')
+    +(q?' · '+q+' action'+(q>1?'s':'')+' queued to sync':' · sync queue empty')
+    +(saver?' · battery saver on':'');
+}
+function flush(){
+  if(isOffline()){render();return}
+  var q=queue();if(!q.length){render();return}
+  ls('sw-sync-log',JSON.stringify({t:Date.now(),synced:q.length,proto:slug}));
+  setQueue([]);snapshot();
+  render('synced '+q.length+' queued action'+(q.length>1?'s':'')+' (local demo, no server yet)');
+}
+function gateHardware(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(/CAMERA|USE MY LOCATION/.test(t)){
+      if(airplane&&/CAMERA/.test(t)){
+        var vids=document.querySelectorAll('video'),live=false;
+        for(var j=0;j<vids.length;j++){var s=vids[j].srcObject;
+          if(s&&s.getTracks&&s.getTracks().some(function(tr){return tr.readyState==='live'}))live=true}
+        if(live)btns[i].click(); /* let the game turn its own camera off cleanly */
+      }
+      btns[i].disabled=airplane;
+      btns[i].title=airplane?'Off in airplane mode (battery)':'';
+    }
+  }
+}
+btn.addEventListener('click',function(){
+  airplane=!airplane;ls('sw-airplane',airplane?'1':'0');
+  if(airplane){snapshot();gateHardware();render('airplane on — camera/location off, play cached')}
+  else{gateHardware();flush()}
+});
+sbtn.addEventListener('click',function(){
+  saver=!saver;ls('sw-saver',saver?'1':'0');render(saver?'battery saver: 30fps + dim':'saver off');
+});
+/* queue player actions while offline for later sync */
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b===btn||b===sbtn)return;
+  snapshot();
+  if(isOffline()){
+    var q=queue();q.push({proto:slug,action:(b.id||b.textContent.trim().slice(0,40)),t:Date.now()});
+    setQueue(q);render();
+  }
+},true);
+window.addEventListener('offline',function(){snapshot();render('connection lost — cached')});
+window.addEventListener('online',function(){flush()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)snapshot()});
+window.addEventListener('pagehide',snapshot);
+setInterval(function(){if(!document.hidden)snapshot()},15000);
+/* adaptive fps: present 60/45/30 by frame cost, saver, or low battery.
+   Simulation always steps at a fixed 60/s (catch-up steps between presents),
+   so gameplay speed is identical at every tier and on 120Hz screens. */
+var nativeRaf=window.requestAnimationFrame.bind(window);
+var STEP=1000/60,pending=null,scheduled=false,lastPresent=0,acc=0,simTime=performance.now();
+var tier=60,battTier=60,slowFrames=0,fastFrames=0,rafId=0,stepCost=0;
+window.__swPerf={tier:60,steps:0,presents:0};
+function targetFps(){return saver?30:Math.min(tier,battTier)}
+if(navigator.getBattery){try{navigator.getBattery().then(function(b){
+  function upd(){battTier=(!b.charging&&b.level<=0.1)?24:(!b.charging&&b.level<=0.2)?30:60}
+  upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);
+}).catch(function(){})}catch(e){}}
+function tick(now){
+  scheduled=false;
+  if(!pending)return;
+  if(document.hidden){lastPresent=now;acc=0;scheduled=true;nativeRaf(tick);return}
+  var interval=1000/targetFps();
+  if(lastPresent&&now-lastPresent<interval-1){scheduled=true;nativeRaf(tick);return}
+  var elapsed=lastPresent?now-lastPresent:STEP;lastPresent=now;
+  acc+=Math.min(elapsed,250);
+  var steps=Math.floor(acc/STEP);
+  if(steps<1)steps=1;
+  if(steps>4)steps=4;
+  /* slow device: cap catch-up by measured step cost, slow-mo beats spiral */
+  while(steps>1&&stepCost*steps>26)steps--;
+  if(steps>=4)acc=0;else acc-=steps*STEP;if(acc>STEP)acc=STEP;
+  var t0=performance.now();
+  for(var i=0;i<steps;i++){var cb=pending;pending=null;if(!cb)break;
+    simTime+=STEP;cb(simTime);window.__swPerf.steps++}
+  window.__swPerf.presents++;window.__swPerf.tier=targetFps();
+  var cost=performance.now()-t0;
+  stepCost=stepCost?stepCost*0.8+(cost/Math.max(1,steps))*0.2:cost/Math.max(1,steps);
+  if(cost>14){slowFrames++;fastFrames=0}
+  else if(cost<6){fastFrames++;slowFrames=0}
+  else{slowFrames=0;fastFrames=0}
+  if(slowFrames>=45&&tier>30){tier=tier>45?45:30;slowFrames=0}
+  else if(fastFrames>=240&&tier<60){tier=tier<45?45:60;fastFrames=0}
+  if(pending&&!scheduled){scheduled=true;nativeRaf(tick)}
+}
+window.requestAnimationFrame=function(cb){pending=cb;
+  if(!scheduled){scheduled=true;nativeRaf(tick)}return ++rafId};
+window.cancelAnimationFrame=function(){pending=null};
+/* restore note from cached progress */
+var prev=null;try{prev=JSON.parse(ls('sw-progress-'+slug)||'null')}catch(e){}
+gateHardware();
+if(prev&&prev.hud)render('cached progress: '+prev.hud.slice(0,80));
+else render();
+if(!isOffline())flush();
+})();
+</script>
+</body></html>

@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market Hub — Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0614;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+h1{margin:10px 0 2px;font-size:24px;letter-spacing:1px}h1 span{color:#ff2a4d}
+.sub{color:#c9b8ff;font-size:13px;margin:0 auto 8px;padding:0 12px;max-width:900px;line-height:1.45}
+#hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px auto;max-width:980px;padding:0 8px}
+.stat{background:#1c1033;border:1px solid #6d28d9;border-radius:10px;padding:6px 11px;font-weight:700;font-size:14px}
+.panel{max-width:980px;margin:10px auto;padding:12px;background:#150a26;border:2px solid #6d28d9;border-radius:14px;text-align:left}
+.panel h2{margin:0 0 6px;font-size:17px}.panel h2 span{color:#7CFC9A}
+.note{color:#d8ccff;font-size:13px;line-height:1.45;margin:4px 0}
+button{background:#2a1450;color:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:800;cursor:pointer;min-height:46px;margin:3px}
+button:active{transform:scale(.96)}button.on{background:#ff2a4d;border-color:#fff}button:disabled{opacity:.4}
+#msg{min-height:40px;font-weight:800;color:#7CFC9A;margin:4px;padding:0 12px;line-height:1.35}
+#stores{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;max-width:980px;margin:10px auto;padding:0 8px}
+.store{background:#150a26;border:2px solid #ff2a4d;border-radius:14px;padding:12px;text-align:left}
+.store h3{margin:0 0 2px;font-size:16px}.tag{display:inline-block;background:#3b0764;border:1px solid #a78bfa;color:#e9d5ff;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:800;margin:2px 2px 2px 0}
+.dist{color:#7CFC9A;font-weight:800;font-size:13px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #3b2166;padding:7px 0;font-size:14px}
+.item button{padding:7px 10px;min-height:38px;font-size:13px;margin:0}
+.stock{font-size:12px;font-weight:700}.in{color:#7CFC9A}.low{color:#fbbf24}.out{color:#ff2a4d}
+input[type=search],input[type=number]{background:#0b0614;color:#fff;border:2px solid #8b5cf6;border-radius:10px;padding:10px;font-size:15px;margin:3px}
+input[type=search]{width:min(92vw,420px)}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.calc label{font-size:13px;color:#d8ccff;font-weight:700;display:block}
+.calc input{width:100%}
+.out{background:#1c1033;border:1px solid #22c55e;border-radius:10px;padding:9px;font-weight:800;font-size:15px}
+#orderSteps{font-size:14px;line-height:1.6;color:#d8ccff}
+.help{max-width:900px;margin:6px auto 20px;padding:0 14px;color:#d8ccff;font-size:14px;line-height:1.5;text-align:left}
+@media (max-height:500px){h1{font-size:17px}.sub{display:none}button{padding:7px 10px;min-height:38px;font-size:13px}}
+</style></head><body>
+<h1>MARKET <span>HUB</span></h1>
+<div class="sub">Nearby stores, what's in stock, tracked orders. <b>Demo only — every store below is a placeholder, not a real partner.</b> No real checkout, no payment, nothing ordered.</div>
+<div id="hud">
+<div class="stat" id="locStat">📍 LOCATION OFF</div>
+<div class="stat" id="cartStat">🛒 0 items · $0.00</div>
+<div class="stat" id="atomStat">⚛️ +0 atoms est.</div>
+<div class="stat" id="commStat">💸 $0.00 commission est.</div>
+</div>
+<div id="msg">Turn on location (your choice) or use the demo location to see nearby placeholder stores.</div>
+
+<div class="panel">
+<h2>📍 <span>LOCATION — OPT-IN ONLY</span></h2>
+<p class="note">Your location is <b>never</b> required and never sold. If you tap below, your browser asks permission; we only show an <b>approximate</b> area (rounded, ~1 km) and use it on this device to sort stores by distance. Nothing is sent or stored. Clear it anytime.</p>
+<button id="bLoc">📍 USE MY LOCATION</button>
+<button id="bDemoLoc">🧪 USE DEMO LOCATION</button>
+<button id="bClearLoc">✖ CLEAR LOCATION</button>
+<button id="bHap">📳 HAPTICS ON</button>
+<p class="note" id="locMsg">Location off — distances hidden until you opt in or pick demo.</p>
+</div>
+
+<div>
+<button id="fAll" class="on">🏪 ALL</button>
+<button id="fFood">🍔 FOOD</button>
+<button id="fGrocery">🛒 GROCERY</button>
+<button id="fGear">🎮 GEAR</button>
+<br><input type="search" id="search" placeholder="Search placeholder inventory…">
+</div>
+<div id="stores"></div>
+
+<div class="panel">
+<h2>🛒 <span>TRACKED ORDER (DEMO)</span></h2>
+<div id="cartList" class="note">Cart empty. Add something from a placeholder store.</div>
+<p class="note" id="cartTotals">Subtotal $0.00 · est. tax $0.00 · total $0.00</p>
+<p class="note">How tracking works: tap order → you finish in the <b>store's own app</b> → our code on the order tells the store we sent you → store pays us commission. You pay the store the bill + tax; we never touch your card. Tax here is an 8% placeholder estimate — real tax varies.</p>
+<button id="bOrder">🧾 PLACE DEMO ORDER</button>
+<button id="bClearCart">🗑️ CLEAR CART</button>
+<div id="orderSteps"></div>
+</div>
+
+<div class="panel">
+<h2>💸 <span>COMMISSION CALCULATOR</span></h2>
+<p class="note">Customer pays bill + tax. Store pays us a % commission for sending the order. We split <b>only the commission</b> — Cee first, then domain, then player rewards. Try the numbers:</p>
+<div class="calc">
+<div><label>Average order ($)<input type="number" id="calcOrder" value="20" min="1" max="500"></label></div>
+<div><label>Commission rate (%)<input type="number" id="calcRate" value="10" min="1" max="50"></label></div>
+<div><label>Orders per day<input type="number" id="calcPerDay" value="50" min="1" max="100000"></label></div>
+</div>
+<div class="calc" style="margin-top:10px">
+<div class="out" id="calcPer">Per order: $2.00</div>
+<div class="out" id="calcDay">Per day: $100.00</div>
+<div class="out" id="calcMonth">Per month: $3,000.00</div>
+</div>
+<p class="note" id="calcSplit">Split of monthly commission — Cee first 50%: $1,500 · Domain 30%: $900 · Player rewards 20%: $600. Example only, before costs/tax; real rates come from partner deals.</p>
+</div>
+
+<p class="help"><b>How the real version works:</b> partner stores connect their product feed/API (or an affiliate program), so inventory and prices are theirs and live. Location (opt-in) finds nearby partners. A tracked link/code follows the order into the store's app, and the store pays commission on completed orders. Players earn ⚛️ atoms / 🧬 molecules for ordering — never ions; ions stay real-money bought, games and orders can't mint them. No partner is signed yet, which is why every store here says PLACEHOLDER.</p>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let hap=true;try{hap=localStorage.getItem('sw-haptics')!=='off'}catch(e){}
+function vibe(p){if(!hap||!navigator.vibrate)return;try{navigator.vibrate(p)}catch(e){}}
+function hapLabel(){const b=$('bHap');if(!navigator.vibrate){b.textContent='📳 NO VIBE';b.disabled=true;return}b.textContent=hap?'📳 HAPTICS ON':'📳 HAPTICS OFF'}
+$('bHap').onclick=()=>{hap=!hap;try{localStorage.setItem('sw-haptics',hap?'on':'off')}catch(e){}if(!hap&&navigator.vibrate)navigator.vibrate(0);hapLabel();if(hap)vibe([20,30,20])};
+hapLabel();
+
+/* Placeholder stores only — generic names, invented inventory, NOT real partners. */
+const STORES=[
+ {id:'food1',name:'🍔 Demo Food Spot A',cat:'food',rate:10,dx:0.6,dy:0.4,items:[
+   {id:'f1',name:'Demo Burger Meal',price:12.99,stock:'in'},
+   {id:'f2',name:'Demo Chicken Wrap',price:10.49,stock:'in'},
+   {id:'f3',name:'Demo Loaded Fries',price:6.99,stock:'low'}]},
+ {id:'groc1',name:'🛒 Demo Grocery B',cat:'grocery',rate:5,dx:-1.8,dy:1.2,items:[
+   {id:'g1',name:'Demo Milk 1gal',price:4.29,stock:'in'},
+   {id:'g2',name:'Demo Eggs 12ct',price:3.99,stock:'low'},
+   {id:'g3',name:'Demo Rice 5lb',price:5.49,stock:'out'}]},
+ {id:'gear1',name:'🎮 Demo Gear Shop C',cat:'gear',rate:8,dx:3.1,dy:-2.0,items:[
+   {id:'k1',name:'Demo Phone Grip',price:14.99,stock:'in'},
+   {id:'k2',name:'Demo USB-C Cable',price:9.99,stock:'in'},
+   {id:'k3',name:'Demo Earbuds',price:29.99,stock:'low'}]},
+ {id:'food2',name:'🍕 Demo Pizza Place D',cat:'food',rate:12,dx:-4.5,dy:-3.3,items:[
+   {id:'p1',name:'Demo Large Pizza',price:16.99,stock:'in'},
+   {id:'p2',name:'Demo Garlic Knots',price:5.99,stock:'in'}]}
+];
+const STOCK={in:['● In stock (placeholder)','in'],low:['● Low stock (placeholder)','low'],out:['● Out of stock (placeholder)','out']};
+let userLoc=null,filter='all',query='',cart={},cartStore=null,orderSeq=0;
+const money=n=>'$'+n.toFixed(2);
+function haversineMi(lat1,lon1,lat2,lon2){const R=3958.8,dLa=(lat2-lat1)*Math.PI/180,dLo=(lon2-lon1)*Math.PI/180;
+ const a=Math.sin(dLa/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLo/2)**2;
+ return 2*R*Math.asin(Math.sqrt(a))}
+function storeDist(s){if(!userLoc)return null;
+ return haversineMi(userLoc.lat,userLoc.lon,userLoc.lat+s.dy/69,userLoc.lon+s.dx/54)}
+function findItem(storeId,itemId){const s=STORES.find(x=>x.id===storeId);return s?s.items.find(i=>i.id===itemId):null}
+function cartTotals(){let sub=0,count=0;for(const k in cart){const it=findItem(cartStore,k);if(it){sub+=it.price*cart[k];count+=cart[k]}}
+ const tax=sub*0.08,store=STORES.find(s=>s.id===cartStore);
+ return{sub,tax,total:sub+tax,count,commission:store?sub*store.rate/100:0,atoms:Math.floor(sub*2)}}
+function renderStores(){
+ let list=STORES.filter(s=>filter==='all'||s.cat===filter);
+ if(userLoc)list=list.slice().sort((a,b)=>storeDist(a)-storeDist(b));
+ let html='';
+ for(const s of list){
+  const items=s.items.filter(i=>!query||i.name.toLowerCase().includes(query));
+  if(query&&!items.length)continue;
+  const d=storeDist(s);
+  html+='<div class="store"><h3>'+s.name+'</h3>'
+   +'<span class="tag">PLACEHOLDER — NOT A REAL PARTNER</span><span class="tag">'+s.rate+'% commission (example)</span>'
+   +'<div class="dist">'+(d===null?'📍 distance hidden — opt in or demo':'📍 '+d.toFixed(1)+' mi away (demo offset)')+'</div>';
+  for(const i of items){
+   html+='<div class="item"><div>'+i.name+'<br><b>'+money(i.price)+'</b> <span class="stock '+STOCK[i.stock][1]+'">'+STOCK[i.stock][0]+'</span></div>'
+    +'<button '+(i.stock==='out'?'disabled':'')+' onclick="addItem(\''+s.id+'\',\''+i.id+'\')">➕ ADD</button></div>';
+  }
+  html+='</div>';
+ }
+ $('stores').innerHTML=html||'<p class="note">No placeholder inventory matches.</p>';
+}
+function renderCart(){
+ const t=cartTotals(),store=STORES.find(s=>s.id===cartStore);
+ if(!t.count){$('cartList').textContent='Cart empty. Add something from a placeholder store.'}
+ else{let lines='From '+store.name+' (placeholder):<br>';
+  for(const k in cart){const it=findItem(cartStore,k);lines+='• '+it.name+' × '+cart[k]+' — '+money(it.price*cart[k])+'<br>'}
+  $('cartList').innerHTML=lines}
+ $('cartTotals').textContent='Subtotal '+money(t.sub)+' · est. tax '+money(t.tax)+' · total '+money(t.total)
+  +' · our commission est. '+money(t.commission)+' (paid by store, not added to your bill)';
+ $('cartStat').textContent='🛒 '+t.count+' items · '+money(t.total);
+ $('atomStat').textContent='⚛️ +'+t.atoms+' atoms est.';
+ $('commStat').textContent='💸 '+money(t.commission)+' commission est.';
+ $('bOrder').disabled=!t.count;
+}
+function addItem(storeId,itemId){
+ if(cartStore&&cartStore!==storeId&&Object.keys(cart).length){
+  cart={};$('msg').textContent='Cart switched stores — old cart cleared (one store per order, like real delivery apps).'}
+ cartStore=storeId;cart[itemId]=(cart[itemId]||0)+1;
+ const it=findItem(storeId,itemId);
+ $('msg').textContent='➕ '+it.name+' added. Demo only — nothing will be ordered.';
+ vibe([20,25,20]);renderCart();
+}
+function setLoc(lat,lon,demo){
+ userLoc={lat,lon,demo};
+ $('locStat').textContent=demo?'📍 DEMO LOCATION':'📍 LOCATION ON (APPROX)';
+ $('locMsg').textContent=(demo?'Demo location active (made-up spot, no permission needed). '
+  :'Approximate area: '+lat.toFixed(2)+', '+lon.toFixed(2)+' (rounded ~1 km, shown only to you, not sent or stored). ')
+  +'Placeholder stores sorted by distance.';
+ $('msg').textContent='📍 Nearby placeholder stores sorted. Still demo — no real partners yet.';
+ vibe([30,40,60]);renderStores();
+}
+$('bLoc').onclick=()=>{
+ if(!navigator.geolocation){$('locMsg').textContent='This browser has no geolocation — use demo location instead.';return}
+ $('locMsg').textContent='Asking your browser for permission… you can say no, demo still works.';
+ navigator.geolocation.getCurrentPosition(
+  p=>setLoc(p.coords.latitude,p.coords.longitude,false),
+  ()=>{$('locMsg').textContent='Location denied or unavailable — no problem. Demo location works the same.';
+       $('msg').textContent='Location off. Nothing tracked.'},
+  {timeout:8000,maximumAge:60000});
+};
+$('bDemoLoc').onclick=()=>setLoc(40.00,-75.00,true);
+$('bClearLoc').onclick=()=>{userLoc=null;$('locStat').textContent='📍 LOCATION OFF';
+ $('locMsg').textContent='Location cleared. Distances hidden.';$('msg').textContent='📍 Location cleared.';renderStores()};
+const FILTERS={fAll:'all',fFood:'food',fGrocery:'grocery',fGear:'gear'};
+for(const id in FILTERS)$(id).onclick=()=>{filter=FILTERS[id];
+ for(const k in FILTERS)$(k).className=(k===id?'on':'');vibe([15,20,15]);renderStores()};
+$('search').oninput=e=>{query=e.target.value.trim().toLowerCase();renderStores()};
+$('bClearCart').onclick=()=>{cart={};cartStore=null;$('orderSteps').innerHTML='';renderCart();
+ $('msg').textContent='🗑️ Cart cleared.'};
+$('bOrder').onclick=()=>{
+ const t=cartTotals();if(!t.count)return;
+ const store=STORES.find(s=>s.id===cartStore);
+ orderSeq++;const code='SW-DEMO-'+String(1000+orderSeq);
+ const steps=[
+  '🧾 Order code created: <b>'+code+'</b> (demo code, tracks nothing real)',
+  '📲 Real version: you finish checkout in '+store.name.replace(/^[^ ]+ /,'')+'’s own app — bill + tax paid to them',
+  '🔗 Code tells the store we sent this order',
+  '💸 Store pays us '+store.rate+'% commission = <b>'+money(t.commission)+'</b> on '+money(t.sub)+' subtotal',
+  '⚛️ You earn +'+t.atoms+' atoms (play rewards — never ions)',
+  '✅ Demo complete. Nothing was ordered, charged, or sent anywhere.'];
+ $('orderSteps').innerHTML='';vibe([40,30,40]);
+ steps.forEach((s,i)=>setTimeout(()=>{$('orderSteps').innerHTML+=s+'<br>';
+  if(i===steps.length-1){vibe([60,40,60,40,140]);
+   $('msg').textContent='✅ Demo order tracked: '+money(t.commission)+' commission, +'+t.atoms+' atoms. Real version needs a signed partner first.'}},450*(i+1)));
+ cart={};cartStore=null;renderCart();
+};
+function calc(){
+ const order=Math.max(0,parseFloat($('calcOrder').value)||0);
+ const rate=Math.max(0,parseFloat($('calcRate').value)||0);
+ const perDay=Math.max(0,parseFloat($('calcPerDay').value)||0);
+ const per=order*rate/100,day=per*perDay,month=day*30;
+ $('calcPer').textContent='Per order: '+money(per);
+ $('calcDay').textContent='Per day: '+money(day);
+ $('calcMonth').textContent='Per month: '+money(month);
+ $('calcSplit').textContent='Split of monthly commission — Cee first 50%: '+money(month*0.5)
+  +' · Domain 30%: '+money(month*0.3)+' · Player rewards 20%: '+money(month*0.2)
+  +'. Example only, before costs/tax; real rates come from partner deals.';
+ return{per,day,month};
+}
+for(const id of['calcOrder','calcRate','calcPerDay'])$(id).oninput=calc;
+renderStores();renderCart();calc();
+</script>
+<!-- SW-AIRPLANE-MODE -->
+<style>
+#swAir{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-family:system-ui}
+#swAir button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#swAir button.on{border-color:#39ff88;color:#39ff88}
+#swAirStatus{background:rgba(10,4,20,.88);color:#d9c8ff;border:1px solid #7b2ff7;border-radius:10px;padding:4px 8px;font-size:11px;max-width:230px;text-align:right}
+#swDim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:9998;display:none}
+@media (max-height:500px){#swAir button{padding:5px 9px;font-size:11px}#swAirStatus{font-size:10px;max-width:170px}}
+</style>
+<div id="swDim"></div>
+<div id="swAir">
+<div id="swAirStatus">…</div>
+<button id="swSaverBtn" type="button">🔋 SAVER OFF</button>
+<button id="swAirBtn" type="button">✈️ AIRPLANE OFF</button>
+</div>
+<script>
+(function(){
+"use strict";
+var slug=(location.pathname.split('/').pop()||document.title).replace(/\.html?$/,'');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var airplane=ls('sw-airplane')==='1';
+var saver=ls('sw-saver')==='1';
+var btn=document.getElementById('swAirBtn'),sbtn=document.getElementById('swSaverBtn'),
+    status=document.getElementById('swAirStatus'),dim=document.getElementById('swDim');
+function queue(){try{return JSON.parse(ls('sw-sync-queue')||'[]')}catch(e){return[]}}
+function setQueue(q){ls('sw-sync-queue',JSON.stringify(q.slice(-100)))}
+function isOffline(){return airplane||!navigator.onLine}
+function snapshot(){
+  var hud=document.getElementById('hud'),msg=document.getElementById('msg');
+  var snap={proto:slug,t:Date.now(),hud:hud?hud.textContent.trim().slice(0,200):'',msg:msg?msg.textContent.trim().slice(0,120):''};
+  ls('sw-progress-'+slug,JSON.stringify(snap));return snap;
+}
+function render(note){
+  btn.textContent='✈️ AIRPLANE '+(airplane?'ON':'OFF');btn.className=airplane?'on':'';
+  sbtn.textContent='🔋 SAVER '+(saver?'ON · 30fps':'OFF');sbtn.className=saver?'on':'';
+  dim.style.display=saver?'block':'none';
+  var q=queue().length;
+  status.textContent=(note?note+' · ':'')+(isOffline()?'offline — progress cached on device':'online')
+    +(q?' · '+q+' action'+(q>1?'s':'')+' queued to sync':' · sync queue empty')
+    +(saver?' · battery saver on':'');
+}
+function flush(){
+  if(isOffline()){render();return}
+  var q=queue();if(!q.length){render();return}
+  ls('sw-sync-log',JSON.stringify({t:Date.now(),synced:q.length,proto:slug}));
+  setQueue([]);snapshot();
+  render('synced '+q.length+' queued action'+(q.length>1?'s':'')+' (local demo, no server yet)');
+}
+function gateHardware(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(/CAMERA|USE MY LOCATION/.test(t)){
+      if(airplane&&/CAMERA/.test(t)){
+        var vids=document.querySelectorAll('video'),live=false;
+        for(var j=0;j<vids.length;j++){var s=vids[j].srcObject;
+          if(s&&s.getTracks&&s.getTracks().some(function(tr){return tr.readyState==='live'}))live=true}
+        if(live)btns[i].click(); /* let the game turn its own camera off cleanly */
+      }
+      btns[i].disabled=airplane;
+      btns[i].title=airplane?'Off in airplane mode (battery)':'';
+    }
+  }
+}
+btn.addEventListener('click',function(){
+  airplane=!airplane;ls('sw-airplane',airplane?'1':'0');
+  if(airplane){snapshot();gateHardware();render('airplane on — camera/location off, play cached')}
+  else{gateHardware();flush()}
+});
+sbtn.addEventListener('click',function(){
+  saver=!saver;ls('sw-saver',saver?'1':'0');render(saver?'battery saver: 30fps + dim':'saver off');
+});
+/* queue player actions while offline for later sync */
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b===btn||b===sbtn)return;
+  snapshot();
+  if(isOffline()){
+    var q=queue();q.push({proto:slug,action:(b.id||b.textContent.trim().slice(0,40)),t:Date.now()});
+    setQueue(q);render();
+  }
+},true);
+window.addEventListener('offline',function(){snapshot();render('connection lost — cached')});
+window.addEventListener('online',function(){flush()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)snapshot()});
+window.addEventListener('pagehide',snapshot);
+setInterval(function(){if(!document.hidden)snapshot()},15000);
+/* adaptive fps: present 60/45/30 by frame cost, saver, or low battery.
+   Simulation always steps at a fixed 60/s (catch-up steps between presents),
+   so gameplay speed is identical at every tier and on 120Hz screens. */
+var nativeRaf=window.requestAnimationFrame.bind(window);
+var STEP=1000/60,pending=null,scheduled=false,lastPresent=0,acc=0,simTime=performance.now();
+var tier=60,battTier=60,slowFrames=0,fastFrames=0,rafId=0,stepCost=0;
+window.__swPerf={tier:60,steps:0,presents:0};
+function targetFps(){return saver?30:Math.min(tier,battTier)}
+if(navigator.getBattery){try{navigator.getBattery().then(function(b){
+  function upd(){battTier=(!b.charging&&b.level<=0.1)?24:(!b.charging&&b.level<=0.2)?30:60}
+  upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);
+}).catch(function(){})}catch(e){}}
+function tick(now){
+  scheduled=false;
+  if(!pending)return;
+  if(document.hidden){lastPresent=now;acc=0;scheduled=true;nativeRaf(tick);return}
+  var interval=1000/targetFps();
+  if(lastPresent&&now-lastPresent<interval-1){scheduled=true;nativeRaf(tick);return}
+  var elapsed=lastPresent?now-lastPresent:STEP;lastPresent=now;
+  acc+=Math.min(elapsed,250);
+  var steps=Math.floor(acc/STEP);
+  if(steps<1)steps=1;
+  if(steps>4)steps=4;
+  /* slow device: cap catch-up by measured step cost, slow-mo beats spiral */
+  while(steps>1&&stepCost*steps>26)steps--;
+  if(steps>=4)acc=0;else acc-=steps*STEP;if(acc>STEP)acc=STEP;
+  var t0=performance.now();
+  for(var i=0;i<steps;i++){var cb=pending;pending=null;if(!cb)break;
+    simTime+=STEP;cb(simTime);window.__swPerf.steps++}
+  window.__swPerf.presents++;window.__swPerf.tier=targetFps();
+  var cost=performance.now()-t0;
+  stepCost=stepCost?stepCost*0.8+(cost/Math.max(1,steps))*0.2:cost/Math.max(1,steps);
+  if(cost>14){slowFrames++;fastFrames=0}
+  else if(cost<6){fastFrames++;slowFrames=0}
+  else{slowFrames=0;fastFrames=0}
+  if(slowFrames>=45&&tier>30){tier=tier>45?45:30;slowFrames=0}
+  else if(fastFrames>=240&&tier<60){tier=tier<45?45:60;fastFrames=0}
+  if(pending&&!scheduled){scheduled=true;nativeRaf(tick)}
+}
+window.requestAnimationFrame=function(cb){pending=cb;
+  if(!scheduled){scheduled=true;nativeRaf(tick)}return ++rafId};
+window.cancelAnimationFrame=function(){pending=null};
+/* restore note from cached progress */
+var prev=null;try{prev=JSON.parse(ls('sw-progress-'+slug)||'null')}catch(e){}
+gateHardware();
+if(prev&&prev.hud)render('cached progress: '+prev.hud.slice(0,80));
+else render();
+if(!isOffline())flush();
+})();
+</script>
+</body></html>

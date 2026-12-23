@@ -40,6 +40,12 @@ button:disabled{opacity:.45}
  <span class="chip">🎚 MODE <b id="hMode">BURST</b></span>
  <span class="chip">💥 SHOTS <b id="hShots">0</b></span>
  <span class="chip">🎨 SKIN <b id="hSkin">ORIGINAL</b></span>
+ <span class="chip">🎯 WEAPON <b id="hWeapon">LIVING RIFLE</b></span>
+ <span class="chip">🧬 CORE RESERVE <b id="hReserve">90</b></span>
+ <span class="chip">🧬 MOLECULES <b id="hMol">120</b></span>
+ <span class="chip">💚 TARGETS <b id="hHits">0</b></span>
+ <span class="chip">📐 <b id="hOrient">—</b></span>
+ <span class="chip">🔦 TORCH <b id="hTorch">OFF</b></span>
 </div>
 <div id="stage">
  <video id="cam" autoplay playsinline muted></video>
@@ -60,7 +66,26 @@ button:disabled{opacity:.45}
  <button id="bSound">🔊 SOUND ON</button>
  <button id="bHaptics">📳 HAPTICS ON</button>
 </div>
-<p id="help">Tap <b>CAMERA</b> and your room becomes the background (needs https or localhost; if blocked, the domain backdrop stays — nothing is recorded or uploaded, the stream never leaves your phone). <b>FIRE</b>, tap the stage, or hold Space. Modes: <b>SINGLE</b> one tap one shot · <b>BURST</b> 3-round · <b>AUTO</b> hold it down · <b>SHAKE</b> shake the phone to fire (or press S). <b>R</b> reloads, <b>SKIN</b> cycles colorways. It's a toy overlay — keep it playful, not pointed at people or pets. Disk prototype, nothing shipped.</p>
+<div class="row" aria-label="Arsenal">
+ <button id="bWep0" class="on">🌱 LIVING RIFLE</button>
+ <button id="bWep1">🎯 CORE LANCE · SNIPER</button>
+ <button id="bWep2">🌿 VINE REACHER · SNIPER</button>
+ <button id="bWep3">👁 WRAITH EYE · SNIPER</button>
+ <button id="bWep4">🍄 SPORE SPITTER · SMG</button>
+ <button id="bWep5">🔫 POCKET CORE · PISTOL</button>
+</div>
+<div class="row">
+ <button id="bScope">🔭 SCOPE</button>
+ <button id="bGyro">🧭 GYRO AIM</button>
+ <button id="bAmmoType">🧬 AMMO: CORE</button>
+ <button id="bRefill">➕ REFILL CORE · 30🧬</button>
+</div>
+<div class="row">
+ <button id="bPhoneGun">🔦 PHONE GUN · TORCH PULSE</button>
+ <button id="bTorchSteady">🔦 FLASHLIGHT STEADY</button>
+ <button id="bIron">🎯 IRON SIGHTS</button>
+</div>
+<p id="help">Tap <b>CAMERA</b> and your room becomes the background (needs https or localhost; if blocked, the domain backdrop stays — nothing is recorded or uploaded, the stream never leaves your phone). <b>FIRE</b>, tap the stage, or hold Space. Modes: <b>SINGLE</b> one tap one shot · <b>BURST</b> 3-round · <b>AUTO</b> hold it down · <b>SHAKE</b> shake the phone to fire (or press S). <b>R</b> reloads, <b>SKIN</b> cycles colorways. It's a toy overlay — keep it playful, not pointed at people or pets. <b>Arsenal:</b> 3 original snipers join the Living Rifle — CORE LANCE (bolt, 5-round), VINE REACHER (semi, 8-round), WRAITH EYE (heavy bolt, 3-round, biggest zoom/kick). <b>SCOPE</b> (Q) zooms the reticle and steadies spread; move aim by dragging on the stage, arrow keys, or <b>GYRO AIM</b> (tilt the phone; permission asked once). Hit the floating green cores to earn molecules. Ammo is core rounds: mag + reserve, <b>REFILL</b> trades 30 molecules for reserve (earnable, no ions, no real money). <b>AMMO</b> cycles CORE (balanced) / VINE (3-pellet spread) / VOID (pierces every core near the aim line). Sensors: shake-to-fire in SHAKE mode, a sharp shake reloads in other modes once sensors are armed, and volume keys reload on devices/browsers that send them to the page (web limits apply — native app later). <b>PHONE GUN mode:</b> hold the phone like the gun itself — screen facing you is the sights, the back of the phone points at the target, and the rear <b>flashlight pulses like a muzzle flash</b> on every shot (needs CAMERA on + https; torch support varies by phone/browser — no torch = on-screen flash only). <b>FLASHLIGHT STEADY</b> keeps the torch on as a real flashlight; it drains battery and gets warm, and never point it at eyes, people, or pets. <b>IRON SIGHTS</b> (I, or Volume-Up in Phone Gun mode where the browser sends it) lines up rear notch + front post. Orientation matters: <b>portrait = pistol/SMG grip, landscape = rifle/sniper grip</b> — the 📐 chip reads your phone live. Arsenal adds <b>SPORE SPITTER</b> SMG (40-round, fast auto, wide spread) and <b>POCKET CORE</b> pistol (12-round semi, quick reload). Disk prototype, nothing shipped.</p>
 <script>
 'use strict';
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -72,6 +97,23 @@ var SKINS=[
  {name:'TOXIC',body:'#14532d',dark:'#052e16',trim:'#a3e635',wood:'#365314',core:'#bef264'},
  {name:'BONE',body:'#e7e5e4',dark:'#78716c',trim:'#a855f7',wood:'#a8a29e',core:'#4ade80'}
 ];
+var WEAPONS=[
+ {name:'LIVING RIFLE',cls:'rifle',sniper:false,mag:30,ammo:30,reserve:90,reload:45,recoil:1,zoom:1,spread:26,hitR:46,bolt:0,barrel:0,earn:6,autoMs:110,burst:3},
+ {name:'CORE LANCE',cls:'sniper',sniper:true,mag:5,ammo:5,reserve:25,reload:95,recoil:2.1,zoom:3,spread:7,hitR:40,bolt:750,barrel:90,earn:14,autoMs:0,burst:1},
+ {name:'VINE REACHER',cls:'sniper',sniper:true,mag:8,ammo:8,reserve:32,reload:80,recoil:1.5,zoom:2.2,spread:11,hitR:42,bolt:280,barrel:70,earn:11,autoMs:0,burst:1},
+ {name:'WRAITH EYE',cls:'sniper',sniper:true,mag:3,ammo:3,reserve:15,reload:125,recoil:3,zoom:4.5,spread:4,hitR:38,bolt:1100,barrel:120,earn:20,autoMs:0,burst:1},
+ {name:'SPORE SPITTER',cls:'smg',sniper:false,mag:40,ammo:40,reserve:120,reload:55,recoil:0.55,zoom:1,spread:38,hitR:44,bolt:0,barrel:-70,earn:4,autoMs:58,burst:5},
+ {name:'POCKET CORE',cls:'pistol',sniper:false,mag:12,ammo:12,reserve:48,reload:32,recoil:0.8,zoom:1.4,spread:18,hitR:42,bolt:120,barrel:-150,earn:7,autoMs:0,burst:2}
+];
+var AMMO_TYPES=[{name:'CORE'},{name:'VINE'},{name:'VOID'}];
+var wepIx=0,ammoIx=0,scoped=false,boltUntil=0,hits=0;
+var phoneGun=false,torchSteady=false,ironSights=false,torchCapable=null,torchPulseTimer=null,torchPulses=0,screenFlash=0;
+var molecules=120;try{molecules=parseInt(localStorage.getItem('sw-ar-molecules')||'120',10);if(isNaN(molecules))molecules=120}catch(e){}
+var aimX=720,aimY=235,gyroOn=false,gyroBase=null;
+var targets=[];
+function spawnTarget(t){t.x=140+Math.random()*680;t.y=90+Math.random()*300;t.r=20+Math.random()*14;t.ph=Math.random()*7;return t}
+for(var ti=0;ti<3;ti++)targets.push(spawnTarget({}));
+function wep(){return WEAPONS[wepIx]}
 var recoil=0,flash=0,shakeAmt=0,particles=[],tracers=[],autoTimer=null,burstLeft=0,reloading=0;
 var camOn=false,camStream=null,bgT=0;
 /* haptics (shared toggle with the other prototypes) */
@@ -143,6 +185,23 @@ function hud(){
  document.getElementById('hMode').textContent=mode.toUpperCase();
  document.getElementById('hShots').textContent=shots;
  document.getElementById('hSkin').textContent=SKINS[skinIx].name;
+ document.getElementById('hWeapon').textContent=wep().name+(scoped?' · '+wep().zoom+'x':'');
+ document.getElementById('hReserve').textContent=wep().reserve;
+ document.getElementById('hMol').textContent=molecules;
+ document.getElementById('hHits').textContent=hits;
+ for(var wi=0;wi<WEAPONS.length;wi++)document.getElementById('bWep'+wi).classList.toggle('on',wi===wepIx);
+ document.getElementById('bScope').classList.toggle('on',scoped);
+ document.getElementById('bScope').textContent=scoped?'🔭 SCOPE '+wep().zoom+'x ON':'🔭 SCOPE';
+ document.getElementById('bGyro').classList.toggle('on',gyroOn);
+ document.getElementById('bAmmoType').textContent='🧬 AMMO: '+AMMO_TYPES[ammoIx].name;
+ document.getElementById('hOrient').textContent=orientLabel();
+ document.getElementById('hTorch').textContent=!phoneGun&&!torchSteady?'OFF':
+  (torchCapable===true?(torchSteady?'STEADY ON':'PULSE ARMED'):
+   torchCapable===false?'NO TORCH (screen flash)':'PULSE — turn CAMERA on');
+ document.getElementById('bPhoneGun').classList.toggle('on',phoneGun);
+ document.getElementById('bPhoneGun').textContent=phoneGun?'🔦 PHONE GUN ON · screen=sights, torch=muzzle':'🔦 PHONE GUN · TORCH PULSE';
+ document.getElementById('bTorchSteady').classList.toggle('on',torchSteady);
+ document.getElementById('bIron').classList.toggle('on',ironSights);
  ['bSingle','bBurst','bAuto','bShake'].forEach(function(id){
   document.getElementById(id).classList.toggle('on',
    id==='b'+mode.charAt(0).toUpperCase()+mode.slice(1));
@@ -156,6 +215,154 @@ document.getElementById('bShake').addEventListener('click',function(){setMode('s
 document.getElementById('bSkin').addEventListener('click',function(){
  skinIx=(skinIx+1)%SKINS.length;hud();buzz([18,25,18]);burstFx(480,300,14,SKINS[skinIx].trim);
 });
+function setWeapon(i){
+ wep().ammo=ammo;wepIx=i;MAG=wep().mag;ammo=wep().ammo;scoped=false;stopAuto();burstLeft=0;
+ if(wep().sniper&&mode!=='single'&&mode!=='shake')mode='single';
+ if(wep().cls==='pistol'&&mode!=='shake')mode='single';
+ if(wep().cls==='smg'&&mode==='single')mode='auto';
+ var icon={rifle:'🌱 ',sniper:'🎯 ',smg:'🍄 ',pistol:'🔫 '}[wep().cls]||'🌱 ';
+ var grip=(wep().cls==='pistol'||wep().cls==='smg')?'portrait grip':'landscape grip';
+ camMsg.textContent=icon+wep().name+' — mag '+MAG+', reserve '+wep().reserve+' core rounds · '+grip;
+ buzz([25,30,45]);hud();
+}
+for(var wbi=0;wbi<WEAPONS.length;wbi++)(function(i){document.getElementById('bWep'+i).addEventListener('click',function(){setWeapon(i)})})(wbi);
+function toggleScope(){scoped=!scoped;buzz(scoped?[15,20,35]:[20,15]);hud()}
+document.getElementById('bScope').addEventListener('click',toggleScope);
+document.getElementById('bAmmoType').addEventListener('click',function(){
+ ammoIx=(ammoIx+1)%AMMO_TYPES.length;buzz([18,22,18]);
+ camMsg.textContent='🧬 ammo: '+AMMO_TYPES[ammoIx].name+(ammoIx===1?' — 3-pellet vine spread':ammoIx===2?' — void pierces cores near the line':' — balanced core rounds');
+ hud();
+});
+document.getElementById('bRefill').addEventListener('click',function(){
+ if(molecules<30){camMsg.textContent='🧬 need 30 molecules — hit floating cores to earn';buzz([30,40,30]);return}
+ molecules-=30;wep().reserve+=wep().mag*2;
+ try{localStorage.setItem('sw-ar-molecules',String(molecules))}catch(e){}
+ camMsg.textContent='➕ +'+(wep().mag*2)+' core rounds in reserve';buzz([20,25,50]);hud();
+});
+/* gyro aim + shake-reload sensors (permission once, local only) */
+var sensorsArmed=false,lastShakeReload=0;
+function armSensors(){
+ if(sensorsArmed)return;sensorsArmed=true;
+ window.addEventListener('deviceorientation',function(ev){
+  if(!gyroOn||ev.gamma===null||ev.beta===null)return;
+  if(!gyroBase)gyroBase={g:ev.gamma,b:ev.beta};
+  aimX=Math.max(40,Math.min(W-40,480+(ev.gamma-gyroBase.g)*14));
+  aimY=Math.max(40,Math.min(H-40,270+(ev.beta-gyroBase.b)*11));
+ });
+ window.addEventListener('devicemotion',function(ev){
+  if(mode==='shake')return; /* shake mode fires instead */
+  var a=ev.accelerationIncludingGravity;if(!a)return;
+  var mag=Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0),now=Date.now();
+  if(mag>58&&now-lastShakeReload>1200&&ammo<MAG){lastShakeReload=now;reload()}
+ });
+}
+document.getElementById('bGyro').addEventListener('click',function(){
+ function go(){armSensors();gyroOn=!gyroOn;gyroBase=null;
+  camMsg.textContent=gyroOn?'🧭 gyro aim on — tilt to move the reticle, sharp shake reloads':'🧭 gyro aim off';
+  buzz([20,25,40]);hud()}
+ var need=[];
+ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')need.push(DeviceOrientationEvent.requestPermission());
+ if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')need.push(DeviceMotionEvent.requestPermission());
+ if(need.length)Promise.all(need).then(function(r){
+   if(r.every(function(x){return x==='granted'}))go();
+   else camMsg.textContent='🧭 sensor permission denied — drag/arrow aim still works';
+ }).catch(function(){camMsg.textContent='🧭 sensors unavailable — drag/arrow aim still works'});
+ else go();
+});
+/* ---- flashlight gun mode: phone IS the gun ----
+   Screen faces the shooter (sights), back of phone points at target,
+   rear torch pulses as the muzzle flash. Torch needs the rear camera
+   stream (https) and browser/device torch support; otherwise we fall
+   back to an on-screen flash and say so. Local only, nothing recorded. */
+function videoTrack(){
+ if(!camStream||!camStream.getVideoTracks)return null;
+ var t=camStream.getVideoTracks();return t&&t[0]?t[0]:null;
+}
+function detectTorch(){
+ var tr=videoTrack();torchCapable=null;
+ if(!tr)return;
+ try{
+  var caps=tr.getCapabilities?tr.getCapabilities():null;
+  if(caps&&'torch' in caps)torchCapable=!!caps.torch;
+ }catch(e){}
+ if(torchCapable===null&&tr.applyConstraints){
+  /* some browsers hide the capability; a no-op probe settles it */
+  tr.applyConstraints({advanced:[{torch:torchSteady}]}).then(function(){
+   torchCapable=true;hud();
+  }).catch(function(){torchCapable=false;hud()});
+ }
+}
+function setTorch(on){
+ var tr=videoTrack();if(!tr||!tr.applyConstraints)return Promise.resolve(false);
+ return tr.applyConstraints({advanced:[{torch:!!on}]}).then(function(){
+  torchCapable=true;return true;
+ }).catch(function(){torchCapable=false;hud();return false});
+}
+function torchPulse(){
+ screenFlash=1; /* on-screen flash always, torch when available */
+ if(!phoneGun)return;
+ torchPulses++;
+ if(torchSteady)return; /* already lit */
+ if(!videoTrack())return;
+ var ms=wep().sniper?150:wep().cls==='smg'?45:80;
+ setTorch(true).then(function(ok){
+  if(!ok)return;
+  if(torchPulseTimer)clearTimeout(torchPulseTimer);
+  torchPulseTimer=setTimeout(function(){if(!torchSteady)setTorch(false)},ms);
+ });
+}
+function airplaneOn(){try{return localStorage.getItem('sw-airplane')==='1'}catch(e){return false}}
+function togglePhoneGun(){
+ phoneGun=!phoneGun;ironSights=phoneGun?true:ironSights;
+ if(phoneGun){
+  if(airplaneOn())camMsg.textContent='✈️ airplane mode — torch/camera stay off to save battery, screen flash only';
+  else if(!camOn){camMsg.textContent='🔦 PHONE GUN — starting rear camera so the flashlight can pulse…';document.getElementById('bCam').click()}
+  else camMsg.textContent='🔦 PHONE GUN — screen = sights, back torch = muzzle. Never point at eyes/people/pets';
+  buzz([30,30,60]);
+ }else{
+  if(!torchSteady)setTorch(false);
+  camMsg.textContent='🔦 phone gun off — normal AR overlay';
+  buzz([20,20]);
+ }
+ hud();
+}
+document.getElementById('bPhoneGun').addEventListener('click',togglePhoneGun);
+document.getElementById('bTorchSteady').addEventListener('click',function(){
+ torchSteady=!torchSteady;
+ if(torchSteady&&!camOn&&!airplaneOn())document.getElementById('bCam').click();
+ if(torchSteady&&airplaneOn()){torchSteady=false;camMsg.textContent='✈️ airplane mode — flashlight stays off to save battery';hud();return}
+ setTorch(torchSteady);
+ camMsg.textContent=torchSteady?'🔦 flashlight steady on — drains battery, gets warm':'🔦 flashlight steady off';
+ buzz([25,25,45]);hud();
+});
+function toggleIron(){ironSights=!ironSights;buzz(ironSights?[15,20,35]:[20,15]);hud()}
+document.getElementById('bIron').addEventListener('click',toggleIron);
+/* phone orientation: portrait = pistol/SMG grip, landscape = rifle/sniper */
+function orientInfo(){
+ var type='',angle=0;
+ try{
+  if(screen.orientation){type=screen.orientation.type||'';angle=screen.orientation.angle||0}
+  else if(typeof window.orientation==='number')angle=window.orientation;
+ }catch(e){}
+ var land=type?/landscape/.test(type):window.innerWidth>=window.innerHeight;
+ return {land:land,angle:angle};
+}
+function orientLabel(){
+ var o=orientInfo();
+ return (o.land?'LANDSCAPE':'PORTRAIT')+' '+o.angle+'° · '+(o.land?'rifle grip':'pistol grip');
+}
+function onOrient(){
+ hud();
+ if(phoneGun){
+  var o=orientInfo(),cls=wep().cls;
+  var fits=o.land?(cls==='rifle'||cls==='sniper'):(cls==='pistol'||cls==='smg');
+  camMsg.textContent='📐 '+orientLabel()+(fits?' — grip fits '+wep().name:
+   ' — tip: '+(o.land?'rifle/sniper':'pistol/SMG')+' fits this grip');
+ }
+}
+window.addEventListener('resize',onOrient);
+window.addEventListener('orientationchange',function(){setTimeout(onOrient,60)});
+try{if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',onOrient)}catch(e){}
 /* firing */
 function burstFx(x,y,n,color){
  for(var i=0;i<n;i++){var a=Math.random()*Math.PI*2,s=1+Math.random()*4;
@@ -163,12 +370,28 @@ function burstFx(x,y,n,color){
 }
 function oneShot(){
  if(reloading>0)return false;
+ if(Date.now()<boltUntil){clickSound();return false}
  if(ammo<=0){clickSound();buzz([30,40,30]);camMsg.textContent='🔋 empty — RELOAD (R)';return false}
- ammo--;shots++;recoil=1;flash=1;
- shakeAmt=3+Math.random()*5; /* varied screen shake, never the same twice */
- shotSound(1);buzz([40,15,25]);
- var mx=790-recoil*16,my=252;
- tracers.push({x:mx,y:my,vx:34+Math.random()*8,vy:(Math.random()-0.5)*3,life:9});
+ ammo--;wep().ammo=ammo;shots++;recoil=wep().recoil;flash=1;boltUntil=Date.now()+wep().bolt;
+ shakeAmt=(3+Math.random()*5)*wep().recoil; /* varied screen shake, never the same twice */
+ shotSound(1);buzz([40,15,25]);torchPulse();
+ var mx=790+wep().barrel-recoil*16,my=252;
+ var spread=wep().spread*(scoped?0.3:1);
+ var pellets=ammoIx===1?3:1,hitAny=false;
+ for(var pi=0;pi<pellets;pi++){
+  var hx=aimX+(Math.random()-0.5)*2*spread,hy=aimY+(Math.random()-0.5)*2*spread;
+  tracers.push({x:mx,y:my,vx:(hx-mx)/7,vy:(hy-my)/7,life:8});
+  targets.forEach(function(t){
+   var d=Math.hypot(t.x-hx,t.y-hy);
+   if(d<t.r+wep().hitR*0.35&&(ammoIx===2||!hitAny)){
+    hitAny=true;hits++;var earn=wep().earn+(ammoIx===2?4:0);molecules+=earn;
+    try{localStorage.setItem('sw-ar-molecules',String(molecules))}catch(e){}
+    burstFx(t.x,t.y,18,'#4ade80');spawnTarget(t);
+    camMsg.textContent='💚 core hit +'+earn+'🧬';
+   }
+  });
+ }
+ if(hitAny)buzz([25,20,60]);
  burstFx(mx+8,my,7,'#fde68a');
  /* ejected core shard */
  particles.push({x:520,y:300,vx:-2-Math.random()*2,vy:-5-Math.random()*2,life:40,color:SKINS[skinIx].core,r:3});
@@ -176,30 +399,48 @@ function oneShot(){
 }
 function firePress(){
  ensureAudio();
- if(mode==='single'){oneShot()}
+ if(wep().sniper||wep().cls==='pistol'||mode==='single'){oneShot()}
  else if(mode==='burst'||mode==='shake'){
-  if(burstLeft>0)return;burstLeft=3;
-  var step=function(){if(burstLeft<=0)return;burstLeft--;if(oneShot()&&burstLeft>0)setTimeout(step,85);else burstLeft=0};
+  if(burstLeft>0)return;burstLeft=wep().burst;
+  var gap=wep().cls==='smg'?58:85;
+  var step=function(){if(burstLeft<=0)return;burstLeft--;if(oneShot()&&burstLeft>0)setTimeout(step,gap);else burstLeft=0};
   step();
  }
- else if(mode==='auto'){if(autoTimer)return;oneShot();autoTimer=setInterval(function(){if(!oneShot())stopAuto()},110)}
+ else if(mode==='auto'){if(autoTimer)return;oneShot();
+  autoTimer=setInterval(function(){if(!oneShot())stopAuto()},wep().autoMs||110)}
 }
 function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}}
 var bFire=document.getElementById('bFire');
 bFire.addEventListener('pointerdown',function(e){e.preventDefault();firePress()});
 bFire.addEventListener('pointerup',stopAuto);
 bFire.addEventListener('pointerleave',stopAuto);
-cv.addEventListener('pointerdown',function(e){e.preventDefault();firePress()});
+function aimFromEvent(e){var r=cv.getBoundingClientRect();
+ aimX=Math.max(20,Math.min(W-20,(e.clientX-r.left)/r.width*W));
+ aimY=Math.max(20,Math.min(H-20,(e.clientY-r.top)/r.height*H));}
+cv.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||e.buttons)aimFromEvent(e)});
+cv.addEventListener('pointerdown',function(e){e.preventDefault();aimFromEvent(e);firePress()});
 cv.addEventListener('pointerup',stopAuto);
 function reload(){
  if(reloading>0||ammo===MAG)return;
- reloading=45;stopAuto();burstLeft=0;buzz([25,35,25,35,60]);clickSound();
- camMsg.textContent='🔄 reloading core…';
+ if(wep().reserve<=0){camMsg.textContent='🧬 reserve empty — REFILL with molecules or hit cores';buzz([30,40,30]);return}
+ reloading=wep().reload;stopAuto();burstLeft=0;buzz([25,35,25,35,60]);clickSound();
+ camMsg.textContent='🔄 reloading '+wep().name+' core…';
 }
 document.getElementById('bReload').addEventListener('click',reload);
 document.addEventListener('keydown',function(e){
  if(e.repeat)return;
+ if(e.key==='AudioVolumeUp'||e.key==='VolumeUp'){if(phoneGun){toggleIron()}else{reload()}return}
+ if(e.key==='AudioVolumeDown'||e.key==='VolumeDown'){reload();return}
  var k=e.key.toLowerCase();
+ if(k==='q'){toggleScope();return}
+ if(k==='i'){toggleIron();return}
+ if(k==='f'){togglePhoneGun();return}
+ if(k==='a'){document.getElementById('bAmmoType').click();return}
+ if(k==='['){setWeapon((wepIx+WEAPONS.length-1)%WEAPONS.length);return}
+ if(k===']'){setWeapon((wepIx+1)%WEAPONS.length);return}
+ if(k.indexOf('arrow')===0){e.preventDefault();
+  if(k==='arrowleft')aimX=Math.max(20,aimX-24);if(k==='arrowright')aimX=Math.min(W-20,aimX+24);
+  if(k==='arrowup')aimY=Math.max(20,aimY-24);if(k==='arrowdown')aimY=Math.min(H-20,aimY+24);return}
  if(k===' '){e.preventDefault();firePress()}
  else if(k==='r')reload();
  else if(k==='s'&&mode==='shake')firePress();
@@ -231,7 +472,8 @@ function armShake(){
 /* camera background, local stream only */
 var bCam=document.getElementById('bCam');
 function camOff(msg){
- camOn=false;
+ camOn=false;torchCapable=null;torchSteady=false;
+ if(torchPulseTimer){clearTimeout(torchPulseTimer);torchPulseTimer=null}
  if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
  cam.style.display='none';bCam.classList.remove('on');bCam.textContent='📷 CAMERA';
  camMsg.textContent=msg||'📷 tap CAMERA for real-world background';
@@ -245,7 +487,10 @@ bCam.addEventListener('click',function(){
  .then(function(stream){
   camStream=stream;cam.srcObject=stream;cam.style.display='block';camOn=true;
   bCam.classList.add('on');bCam.textContent='📷 CAMERA OFF';
-  camMsg.textContent='🌍 real-world background — local only, not recording';
+  detectTorch();
+  if(torchSteady)setTorch(true);
+  camMsg.textContent=phoneGun?'🔦 PHONE GUN armed — screen = sights, torch pulses on fire (if this phone allows it)':
+   '🌍 real-world background — local only, not recording';
   buzz([20,25,40]);
  })
  .catch(function(){
@@ -254,8 +499,8 @@ bCam.addEventListener('click',function(){
 });
 /* drawing */
 function drawBackdrop(){
- var g=ctx.createLinearGradient(0,0,0,H);
- g.addColorStop(0,'#170b2e');g.addColorStop(0.6,'#2a0f2e');g.addColorStop(1,'#0d0a1a');
+ if(!drawBackdrop._g){var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#170b2e');g.addColorStop(0.6,'#2a0f2e');g.addColorStop(1,'#0d0a1a');drawBackdrop._g=g}
+ var g=drawBackdrop._g;
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  ctx.strokeStyle='rgba(168,85,247,0.16)';ctx.lineWidth=1;
  var off=(bgT*0.4)%64;
@@ -276,12 +521,14 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 function drawGun(){
  var s=SKINS[skinIx],kick=recoil*16,lift=recoil*7;
  ctx.save();ctx.translate(480-kick,318-lift);ctx.rotate(-recoil*0.035);
+ if(wep().cls==='pistol'){ctx.translate(60,26);ctx.scale(0.62,0.62)}
+ else if(wep().cls==='smg'){ctx.translate(20,10);ctx.scale(0.82,0.9)}
  /* shadow */
  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.beginPath();ctx.ellipse(10,128,300,20,0,0,7);ctx.fill();
- /* stock (organic wood) */
- ctx.fillStyle=s.wood;ctx.beginPath();
+ /* stock (organic wood) — pistol has none, SMG runs a stub */
+ if(wep().cls!=='pistol'){ctx.fillStyle=s.wood;ctx.beginPath();
  ctx.moveTo(-300,-6);ctx.quadraticCurveTo(-318,44,-292,58);ctx.lineTo(-176,34);
- ctx.lineTo(-168,-16);ctx.quadraticCurveTo(-240,-26,-300,-6);ctx.fill();
+ ctx.lineTo(-168,-16);ctx.quadraticCurveTo(-240,-26,-300,-6);ctx.fill();}
  /* receiver body */
  ctx.fillStyle=s.body;rr(-190,-38,330,64,16);ctx.fill();
  ctx.strokeStyle=s.trim;ctx.lineWidth=3;rr(-190,-38,330,64,16);ctx.stroke();
@@ -289,10 +536,21 @@ function drawGun(){
  ctx.fillStyle=s.wood;rr(140,-30,150,44,14);ctx.fill();
  ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=2;
  for(var i=0;i<5;i++){ctx.beginPath();ctx.moveTo(162+i*28,-28);ctx.lineTo(162+i*28,12);ctx.stroke()}
- /* barrel + muzzle */
- ctx.fillStyle=s.dark;ctx.fillRect(290,-22,66,13);
- rr(348,-27,30,23,5);ctx.fill();
- ctx.strokeStyle=s.trim;ctx.lineWidth=2;rr(348,-27,30,23,5);ctx.stroke();
+ /* barrel + muzzle (snipers run longer) */
+ var bl=wep().barrel;
+ ctx.fillStyle=s.dark;ctx.fillRect(290,-22,66+bl,13);
+ rr(348+bl,-27,30,23,5);ctx.fill();
+ ctx.strokeStyle=s.trim;ctx.lineWidth=2;rr(348+bl,-27,30,23,5);ctx.stroke();
+ if(wep().sniper){ /* scope tube + living eye lens */
+  ctx.fillStyle=s.dark;rr(-70,-86,190,26,12);ctx.fill();
+  ctx.strokeStyle=s.trim;ctx.lineWidth=2;rr(-70,-86,190,26,12);ctx.stroke();
+  ctx.fillRect(-30,-62,14,14);ctx.fillRect(70,-62,14,14);
+  var lens=0.6+0.4*Math.sin(bgT*0.1);
+  ctx.fillStyle='rgba(74,222,128,'+lens+')';ctx.beginPath();ctx.arc(112,-73,10,0,7);ctx.fill();
+  ctx.fillStyle='#052e16';ctx.beginPath();ctx.arc(112,-73,4,0,7);ctx.fill();
+  ctx.strokeStyle=s.core;ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(20,-92);ctx.lineTo(20,-80);ctx.moveTo(14,-86);ctx.lineTo(26,-86);ctx.stroke();
+ }
  /* front sight leaf */
  ctx.strokeStyle=s.core;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(330,-22);ctx.lineTo(330,-46);ctx.stroke();
  ctx.fillStyle=s.core;ctx.beginPath();ctx.ellipse(342,-50,13,6,-0.6,0,7);ctx.fill();
@@ -317,8 +575,8 @@ function drawGun(){
  ctx.strokeStyle=s.dark;ctx.lineWidth=6;ctx.beginPath();
  ctx.arc(-78,34,20,0.2,Math.PI*0.95);ctx.stroke();
  /* glowing core chamber */
- var cg=ctx.createRadialGradient(30,-6,2,30,-6,30);
- cg.addColorStop(0,'#dcfce7');cg.addColorStop(0.4,s.core);cg.addColorStop(1,'rgba(74,222,128,0)');
+ if(drawGun._cgSkin!==s.name){var cg0=ctx.createRadialGradient(30,-6,2,30,-6,30);cg0.addColorStop(0,'#dcfce7');cg0.addColorStop(0.4,s.core);cg0.addColorStop(1,'rgba(74,222,128,0)');drawGun._cg=cg0;drawGun._cgSkin=s.name}
+ var cg=drawGun._cg;
  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(30,-6,30,0,7);ctx.fill();
  ctx.strokeStyle=s.core;ctx.lineWidth=3;ctx.beginPath();ctx.arc(30,-6,17,0,7);ctx.stroke();
  /* vines wrapping the body */
@@ -330,16 +588,71 @@ function drawGun(){
   ctx.beginPath();ctx.ellipse(p[0],p[1],11,5,0.7,0,7);ctx.fill();});
  /* name plate */
  ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';
- ctx.fillText('LIVING CORE · '+s.name,-60,-46);
+ ctx.fillText(wep().name+' · '+s.name,-60,-46);
  /* muzzle flash */
  if(flash>0.15){
-  ctx.save();ctx.translate(386,-16);ctx.globalAlpha=flash;
+  ctx.save();ctx.translate(386+wep().barrel,-16);ctx.globalAlpha=flash;
   ctx.fillStyle='#fde68a';ctx.beginPath();
   var L=64+Math.random()*40;
   ctx.moveTo(0,0);ctx.lineTo(L,-13);ctx.lineTo(L*0.55,0);ctx.lineTo(L,13);ctx.closePath();ctx.fill();
   ctx.fillStyle='#fff7ed';ctx.beginPath();ctx.arc(6,0,13,0,7);ctx.fill();
   ctx.restore();
  }
+ ctx.restore();
+}
+function drawTargets(){
+ targets.forEach(function(t){
+  var y=t.y+Math.sin(bgT*0.05+t.ph)*10;
+  ctx.strokeStyle='rgba(74,222,128,0.8)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(t.x,y,t.r,0,7);ctx.stroke();
+  ctx.fillStyle='rgba(74,222,128,'+(0.35+0.25*Math.sin(bgT*0.12+t.ph))+')';
+  ctx.beginPath();ctx.arc(t.x,y,t.r*0.55,0,7);ctx.fill();
+  ctx.fillStyle='#dcfce7';ctx.beginPath();ctx.arc(t.x,y,4,0,7);ctx.fill();
+ });
+}
+function drawReticle(){
+ var sway=scoped?Math.sin(bgT*0.045)*3.2:0; /* breathing sway in scope */
+ var x=aimX+sway,y=aimY+Math.cos(bgT*0.038)*sway*0.6;
+ if(scoped){
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(x,y,235,0,7,true);
+  ctx.fillStyle='rgba(2,0,8,0.88)';ctx.fill('evenodd');
+  ctx.strokeStyle='#4ade80';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(x,y,235,0,7);ctx.stroke();
+  ctx.strokeStyle='rgba(74,222,128,0.35)';ctx.lineWidth=1;
+  [70,140].forEach(function(r){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke()});
+  ctx.fillStyle='#4ade80';ctx.font='bold 17px system-ui';ctx.textAlign='left';
+  ctx.fillText(wep().zoom+'x · '+AMMO_TYPES[ammoIx].name,x+150,y-190);
+  ctx.restore();
+ }
+ ctx.strokeStyle=scoped?'#4ade80':'rgba(255,51,85,0.95)';ctx.lineWidth=2;
+ var R=scoped?46:26,G=scoped?12:8;
+ ctx.beginPath();
+ ctx.moveTo(x-R,y);ctx.lineTo(x-G,y);ctx.moveTo(x+G,y);ctx.lineTo(x+R,y);
+ ctx.moveTo(x,y-R);ctx.lineTo(x,y-G);ctx.moveTo(x,y+G);ctx.lineTo(x,y+R);ctx.stroke();
+ ctx.beginPath();ctx.arc(x,y,scoped?20:13,0,7);ctx.stroke();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill();
+ if(scoped){ctx.strokeStyle='rgba(74,222,128,0.7)';
+  for(var i=1;i<=4;i++){ctx.beginPath();ctx.moveTo(x-7,y+i*34);ctx.lineTo(x+7,y+i*34);ctx.stroke()}}
+}
+function drawIronSights(){
+ /* rear notch + front post, lined up on the aim point */
+ var x=aimX,y=aimY+150;
+ ctx.save();ctx.strokeStyle='rgba(10,6,20,0.9)';ctx.fillStyle='rgba(10,6,20,0.92)';ctx.lineWidth=5;
+ ctx.fillRect(x-86,y,58,64);ctx.fillRect(x+28,y,58,64);      /* rear sight ears */
+ ctx.fillRect(x-86,y+52,172,14);
+ ctx.fillRect(x-4,y-58,8,44);                                /* front post */
+ ctx.fillStyle='#4ade80';ctx.beginPath();ctx.arc(x,y-62,5,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(74,222,128,0.55)';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(x,aimY+18);ctx.lineTo(x,y-70);ctx.stroke();
+ ctx.restore();
+}
+function drawPhoneGunBanner(){
+ ctx.save();
+ ctx.fillStyle='rgba(10,6,20,0.78)';rr(238,10,484,40,10);ctx.fill();
+ ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;rr(238,10,484,40,10);ctx.stroke();
+ ctx.fillStyle='#fde68a';ctx.font='bold 16px system-ui';ctx.textAlign='center';
+ ctx.fillText('🔦 PHONE = GUN · screen sights · torch muzzle · '+orientLabel(),480,36);
  ctx.restore();
 }
 function frame(){
@@ -349,7 +662,15 @@ function frame(){
  else shakeAmt=0;
  ctx.clearRect(-20,-20,W+40,H+40);
  if(!camOn)drawBackdrop();
+ drawTargets();
  drawGun();
+ drawReticle();
+ if(ironSights)drawIronSights();
+ if(phoneGun)drawPhoneGunBanner();
+ if(screenFlash>0.03){
+  ctx.fillStyle='rgba(255,246,214,'+(screenFlash*0.55)+')';
+  ctx.fillRect(-20,-20,W+40,H+40);screenFlash*=0.55;
+ }
  /* tracers */
  tracers=tracers.filter(function(t){return t.life>0});
  tracers.forEach(function(t){
@@ -367,11 +688,154 @@ function frame(){
  recoil*=0.78;if(recoil<0.01)recoil=0;
  flash*=0.6;if(flash<0.02)flash=0;
  if(reloading>0){reloading--;
-  if(reloading===0){ammo=MAG;hud();buzz([30,30,70]);clickSound();
+  if(reloading===0){var take=Math.min(MAG-ammo,wep().reserve);ammo+=take;wep().ammo=ammo;wep().reserve-=take;hud();buzz([30,30,70]);clickSound();
    camMsg.textContent=camOn?'🌍 real-world background — local only, not recording':'📷 tap CAMERA for real-world background';}}
  requestAnimationFrame(frame);
 }
+window.__swAr={weapons:WEAPONS,setWeapon:setWeapon,oneShot:oneShot,firePress:firePress,
+ togglePhoneGun:togglePhoneGun,toggleIron:toggleIron,orientInfo:orientInfo,
+ state:function(){return{wep:wep().name,cls:wep().cls,ammo:ammo,mag:MAG,mode:mode,
+  phoneGun:phoneGun,ironSights:ironSights,torchCapable:torchCapable,torchPulses:torchPulses,
+  torchSteady:torchSteady,orient:orientLabel()}}};
 hud();frame();
+</script>
+
+<!-- SW-AIRPLANE-MODE -->
+<style>
+#swAir{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-family:system-ui}
+#swAir button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#swAir button.on{border-color:#39ff88;color:#39ff88}
+#swAirStatus{background:rgba(10,4,20,.88);color:#d9c8ff;border:1px solid #7b2ff7;border-radius:10px;padding:4px 8px;font-size:11px;max-width:230px;text-align:right}
+#swDim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:9998;display:none}
+@media (max-height:500px){#swAir button{padding:5px 9px;font-size:11px}#swAirStatus{font-size:10px;max-width:170px}}
+</style>
+<div id="swDim"></div>
+<div id="swAir">
+<div id="swAirStatus">…</div>
+<button id="swSaverBtn" type="button">🔋 SAVER OFF</button>
+<button id="swAirBtn" type="button">✈️ AIRPLANE OFF</button>
+</div>
+<script>
+(function(){
+"use strict";
+var slug=(location.pathname.split('/').pop()||document.title).replace(/\.html?$/,'');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var airplane=ls('sw-airplane')==='1';
+var saver=ls('sw-saver')==='1';
+var btn=document.getElementById('swAirBtn'),sbtn=document.getElementById('swSaverBtn'),
+    status=document.getElementById('swAirStatus'),dim=document.getElementById('swDim');
+function queue(){try{return JSON.parse(ls('sw-sync-queue')||'[]')}catch(e){return[]}}
+function setQueue(q){ls('sw-sync-queue',JSON.stringify(q.slice(-100)))}
+function isOffline(){return airplane||!navigator.onLine}
+function snapshot(){
+  var hud=document.getElementById('hud'),msg=document.getElementById('msg');
+  var snap={proto:slug,t:Date.now(),hud:hud?hud.textContent.trim().slice(0,200):'',msg:msg?msg.textContent.trim().slice(0,120):''};
+  ls('sw-progress-'+slug,JSON.stringify(snap));return snap;
+}
+function render(note){
+  btn.textContent='✈️ AIRPLANE '+(airplane?'ON':'OFF');btn.className=airplane?'on':'';
+  sbtn.textContent='🔋 SAVER '+(saver?'ON · 30fps':'OFF');sbtn.className=saver?'on':'';
+  dim.style.display=saver?'block':'none';
+  var q=queue().length;
+  status.textContent=(note?note+' · ':'')+(isOffline()?'offline — progress cached on device':'online')
+    +(q?' · '+q+' action'+(q>1?'s':'')+' queued to sync':' · sync queue empty')
+    +(saver?' · battery saver on':'');
+}
+function flush(){
+  if(isOffline()){render();return}
+  var q=queue();if(!q.length){render();return}
+  ls('sw-sync-log',JSON.stringify({t:Date.now(),synced:q.length,proto:slug}));
+  setQueue([]);snapshot();
+  render('synced '+q.length+' queued action'+(q.length>1?'s':'')+' (local demo, no server yet)');
+}
+function gateHardware(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(/CAMERA|USE MY LOCATION/.test(t)){
+      if(airplane&&/CAMERA/.test(t)){
+        var vids=document.querySelectorAll('video'),live=false;
+        for(var j=0;j<vids.length;j++){var s=vids[j].srcObject;
+          if(s&&s.getTracks&&s.getTracks().some(function(tr){return tr.readyState==='live'}))live=true}
+        if(live)btns[i].click(); /* let the game turn its own camera off cleanly */
+      }
+      btns[i].disabled=airplane;
+      btns[i].title=airplane?'Off in airplane mode (battery)':'';
+    }
+  }
+}
+btn.addEventListener('click',function(){
+  airplane=!airplane;ls('sw-airplane',airplane?'1':'0');
+  if(airplane){snapshot();gateHardware();render('airplane on — camera/location off, play cached')}
+  else{gateHardware();flush()}
+});
+sbtn.addEventListener('click',function(){
+  saver=!saver;ls('sw-saver',saver?'1':'0');render(saver?'battery saver: 30fps + dim':'saver off');
+});
+/* queue player actions while offline for later sync */
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b===btn||b===sbtn)return;
+  snapshot();
+  if(isOffline()){
+    var q=queue();q.push({proto:slug,action:(b.id||b.textContent.trim().slice(0,40)),t:Date.now()});
+    setQueue(q);render();
+  }
+},true);
+window.addEventListener('offline',function(){snapshot();render('connection lost — cached')});
+window.addEventListener('online',function(){flush()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)snapshot()});
+window.addEventListener('pagehide',snapshot);
+setInterval(function(){if(!document.hidden)snapshot()},15000);
+/* adaptive fps: present 60/45/30 by frame cost, saver, or low battery.
+   Simulation always steps at a fixed 60/s (catch-up steps between presents),
+   so gameplay speed is identical at every tier and on 120Hz screens. */
+var nativeRaf=window.requestAnimationFrame.bind(window);
+var STEP=1000/60,pending=null,scheduled=false,lastPresent=0,acc=0,simTime=performance.now();
+var tier=60,battTier=60,slowFrames=0,fastFrames=0,rafId=0,stepCost=0;
+window.__swPerf={tier:60,steps:0,presents:0};
+function targetFps(){return saver?30:Math.min(tier,battTier)}
+if(navigator.getBattery){try{navigator.getBattery().then(function(b){
+  function upd(){battTier=(!b.charging&&b.level<=0.1)?24:(!b.charging&&b.level<=0.2)?30:60}
+  upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);
+}).catch(function(){})}catch(e){}}
+function tick(now){
+  scheduled=false;
+  if(!pending)return;
+  if(document.hidden){lastPresent=now;acc=0;scheduled=true;nativeRaf(tick);return}
+  var interval=1000/targetFps();
+  if(lastPresent&&now-lastPresent<interval-1){scheduled=true;nativeRaf(tick);return}
+  var elapsed=lastPresent?now-lastPresent:STEP;lastPresent=now;
+  acc+=Math.min(elapsed,250);
+  var steps=Math.floor(acc/STEP);
+  if(steps<1)steps=1;
+  if(steps>4)steps=4;
+  /* slow device: cap catch-up by measured step cost, slow-mo beats spiral */
+  while(steps>1&&stepCost*steps>26)steps--;
+  if(steps>=4)acc=0;else acc-=steps*STEP;if(acc>STEP)acc=STEP;
+  var t0=performance.now();
+  for(var i=0;i<steps;i++){var cb=pending;pending=null;if(!cb)break;
+    simTime+=STEP;cb(simTime);window.__swPerf.steps++}
+  window.__swPerf.presents++;window.__swPerf.tier=targetFps();
+  var cost=performance.now()-t0;
+  stepCost=stepCost?stepCost*0.8+(cost/Math.max(1,steps))*0.2:cost/Math.max(1,steps);
+  if(cost>14){slowFrames++;fastFrames=0}
+  else if(cost<6){fastFrames++;slowFrames=0}
+  else{slowFrames=0;fastFrames=0}
+  if(slowFrames>=45&&tier>30){tier=tier>45?45:30;slowFrames=0}
+  else if(fastFrames>=240&&tier<60){tier=tier<45?45:60;fastFrames=0}
+  if(pending&&!scheduled){scheduled=true;nativeRaf(tick)}
+}
+window.requestAnimationFrame=function(cb){pending=cb;
+  if(!scheduled){scheduled=true;nativeRaf(tick)}return ++rafId};
+window.cancelAnimationFrame=function(){pending=null};
+/* restore note from cached progress */
+var prev=null;try{prev=JSON.parse(ls('sw-progress-'+slug)||'null')}catch(e){}
+gateHardware();
+if(prev&&prev.hud)render('cached progress: '+prev.hud.slice(0,80));
+else render();
+if(!isOffline())flush();
+})();
 </script>
 </body>
 </html>

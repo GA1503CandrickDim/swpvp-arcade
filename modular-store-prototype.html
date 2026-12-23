@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modular Store — Build Your Machine</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0614;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+h1{margin:10px 0 2px;font-size:24px;letter-spacing:1px}h1 span{color:#ff2a4d}
+.sub{color:#c9b8ff;font-size:13px;margin:0 auto 8px;padding:0 12px;max-width:900px;line-height:1.45}
+#hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px auto;max-width:980px;padding:0 8px}
+.stat{background:#1c1033;border:1px solid #6d28d9;border-radius:10px;padding:6px 11px;font-weight:700;font-size:14px}
+.stat b{color:#7CFC9A}
+.panel{max-width:980px;margin:10px auto;padding:12px;background:#150a26;border:2px solid #6d28d9;border-radius:14px;text-align:left}
+.panel h2{margin:0 0 6px;font-size:17px}.panel h2 span{color:#7CFC9A}
+.note{color:#d8ccff;font-size:13px;line-height:1.45;margin:4px 0}
+button{background:#2a1450;color:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:800;cursor:pointer;min-height:46px;margin:3px}
+button:active{transform:scale(.96)}button.on{background:#ff2a4d;border-color:#fff}button:disabled{opacity:.4}
+#msg{min-height:40px;font-weight:800;color:#7CFC9A;margin:4px;padding:0 12px;line-height:1.35}
+#slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.slot{background:#1c1033;border:2px solid #3b2166;border-radius:12px;padding:9px;cursor:pointer;text-align:left}
+.slot.sel{border-color:#7CFC9A}.slot .sn{font-size:12px;color:#c9b8ff;font-weight:800;letter-spacing:1px}
+.slot .pn{font-weight:800;font-size:14px;margin:2px 0}.slot .ps{font-size:12px;color:#d8ccff;line-height:1.4}
+.bar{height:12px;background:#0b0614;border:1px solid #6d28d9;border-radius:7px;overflow:hidden;margin:3px 0 8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#7b2ff7,#ff2a4d)}
+.bar.heat i{background:linear-gradient(90deg,#fbbf24,#ff2a4d)}
+.bar.cool i{background:linear-gradient(90deg,#22c55e,#7CFC9A)}
+.blab{font-size:13px;font-weight:800;display:flex;justify-content:space-between}
+#store{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;max-width:980px;margin:10px auto;padding:0 8px}
+.part{background:#150a26;border:2px solid #ff2a4d;border-radius:14px;padding:12px;text-align:left}
+.part.eq{border-color:#7CFC9A}.part.bad{border-color:#555;opacity:.75}
+.part h3{margin:0 0 2px;font-size:15px}
+.tag{display:inline-block;background:#3b0764;border:1px solid #a78bfa;color:#e9d5ff;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:800;margin:2px 2px 2px 0}
+.tag.ok{border-color:#22c55e;color:#7CFC9A}.tag.no{border-color:#ff2a4d;color:#ff8fa3}
+.pstats{font-size:13px;color:#d8ccff;line-height:1.5;margin:5px 0}
+.price{font-weight:900;color:#7CFC9A}
+.order{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #3b2166;padding:8px 0;font-size:14px;flex-wrap:wrap}
+.help{max-width:900px;margin:6px auto 70px;padding:0 14px;color:#d8ccff;font-size:14px;line-height:1.5;text-align:left}
+@media (max-height:500px){h1{font-size:17px}.sub{display:none}button{padding:7px 10px;min-height:38px;font-size:13px}}
+</style></head><body>
+<h1>MODULAR <span>STORE</span></h1>
+<div class="sub">Mod your own 📱 phone, 💻 PC, or 🎮 console. Buy parts with 🧬 molecules, swap them in, beat the heat, run future games. <b>Game prototype — example parts/prices, nothing real for sale.</b></div>
+<div id="hud">
+<div class="stat" id="walletStat">🧬 600 molecules</div>
+<div class="stat" id="perfStat">⚡ PERF 0</div>
+<div class="stat" id="fpsStat">🎮 Future AAA ~0 fps</div>
+<div class="stat" id="heatStat">🌡️ HEAT 0/0</div>
+</div>
+<div id="msg">Pick a device, tap a slot, buy a part, swap it in. Benchmarks and customer orders earn molecules.</div>
+
+<div>
+<button id="devPhone" class="on">📱 PHONE</button>
+<button id="devPc">💻 PC</button>
+<button id="devConsole">🎮 CONSOLE</button>
+<button id="bHap">📳 HAPTICS ON</button>
+</div>
+
+<div class="panel">
+<h2 id="buildTitle">📱 <span>WRAITH PHONE — YOUR BUILD</span></h2>
+<div id="slots"></div>
+<div class="blab"><span>⚡ Performance</span><span id="perfNum">0</span></div>
+<div class="bar"><i id="perfBar" style="width:0%"></i></div>
+<div class="blab"><span>🌡️ Heat vs cooling</span><span id="heatNum">0 / 0</span></div>
+<div class="bar heat"><i id="heatBar" style="width:0%"></i></div>
+<div class="blab"><span id="powerLab">🔋 Runtime</span><span id="powerNum">—</span></div>
+<div class="bar cool"><i id="powerBar" style="width:0%"></i></div>
+<p class="note" id="compatNote"></p>
+<button id="bBench">🏁 RUN BENCHMARK (earn 🧬)</button>
+<button id="bReset">↺ RESET SAVE</button>
+</div>
+
+<div class="panel">
+<h2>🧾 <span>CUSTOMER ORDERS</span></h2>
+<p class="note">Customers want a build that hits their target. Match it on that device, tap CLAIM, get paid in molecules.</p>
+<div id="orders"></div>
+</div>
+
+<div id="slotFilters"></div>
+<div id="store"></div>
+
+<p class="help"><b>How it plays:</b> every part adds ⚡ performance but also 🌡️ heat and power draw. Cooling caps your heat — run hotter than your cooling and the chip <b>throttles</b> (perf drops). Compatibility is real rules, game-style: PC RAM generation must match the CPU, the PSU must cover total draw + headroom, console storage interface must match the chip, phone battery connector must match the chip. Incompatible parts can't install — the card tells you why. Earn 🧬 molecules from benchmarks and orders; sell spare parts back for half. Molecules only — no ions, no real money, power is earned by building smart, never pay-to-win.<br><br><b>Real-world note:</b> this is the game version. Actually opening a real phone/PC/console can void warranty and batteries are dangerous if punctured — real swaps are guided, powered-off, and only on devices made to be opened. The future Wraith Phone idea: parts designed to pop in and out safely, bought from our store, no tools, no risk.</p>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let hap=true;try{hap=localStorage.getItem('sw-haptics')!=='off'}catch(e){}
+function vibe(p){if(!hap||!navigator.vibrate)return;try{navigator.vibrate(p)}catch(e){}}
+function hapLabel(){const b=$('bHap');if(!navigator.vibrate){b.textContent='📳 NO VIBE';b.disabled=true;return}b.textContent=hap?'📳 HAPTICS ON':'📳 HAPTICS OFF'}
+$('bHap').onclick=()=>{hap=!hap;try{localStorage.setItem('sw-haptics',hap?'on':'off')}catch(e){}if(!hap&&navigator.vibrate)navigator.vibrate(0);hapLabel();if(hap)vibe([20,30,20])};
+hapLabel();
+
+/* Original example parts. perf/heat/draw are game numbers, not real products. */
+const SLOTNAMES={chip:'🧠 CHIP',battery:'🔋 BATTERY',cooling:'❄️ COOLING',screen:'🖥️ SCREEN',camera:'📷 CAMERA',haptics:'📳 HAPTICS',
+ cpu:'🧠 CPU',gpu:'🎨 GPU',ram:'🧮 RAM',storage:'💾 STORAGE',psu:'🔌 PSU',controller:'🎮 CONTROLLER',network:'📶 NETWORK',drive:'💿 DRIVE'};
+const DEVICES={
+ phone:{name:'📱 WRAITH PHONE',slots:['chip','battery','cooling','screen','camera','haptics']},
+ pc:{name:'💻 WRAITH PC',slots:['cpu','gpu','ram','storage','cooling','psu']},
+ console:{name:'🎮 WRAITH CONSOLE',slots:['chip','storage','cooling','controller','network','drive']}
+};
+/* cap = battery Wh / cooling capacity / PSU watts depending on slot. gen = compatibility generation. */
+const PARTS=[
+ /* PHONE */
+ {id:'ph-chip0',dev:'phone',slot:'chip',name:'Core Chip S1',price:0,perf:30,heat:18,draw:3,gen:1,desc:'Starter chip. Connector Gen 1.'},
+ {id:'ph-chip1',dev:'phone',slot:'chip',name:'Core Chip S2 Turbo',price:350,perf:55,heat:30,draw:4.5,gen:2,desc:'Faster. Connector Gen 2 — needs Gen 2 battery.'},
+ {id:'ph-chip2',dev:'phone',slot:'chip',name:'Core Chip S3 Wraith',price:800,perf:90,heat:48,draw:6.5,gen:2,desc:'Future-game chip. Runs HOT. Connector Gen 2.'},
+ {id:'ph-bat0',dev:'phone',slot:'battery',name:'Cell 12Wh Gen 1',price:0,perf:0,heat:2,draw:0,cap:12,gen:1,desc:'Starter cell.'},
+ {id:'ph-bat1',dev:'phone',slot:'battery',name:'Cell 18Wh Gen 2',price:220,perf:2,heat:2,draw:0,cap:18,gen:2,desc:'Bigger cell, Gen 2 connector.'},
+ {id:'ph-bat2',dev:'phone',slot:'battery',name:'Cell 25Wh Gen 2 Max',price:480,perf:4,heat:3,draw:0,cap:25,gen:2,desc:'All-day cell, Gen 2 connector.'},
+ {id:'ph-cool0',dev:'phone',slot:'cooling',name:'Graphite Sheet',price:0,perf:0,heat:0,draw:0,cap:30,desc:'Starter cooling.'},
+ {id:'ph-cool1',dev:'phone',slot:'cooling',name:'Vapor Chamber',price:260,perf:3,heat:0,draw:0.2,cap:42,desc:'Spreads heat like a pro.'},
+ {id:'ph-cool2',dev:'phone',slot:'cooling',name:'Living Vine Loop',price:560,perf:6,heat:0,draw:0.4,cap:64,desc:'Plant-tech liquid loop. Our twist.'},
+ {id:'ph-scr0',dev:'phone',slot:'screen',name:'Screen 60Hz',price:0,perf:8,heat:4,draw:1,desc:'Starter screen.'},
+ {id:'ph-scr1',dev:'phone',slot:'screen',name:'Screen 120Hz OLED',price:300,perf:18,heat:7,draw:1.6,desc:'Smooth. Needs a strong chip to feed it.'},
+ {id:'ph-cam0',dev:'phone',slot:'camera',name:'Camera Core Eye',price:0,perf:6,heat:3,draw:0.6,desc:'AR-ready starter camera.'},
+ {id:'ph-cam1',dev:'phone',slot:'camera',name:'Camera Living Lens',price:280,perf:14,heat:6,draw:1.1,desc:'Sharper AR, faster tracking.'},
+ {id:'ph-hap0',dev:'phone',slot:'haptics',name:'Buzz Motor',price:0,perf:3,heat:1,draw:0.2,desc:'Basic vibration.'},
+ {id:'ph-hap1',dev:'phone',slot:'haptics',name:'Core Pulse Haptics',price:180,perf:9,heat:2,draw:0.4,desc:'Gun kick, engine rumble, train shake.'},
+ /* PC */
+ {id:'pc-cpu0',dev:'pc',slot:'cpu',name:'CPU W4 Gen 4',price:0,perf:35,heat:40,draw:65,gen:4,desc:'Starter CPU. RAM Gen 4.'},
+ {id:'pc-cpu1',dev:'pc',slot:'cpu',name:'CPU W8 Gen 5',price:420,perf:65,heat:65,draw:105,gen:5,desc:'RAM Gen 5 only.'},
+ {id:'pc-cpu2',dev:'pc',slot:'cpu',name:'CPU W16 Wraith Gen 5',price:900,perf:105,heat:95,draw:170,gen:5,desc:'Monster. RAM Gen 5, big PSU, big cooling.'},
+ {id:'pc-gpu0',dev:'pc',slot:'gpu',name:'GPU Spark 4',price:0,perf:35,heat:45,draw:90,desc:'Starter graphics.'},
+ {id:'pc-gpu1',dev:'pc',slot:'gpu',name:'GPU Spark 8',price:520,perf:75,heat:80,draw:180,desc:'Serious frames.'},
+ {id:'pc-gpu2',dev:'pc',slot:'gpu',name:'GPU Void 12',price:1100,perf:125,heat:120,draw:300,desc:'Future AAA at high fps. Hungry.'},
+ {id:'pc-ram0',dev:'pc',slot:'ram',name:'RAM 16GB Gen 4',price:0,perf:15,heat:6,draw:8,gen:4,desc:'Starter RAM.'},
+ {id:'pc-ram1',dev:'pc',slot:'ram',name:'RAM 32GB Gen 5',price:300,perf:30,heat:8,draw:12,gen:5,desc:'Needs Gen 5 CPU.'},
+ {id:'pc-ram2',dev:'pc',slot:'ram',name:'RAM 64GB Gen 5 RGB Core',price:620,perf:45,heat:10,draw:16,gen:5,desc:'Needs Gen 5 CPU.'},
+ {id:'pc-sto0',dev:'pc',slot:'storage',name:'SSD 512GB',price:0,perf:12,heat:5,draw:6,desc:'Starter storage.'},
+ {id:'pc-sto1',dev:'pc',slot:'storage',name:'SSD 2TB Turbo',price:340,perf:26,heat:8,draw:9,desc:'Load screens? Gone.'},
+ {id:'pc-cool0',dev:'pc',slot:'cooling',name:'Air Cooler Basic',price:0,perf:0,heat:0,draw:4,cap:110,desc:'Starter cooling.'},
+ {id:'pc-cool1',dev:'pc',slot:'cooling',name:'Liquid Loop 240',price:380,perf:5,heat:0,draw:8,cap:190,desc:'Quiet and cold.'},
+ {id:'pc-cool2',dev:'pc',slot:'cooling',name:'Living Vine Loop XL',price:700,perf:10,heat:0,draw:12,cap:280,desc:'Plant-tech loop, PC size.'},
+ {id:'pc-psu0',dev:'pc',slot:'psu',name:'PSU 450W',price:0,perf:0,heat:8,draw:0,cap:450,desc:'Starter power. Must cover draw + 20% headroom.'},
+ {id:'pc-psu1',dev:'pc',slot:'psu',name:'PSU 750W Gold Core',price:320,perf:2,heat:10,draw:0,cap:750,desc:'Room to grow.'},
+ {id:'pc-psu2',dev:'pc',slot:'psu',name:'PSU 1000W Wraith',price:580,perf:4,heat:12,draw:0,cap:1000,desc:'Feeds anything.'},
+ /* CONSOLE */
+ {id:'co-chip0',dev:'console',slot:'chip',name:'Console Chip C1',price:0,perf:40,heat:35,draw:90,gen:1,desc:'Starter chip. Storage interface Gen 1.'},
+ {id:'co-chip1',dev:'console',slot:'chip',name:'Console Chip C2 Pro',price:650,perf:80,heat:60,draw:150,gen:2,desc:'Storage interface Gen 2.'},
+ {id:'co-sto0',dev:'console',slot:'storage',name:'Drive 825GB Gen 1',price:0,perf:14,heat:6,draw:8,gen:1,desc:'Starter storage.'},
+ {id:'co-sto1',dev:'console',slot:'storage',name:'Drive 2TB Gen 2 Turbo',price:400,perf:30,heat:9,draw:11,gen:2,desc:'Needs Gen 2 chip.'},
+ {id:'co-cool0',dev:'console',slot:'cooling',name:'Console Fan Basic',price:0,perf:0,heat:0,draw:5,cap:55,desc:'Starter cooling.'},
+ {id:'co-cool1',dev:'console',slot:'cooling',name:'Vapor + Vine Cooling',price:360,perf:5,heat:0,draw:7,cap:95,desc:'Silent living cooling.'},
+ {id:'co-ctl0',dev:'console',slot:'controller',name:'Pad Core',price:0,perf:8,heat:1,draw:2,desc:'Starter controller.'},
+ {id:'co-ctl1',dev:'console',slot:'controller',name:'Pad Pulse Pro',price:240,perf:18,heat:2,draw:3,desc:'Haptics + low latency.'},
+ {id:'co-net0',dev:'console',slot:'network',name:'Wi-Fi Core',price:0,perf:6,heat:3,draw:4,desc:'Starter network.'},
+ {id:'co-net1',dev:'console',slot:'network',name:'Wi-Fi Wraith Mesh',price:220,perf:14,heat:5,draw:6,desc:'Realtime-ready.'},
+ {id:'co-drv0',dev:'console',slot:'drive',name:'Disc Drive',price:0,perf:4,heat:4,draw:10,desc:'Physical games.'},
+ {id:'co-drv1',dev:'console',slot:'drive',name:'Digital Core Bay',price:200,perf:10,heat:2,draw:4,desc:'Swap disc bay for fast digital bay.'}
+];
+const part=id=>PARTS.find(p=>p.id===id);
+const STARTERS={phone:['ph-chip0','ph-bat0','ph-cool0','ph-scr0','ph-cam0','ph-hap0'],
+ pc:['pc-cpu0','pc-gpu0','pc-ram0','pc-sto0','pc-cool0','pc-psu0'],
+ console:['co-chip0','co-sto0','co-cool0','co-ctl0','co-net0','co-drv0']};
+let state=null;
+function freshState(){
+ const equipped={},owned=[];
+ for(const dev in STARTERS){equipped[dev]={};for(const id of STARTERS[dev]){equipped[dev][part(id).slot]=id;owned.push(id)}}
+ return{wallet:600,equipped,owned,dev:'phone',slot:'chip',benchReady:0,ordersDone:0,orderSeed:1};
+}
+function save(){try{localStorage.setItem('sw-modular-save',JSON.stringify(state))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('sw-modular-save')||'null');
+ if(s&&s.equipped&&s.owned&&typeof s.wallet==='number')return s}catch(e){}return freshState()}
+state=load();
+
+function buildParts(dev,override){
+ return DEVICES[dev].slots.map(slot=>{
+  const id=(override&&override.slot===slot)?override.id:state.equipped[dev][slot];
+  return part(id)}).filter(Boolean);
+}
+function stats(dev,override){
+ const ps=buildParts(dev,override);
+ let perfRaw=0,heat=0,draw=0,coolCap=0,battWh=0,psuW=0;
+ for(const p of ps){perfRaw+=p.perf;heat+=p.heat;draw+=p.draw;
+  if(p.slot==='cooling')coolCap=p.cap||0;
+  if(p.slot==='battery')battWh=p.cap||0;
+  if(p.slot==='psu')psuW=p.cap||0}
+ const throttle=heat>coolCap&&coolCap>0?Math.max(0.55,coolCap/heat):1;
+ const perf=Math.round(perfRaw*throttle);
+ return{perfRaw,perf,heat,draw,coolCap,battWh,psuW,throttle,
+  runtimeH:dev==='phone'&&draw>0?battWh/draw:0,
+  fpsAAA:Math.round(perf*0.45),fpsCasual:Math.min(120,Math.round(perf*1.2))};
+}
+/* Hard compatibility rules. Returns {ok,reason}. */
+function compat(dev,candidate){
+ const ps=buildParts(dev,candidate);
+ const get=slot=>ps.find(p=>p.slot===slot);
+ if(dev==='phone'){
+  const chip=get('chip'),bat=get('battery');
+  if(chip&&bat&&bat.gen<chip.gen)
+   return{ok:false,reason:'Chip Gen '+chip.gen+' needs Gen '+chip.gen+' battery (yours Gen '+bat.gen+') — upgrade battery first'};
+ }
+ if(dev==='pc'){
+  const cpu=get('cpu'),ram=get('ram');
+  if(cpu&&ram&&ram.gen<cpu.gen)
+   return{ok:false,reason:'CPU Gen '+cpu.gen+' needs Gen '+cpu.gen+' RAM (yours Gen '+ram.gen+') — upgrade RAM first'};
+  const st=stats(dev,candidate);
+  if(st.psuW<st.draw*1.2)
+   return{ok:false,reason:'PSU '+st.psuW+'W < draw '+Math.round(st.draw)+'W + 20% headroom (need '+Math.ceil(st.draw*1.2)+'W)'};
+ }
+ if(dev==='console'){
+  const chip=get('chip'),sto=get('storage');
+  if(chip&&sto&&sto.gen<chip.gen)
+   return{ok:false,reason:'Chip Gen '+chip.gen+' needs Gen '+chip.gen+' storage (yours Gen '+sto.gen+') — upgrade storage first'};
+ }
+ return{ok:true,reason:'Compatible'};
+}
+function orders(){
+ /* Deterministic rotating orders from seed so reloads match. */
+ const pool=[
+  {dev:'phone',label:'📱 Streamer phone: PERF ≥ 80, runtime ≥ 2.5h',test:s=>s.perf>=80&&s.runtimeH>=2.5,reward:500},
+  {dev:'phone',label:'📱 Future-game phone: PERF ≥ 110, no throttle',test:s=>s.perf>=110&&s.throttle>=1,reward:900},
+  {dev:'pc',label:'💻 Esports PC: PERF ≥ 140, no throttle',test:s=>s.perf>=140&&s.throttle>=1,reward:800},
+  {dev:'pc',label:'💻 Future AAA PC: PERF ≥ 220',test:s=>s.perf>=220,reward:1400},
+  {dev:'console',label:'🎮 Pro console: PERF ≥ 110, no throttle',test:s=>s.perf>=110&&s.throttle>=1,reward:800},
+  {dev:'phone',label:'📱 All-day phone: runtime ≥ 4h, PERF ≥ 60',test:s=>s.runtimeH>=4&&s.perf>=60,reward:600}
+ ];
+ const out=[];for(let i=0;i<3;i++)out.push(pool[(state.orderSeed+i)%pool.length]);
+ return out;
+}
+function msg(t){$('msg').textContent=t}
+function render(){
+ const dev=state.dev,st=stats(dev);
+ $('walletStat').innerHTML='🧬 <b>'+state.wallet+'</b> molecules';
+ $('perfStat').innerHTML='⚡ PERF <b>'+st.perf+'</b>'+(st.throttle<1?' (throttled from '+st.perfRaw+')':'');
+ $('fpsStat').innerHTML='🎮 Future AAA ~<b>'+st.fpsAAA+' fps</b> · casual ~'+st.fpsCasual;
+ $('heatStat').innerHTML='🌡️ HEAT <b>'+st.heat+'/'+st.coolCap+'</b>';
+ for(const d of['phone','pc','console'])
+  $({phone:'devPhone',pc:'devPc',console:'devConsole'}[d]).className=(d===dev?'on':'');
+ $('buildTitle').innerHTML=DEVICES[dev].name.split(' ')[0]+' <span>'+DEVICES[dev].name.slice(2)+' — YOUR BUILD</span>';
+ /* slots */
+ let sh='';
+ for(const slot of DEVICES[dev].slots){
+  const p=part(state.equipped[dev][slot]);
+  sh+='<div class="slot'+(state.slot===slot?' sel':'')+'" onclick="pickSlot(\''+slot+'\')">'
+   +'<div class="sn">'+SLOTNAMES[slot]+'</div><div class="pn">'+p.name+'</div>'
+   +'<div class="ps">⚡'+p.perf+' · 🌡️'+p.heat+' · 🔌'+p.draw+(dev==='phone'?'W':'W')
+   +(p.cap?' · cap '+p.cap:'')+(p.gen?' · Gen '+p.gen:'')+'</div></div>';
+ }
+ $('slots').innerHTML=sh;
+ $('perfNum').textContent=st.perf+(st.throttle<1?' ⚠️ throttled':'');
+ $('perfBar').style.width=Math.min(100,st.perf/2.4)+'%';
+ $('heatNum').textContent=st.heat+' / '+st.coolCap+(st.heat>st.coolCap?' ⚠️ OVER':'');
+ $('heatBar').style.width=Math.min(100,st.coolCap?st.heat/st.coolCap*100:100)+'%';
+ if(dev==='phone'){
+  $('powerLab').textContent='🔋 Runtime (gaming)';
+  $('powerNum').textContent=st.runtimeH.toFixed(1)+'h · draw '+st.draw.toFixed(1)+'W';
+  $('powerBar').style.width=Math.min(100,st.runtimeH/6*100)+'%';
+ }else{
+  $('powerLab').textContent='🔌 Power draw'+(dev==='pc'?' vs PSU':'');
+  $('powerNum').textContent=Math.round(st.draw)+'W'+(dev==='pc'?' / '+st.psuW+'W PSU':'');
+  $('powerBar').style.width=Math.min(100,dev==='pc'&&st.psuW?st.draw/st.psuW*100:st.draw/6)+'%';
+ }
+ const c=compat(dev,null);
+ $('compatNote').textContent=!c.ok?'⚠️ Current build incompatible: '+c.reason
+  :st.throttle<1?'⚠️ Heat '+st.heat+' beats cooling '+st.coolCap+' — chip throttling to '+Math.round(st.throttle*100)+'% perf. Upgrade cooling to unlock full speed.'
+  :'✅ Compatible, no throttle. Future AAA ~'+st.fpsAAA+' fps on this build.';
+ /* slot filters */
+ let fh='<button class="'+(state.slot==='all'?'on':'')+'" onclick="pickSlot(\'all\')">🧩 ALL SLOTS</button>';
+ for(const slot of DEVICES[dev].slots)
+  fh+='<button class="'+(state.slot===slot?'on':'')+'" onclick="pickSlot(\''+slot+'\')">'+SLOTNAMES[slot]+'</button>';
+ $('slotFilters').innerHTML=fh;
+ /* store */
+ let html='';
+ for(const p of PARTS.filter(p=>p.dev===dev&&(state.slot==='all'||p.slot===state.slot))){
+  const owned=state.owned.includes(p.id);
+  const equipped=state.equipped[dev][p.slot]===p.id;
+  const cc=compat(dev,p);
+  const delta=stats(dev,p).perf-st.perf;
+  html+='<div class="part'+(equipped?' eq':(!cc.ok?' bad':''))+'"><h3>'+p.name+'</h3>'
+   +'<span class="tag">'+SLOTNAMES[p.slot]+'</span>'
+   +(p.gen?'<span class="tag">Gen '+p.gen+'</span>':'')
+   +(equipped?'<span class="tag ok">INSTALLED</span>':owned?'<span class="tag ok">OWNED</span>':'')
+   +'<span class="tag '+(cc.ok?'ok':'no')+'">'+(cc.ok?'✅ compatible':'⛔ '+cc.reason)+'</span>'
+   +'<div class="pstats">'+p.desc+'<br>⚡ perf '+p.perf+' · 🌡️ heat '+p.heat+' · 🔌 draw '+p.draw+'W'
+   +(p.cap?' · cap '+p.cap+(p.slot==='battery'?'Wh':p.slot==='psu'?'W':''):'')
+   +'<br>Build perf if installed: <b>'+stats(dev,p).perf+'</b> ('+(delta>=0?'+':'')+delta+')</div>'
+   +(equipped?'<span class="price">In your build</span>'
+     :owned?'<button '+(cc.ok?'':'disabled')+' onclick="installPart(\''+p.id+'\')">🔧 INSTALL</button>'
+            +'<button onclick="sellPart(\''+p.id+'\')">💸 SELL +'+Math.floor(p.price/2)+'🧬</button>'
+     :'<span class="price">'+p.price+' 🧬</span> <button '+(cc.ok&&state.wallet>=p.price?'':'disabled')
+            +' onclick="buyInstall(\''+p.id+'\')">🛒 BUY + INSTALL</button>'
+            +(state.wallet<p.price?' <span class="tag no">need '+(p.price-state.wallet)+' more 🧬</span>':''))
+   +'</div>';
+ }
+ $('store').innerHTML=html||'<p class="note">No parts here.</p>';
+ /* orders */
+ let oh='';
+ orders().forEach((o,i)=>{
+  const s=stats(o.dev),met=o.test(s);
+  oh+='<div class="order"><div>'+o.label+'<br><span class="price">Reward '+o.reward+' 🧬</span>'
+   +' · your '+o.dev+' PERF '+s.perf+(o.dev==='phone'?' · '+s.runtimeH.toFixed(1)+'h':'')
+   +(met?' · <b style="color:#7CFC9A">READY ✅</b>':'')+'</div>'
+   +'<button '+(met?'':'disabled')+' onclick="claimOrder('+i+')">🧾 CLAIM</button></div>';
+ });
+ $('orders').innerHTML=oh;
+ const wait=Math.max(0,Math.ceil((state.benchReady-Date.now())/1000));
+ $('bBench').disabled=wait>0;
+ $('bBench').textContent=wait>0?'🏁 BENCHMARK COOLING DOWN '+wait+'s':'🏁 RUN BENCHMARK (earn 🧬)';
+}
+function pickDev(dev){state.dev=dev;state.slot=DEVICES[dev].slots[0];save();vibe([15,20,15]);render();
+ msg(DEVICES[dev].name+' — tap a slot to shop parts for it.')}
+function pickSlot(slot){state.slot=slot;save();vibe([12,18,12]);render()}
+function guidedSwap(p){
+ /* Guided swap steps, game version of pop-out/pop-in modular parts. */
+ const steps=['🔌 Power off','🫰 Pop out old '+SLOTNAMES[p.slot],'🧩 Click in '+p.name,'⚡ Power on — core glow green'];
+ steps.forEach((s,i)=>setTimeout(()=>msg(s+' …'),260*i));
+ setTimeout(()=>msg('✅ '+p.name+' installed. '+DEVICES[state.dev].name+' PERF now '+stats(state.dev).perf+'.'),260*steps.length);
+}
+function installPart(id){
+ const p=part(id),cc=compat(p.dev,p);
+ if(!cc.ok){msg('⛔ Can\'t install: '+cc.reason);vibe([80,40,80]);return false}
+ state.equipped[p.dev][p.slot]=id;save();vibe([35,25,35,25,70]);render();guidedSwap(p);return true;
+}
+function buyInstall(id){
+ const p=part(id);
+ if(state.owned.includes(id))return installPart(id);
+ const cc=compat(p.dev,p);
+ if(!cc.ok){msg('⛔ Incompatible: '+cc.reason);vibe([80,40,80]);return false}
+ if(state.wallet<p.price){msg('🧬 Not enough molecules — benchmark or claim an order.');vibe([80,40,80]);return false}
+ state.wallet-=p.price;state.owned.push(id);
+ state.equipped[p.dev][p.slot]=id;save();vibe([20,30,20,30,90]);render();guidedSwap(p);return true;
+}
+function sellPart(id){
+ const p=part(id);
+ if(state.equipped[p.dev][p.slot]===id){msg('🔧 Installed parts can\'t sell — swap first.');return false}
+ if(p.price===0){msg('Starter part — no sell value, keep as spare.');return false}
+ state.owned=state.owned.filter(x=>x!==id);
+ state.wallet+=Math.floor(p.price/2);save();vibe([20,25,20]);render();
+ msg('💸 Sold '+p.name+' for '+Math.floor(p.price/2)+' 🧬.');return true;
+}
+function claimOrder(i){
+ const o=orders()[i];if(!o||!o.test(stats(o.dev)))return false;
+ state.wallet+=o.reward;state.ordersDone++;state.orderSeed+=3;save();
+ vibe([60,40,60,40,140]);render();
+ msg('🧾 Order claimed: +'+o.reward+' 🧬. New orders posted.');return true;
+}
+function runBenchmark(){
+ if(Date.now()<state.benchReady)return false;
+ const st=stats(state.dev);
+ const earn=Math.max(20,Math.round(st.perf/2));
+ state.wallet+=earn;state.benchReady=Date.now()+8000;save();
+ vibe([40,30,40,30,120]);render();
+ msg('🏁 Benchmark: PERF '+st.perf+' · Future AAA ~'+st.fpsAAA+' fps · +'+earn+' 🧬 molecules.');
+ setTimeout(render,8100);return earn;
+}
+$('devPhone').onclick=()=>pickDev('phone');
+$('devPc').onclick=()=>pickDev('pc');
+$('devConsole').onclick=()=>pickDev('console');
+$('bBench').onclick=runBenchmark;
+$('bReset').onclick=()=>{state=freshState();save();render();msg('↺ Fresh start: 600 🧬, starter builds on all three devices.');vibe([30,40,30])};
+render();
+window.__mod={stats,compat,buyInstall,installPart,sellPart,claimOrder,runBenchmark,orders,
+ get state(){return state},setWallet(n){state.wallet=n;save();render()}};
+</script>
+<!-- SW-AIRPLANE-MODE -->
+<style>
+#swAir{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-family:system-ui}
+#swAir button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#swAir button.on{border-color:#39ff88;color:#39ff88}
+#swAirStatus{background:rgba(10,4,20,.88);color:#d9c8ff;border:1px solid #7b2ff7;border-radius:10px;padding:4px 8px;font-size:11px;max-width:230px;text-align:right}
+#swDim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:9998;display:none}
+@media (max-height:500px){#swAir button{padding:5px 9px;font-size:11px}#swAirStatus{font-size:10px;max-width:170px}}
+</style>
+<div id="swDim"></div>
+<div id="swAir">
+<div id="swAirStatus">…</div>
+<button id="swSaverBtn" type="button">🔋 SAVER OFF</button>
+<button id="swAirBtn" type="button">✈️ AIRPLANE OFF</button>
+</div>
+<script>
+(function(){
+"use strict";
+var slug=(location.pathname.split('/').pop()||document.title).replace(/\.html?$/,'');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var airplane=ls('sw-airplane')==='1';
+var saver=ls('sw-saver')==='1';
+var btn=document.getElementById('swAirBtn'),sbtn=document.getElementById('swSaverBtn'),
+    status=document.getElementById('swAirStatus'),dim=document.getElementById('swDim');
+function queue(){try{return JSON.parse(ls('sw-sync-queue')||'[]')}catch(e){return[]}}
+function setQueue(q){ls('sw-sync-queue',JSON.stringify(q.slice(-100)))}
+function isOffline(){return airplane||!navigator.onLine}
+function snapshot(){
+  var hud=document.getElementById('hud'),msg=document.getElementById('msg');
+  var snap={proto:slug,t:Date.now(),hud:hud?hud.textContent.trim().slice(0,200):'',msg:msg?msg.textContent.trim().slice(0,120):''};
+  ls('sw-progress-'+slug,JSON.stringify(snap));return snap;
+}
+function render(note){
+  btn.textContent='✈️ AIRPLANE '+(airplane?'ON':'OFF');btn.className=airplane?'on':'';
+  sbtn.textContent='🔋 SAVER '+(saver?'ON · 30fps':'OFF');sbtn.className=saver?'on':'';
+  dim.style.display=saver?'block':'none';
+  var q=queue().length;
+  status.textContent=(note?note+' · ':'')+(isOffline()?'offline — progress cached on device':'online')
+    +(q?' · '+q+' action'+(q>1?'s':'')+' queued to sync':' · sync queue empty')
+    +(saver?' · battery saver on':'');
+}
+function flush(){
+  if(isOffline()){render();return}
+  var q=queue();if(!q.length){render();return}
+  ls('sw-sync-log',JSON.stringify({t:Date.now(),synced:q.length,proto:slug}));
+  setQueue([]);snapshot();
+  render('synced '+q.length+' queued action'+(q.length>1?'s':'')+' (local demo, no server yet)');
+}
+function gateHardware(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(/CAMERA|USE MY LOCATION/.test(t)){
+      if(airplane&&/CAMERA/.test(t)){
+        var vids=document.querySelectorAll('video'),live=false;
+        for(var j=0;j<vids.length;j++){var s=vids[j].srcObject;
+          if(s&&s.getTracks&&s.getTracks().some(function(tr){return tr.readyState==='live'}))live=true}
+        if(live)btns[i].click(); /* let the game turn its own camera off cleanly */
+      }
+      btns[i].disabled=airplane;
+      btns[i].title=airplane?'Off in airplane mode (battery)':'';
+    }
+  }
+}
+btn.addEventListener('click',function(){
+  airplane=!airplane;ls('sw-airplane',airplane?'1':'0');
+  if(airplane){snapshot();gateHardware();render('airplane on — camera/location off, play cached')}
+  else{gateHardware();flush()}
+});
+sbtn.addEventListener('click',function(){
+  saver=!saver;ls('sw-saver',saver?'1':'0');render(saver?'battery saver: 30fps + dim':'saver off');
+});
+/* queue player actions while offline for later sync */
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b===btn||b===sbtn)return;
+  snapshot();
+  if(isOffline()){
+    var q=queue();q.push({proto:slug,action:(b.id||b.textContent.trim().slice(0,40)),t:Date.now()});
+    setQueue(q);render();
+  }
+},true);
+window.addEventListener('offline',function(){snapshot();render('connection lost — cached')});
+window.addEventListener('online',function(){flush()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)snapshot()});
+window.addEventListener('pagehide',snapshot);
+setInterval(function(){if(!document.hidden)snapshot()},15000);
+/* adaptive fps: present 60/45/30 by frame cost, saver, or low battery.
+   Simulation always steps at a fixed 60/s (catch-up steps between presents),
+   so gameplay speed is identical at every tier and on 120Hz screens. */
+var nativeRaf=window.requestAnimationFrame.bind(window);
+var STEP=1000/60,pending=null,scheduled=false,lastPresent=0,acc=0,simTime=performance.now();
+var tier=60,battTier=60,slowFrames=0,fastFrames=0,rafId=0,stepCost=0;
+window.__swPerf={tier:60,steps:0,presents:0};
+function targetFps(){return saver?30:Math.min(tier,battTier)}
+if(navigator.getBattery){try{navigator.getBattery().then(function(b){
+  function upd(){battTier=(!b.charging&&b.level<=0.1)?24:(!b.charging&&b.level<=0.2)?30:60}
+  upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);
+}).catch(function(){})}catch(e){}}
+function tick(now){
+  scheduled=false;
+  if(!pending)return;
+  if(document.hidden){lastPresent=now;acc=0;scheduled=true;nativeRaf(tick);return}
+  var interval=1000/targetFps();
+  if(lastPresent&&now-lastPresent<interval-1){scheduled=true;nativeRaf(tick);return}
+  var elapsed=lastPresent?now-lastPresent:STEP;lastPresent=now;
+  acc+=Math.min(elapsed,250);
+  var steps=Math.floor(acc/STEP);
+  if(steps<1)steps=1;
+  if(steps>4)steps=4;
+  /* slow device: cap catch-up by measured step cost, slow-mo beats spiral */
+  while(steps>1&&stepCost*steps>26)steps--;
+  if(steps>=4)acc=0;else acc-=steps*STEP;if(acc>STEP)acc=STEP;
+  var t0=performance.now();
+  for(var i=0;i<steps;i++){var cb=pending;pending=null;if(!cb)break;
+    simTime+=STEP;cb(simTime);window.__swPerf.steps++}
+  window.__swPerf.presents++;window.__swPerf.tier=targetFps();
+  var cost=performance.now()-t0;
+  stepCost=stepCost?stepCost*0.8+(cost/Math.max(1,steps))*0.2:cost/Math.max(1,steps);
+  if(cost>14){slowFrames++;fastFrames=0}
+  else if(cost<6){fastFrames++;slowFrames=0}
+  else{slowFrames=0;fastFrames=0}
+  if(slowFrames>=45&&tier>30){tier=tier>45?45:30;slowFrames=0}
+  else if(fastFrames>=240&&tier<60){tier=tier<45?45:60;fastFrames=0}
+  if(pending&&!scheduled){scheduled=true;nativeRaf(tick)}
+}
+window.requestAnimationFrame=function(cb){pending=cb;
+  if(!scheduled){scheduled=true;nativeRaf(tick)}return ++rafId};
+window.cancelAnimationFrame=function(){pending=null};
+/* restore note from cached progress */
+var prev=null;try{prev=JSON.parse(ls('sw-progress-'+slug)||'null')}catch(e){}
+gateHardware();
+if(prev&&prev.hud)render('cached progress: '+prev.hud.slice(0,80));
+else render();
+if(!isOffline())flush();
+})();
+</script>
+</body></html>

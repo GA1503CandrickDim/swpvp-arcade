@@ -16,13 +16,25 @@
   .stat{background:#1b1030;border:2px solid #fff;border-radius:10px;padding:6px 4px;text-align:center;box-shadow:3px 3px 0 #000}
   .stat b{display:block;font-size:17px}.stat small{font-size:10px;letter-spacing:.12em;color:#cbbcff}
   #game{display:block;width:100%;aspect-ratio:8/5;background:#26324a;border:3px solid #fff;border-radius:14px;box-shadow:0 8px 0 #000;touch-action:none}
-  .controls{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:10px}
+  .controls{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-top:10px}
   button{appearance:none;border:3px solid #fff;border-radius:12px;background:#24113f;color:#fff;padding:12px 4px;font-weight:900;font-size:14px;box-shadow:0 4px 0 #000;cursor:pointer}
   button:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
   button.active{background:#ff2445}
   button:disabled{opacity:.45}
   #fireBtn{background:#6d28d9}
   #trainBtn{background:#14532d}
+  #arsenalBtn{background:#7f1d2d}
+  #arsenalPanel{position:fixed;inset:0;z-index:9000;background:rgba(5,2,14,.86);display:flex;align-items:center;justify-content:center;padding:12px}
+  #arsenalPanel[hidden]{display:none}
+  .arsenalBox{background:#160a24;border:3px solid #fff;border-radius:16px;box-shadow:0 8px 0 #000;max-width:760px;width:100%;max-height:92dvh;overflow:auto;padding:14px}
+  .arsenalBox h2{margin:0 0 4px;font-style:italic;letter-spacing:.04em}
+  .arsenalBox h2 span{color:#ff2445}
+  #arsenalInfo{color:#d8ccff;font-size:13px;margin-bottom:10px;line-height:1.4}
+  #arsenalCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+  .wcard{text-align:left;white-space:pre-line;line-height:1.35;font-size:13px;padding:10px}
+  .wcard.equipped{background:#14532d}
+  .wcard.locked{opacity:.75}
+  #arsenalClose{width:100%;margin-top:10px;background:#ff2445}
   .help{margin:10px 2px 4px;color:#e7e0ff;font-size:14px;line-height:1.45;text-align:center}
   #msg{min-height:22px;text-align:center;font-weight:900;color:#8dff6a;margin-top:6px}
   @media(max-width:560px){.hud{grid-template-columns:repeat(3,1fr)}.stat:nth-child(4),.stat:nth-child(5){grid-column:span 1}.controls{grid-template-columns:repeat(3,1fr)}button{font-size:13px;padding:13px 2px}.tag{display:none}}
@@ -32,7 +44,7 @@
 <div class="wrap">
   <header>
     <h1>SAVAGE <span>TOWN</span></h1>
-    <div class="tag">CLEAN TOP-DOWN LOOK<br>GANG CHAOS • PHONE MORPH<br>LIVING TRAIN MECH</div>
+    <div class="tag">CLEAN TOP-DOWN LOOK<br>GANG CHAOS • PHONE MORPH<br>LIVING TRAIN MECH • ARSENAL + RANGE</div>
   </header>
 
   <div class="hud">
@@ -53,17 +65,28 @@
     <button id="spawnBtn">🎒 SPAWN</button>
     <button id="fireBtn">FIRE</button>
     <button id="trainBtn">🚂 FOLLOW TRAIN</button>
+    <button id="arsenalBtn">🎯 ARSENAL</button>
     <button id="hapticsBtn" class="active">📳 HAPTICS ON</button>
   </div>
 
   <div id="msg">Your phone is the core. The living train is roaming — follow it.</div>
-  <p class="help">Drag on the town or use WASD / arrow keys to move. CAR rams crates and rivals. GUN + FIRE shoots. SPAWN drops inventory from nowhere. FOLLOW TRAIN: stay in the green ring behind the living train mech until 100% — its cars combine and it pays molecules. Cross gang turf, raise chaos, grab molecules — no ions, no pay. HAPTICS toggle: gun kick, engine rumble, morph pulse, train shake (phone vibration where supported).</p>
+  <p class="help">Drag on the town or use WASD / arrow keys to move. CAR rams crates and rivals. GUN + FIRE shoots. SPAWN drops inventory from nowhere. FOLLOW TRAIN: stay in the green ring behind the living train mech until 100% — its cars combine and it pays molecules. ARSENAL (B): buy/equip original living weapons with molecules — pistol, rifle, SMG, snipers; Q swaps, R reloads, hold FIRE. 🎯 RANGE (southeast, gold zone): pop core targets for molecules, no chaos. Cross gang turf, raise chaos, grab molecules — no ions, no pay. HAPTICS toggle: gun kick, engine rumble, morph pulse, train shake (phone vibration where supported).</p>
+</div>
+<div id="arsenalPanel" hidden>
+  <div class="arsenalBox">
+    <h2>🎯 TOWN <span>ARSENAL</span></h2>
+    <div id="arsenalInfo"></div>
+    <div id="arsenalCards"></div>
+    <button id="arsenalClose">CLOSE (B / ESC)</button>
+  </div>
 </div>
 
 <script>
+function __setT(e,v){v=String(v);if(e.__v!==v){e.__v=v;e.textContent=v}}
+
 "use strict";
 const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
+const ctx=canvas.getContext("2d",{alpha:false,desynchronized:true});
 const formStat=document.getElementById("formStat");
 const hpStat=document.getElementById("hpStat");
 const molStat=document.getElementById("molStat");
@@ -78,6 +101,11 @@ const fireBtn=document.getElementById("fireBtn");
 const missionStat=document.getElementById("missionStat");
 const trainBtn=document.getElementById("trainBtn");
 const hapticsBtn=document.getElementById("hapticsBtn");
+const arsenalBtn=document.getElementById("arsenalBtn");
+const arsenalPanel=document.getElementById("arsenalPanel");
+const arsenalCards=document.getElementById("arsenalCards");
+const arsenalInfo=document.getElementById("arsenalInfo");
+const arsenalClose=document.getElementById("arsenalClose");
 // HAPTICS: vibration patterns, toggleable, no-op where unsupported
 let hapticsOn=true;try{hapticsOn=localStorage.getItem("sw-haptics")!=="0"}catch(e){}
 let lastRumble=0,lastTrainBuzz=0;
@@ -114,6 +142,90 @@ const rivals=[];
 const bullets=[];
 const pickups=[];
 const particles=[];
+// ---- ARSENAL: original living weapons, bought/equipped with molecules ----
+// Merged from the AR-gun arsenal idea; all names/stats original, power is
+// comfort/feel in Town (rivals/crates), never sold for real money or ions.
+const WEAPONS=[
+ {id:"pistol",icon:"🔫",name:"PULSE PISTOL",price:0,dmg:1,cd:.28,mag:12,reload:.9,speed:820,life:.7,spread:.03,len:30,kick:2,desc:"Starter core pistol. Fast, light."},
+ {id:"rifle",icon:"🌱",name:"LIVING RIFLE",price:150,dmg:1,cd:.16,mag:30,reload:1.2,speed:900,life:.85,spread:.02,len:42,kick:3,desc:"All-round living rifle, hold FIRE."},
+ {id:"smg",icon:"🌿",name:"VINE SMG",price:300,dmg:1,cd:.07,mag:40,reload:1.1,speed:840,life:.65,spread:.09,len:34,kick:2,desc:"Spray vines. Close-range chaos."},
+ {id:"reacher",icon:"🎯",name:"VINE REACHER",price:450,dmg:2,cd:.55,mag:8,reload:1.6,speed:1200,life:1.2,spread:.005,len:56,kick:5,desc:"Semi sniper. Long reach, 2 dmg."},
+ {id:"lance",icon:"👁",name:"CORE LANCE",price:600,dmg:3,cd:.95,mag:5,reload:2,speed:1400,life:1.4,spread:.002,len:62,kick:7,desc:"Bolt sniper. 3 dmg, slow cycle."},
+ {id:"wraith",icon:"💀",name:"WRAITH EYE",price:900,dmg:5,cd:1.4,mag:3,reload:2.4,speed:1600,life:1.6,spread:0,len:68,kick:10,desc:"Heavy bolt. 5 dmg, biggest kick."}
+];
+const arsenal={owned:["pistol"],eq:"pistol",mag:12,fireCd:0,reloadT:0,firing:false,shots:0,hits:0,saveT:0};
+function weapon(){return WEAPONS.find(w=>w.id===arsenal.eq)||WEAPONS[0]}
+function saveArsenal(){
+  try{localStorage.setItem("sw-town-arsenal",JSON.stringify({owned:arsenal.owned,eq:arsenal.eq,mol:player.molecules,shots:arsenal.shots,hits:arsenal.hits}))}catch(e){}
+}
+function loadArsenal(){
+  try{
+    const d=JSON.parse(localStorage.getItem("sw-town-arsenal")||"null");
+    if(!d)return;
+    if(Array.isArray(d.owned))arsenal.owned=[...new Set(["pistol",...d.owned.filter(id=>WEAPONS.some(w=>w.id===id))])];
+    if(arsenal.owned.includes(d.eq))arsenal.eq=d.eq;
+    if(Number.isFinite(d.mol))player.molecules=Math.max(0,Math.floor(d.mol));
+    arsenal.shots=d.shots|0;arsenal.hits=d.hits|0;
+  }catch(e){}
+  arsenal.mag=weapon().mag;
+}
+function equipWeapon(id){
+  if(!arsenal.owned.includes(id))return false;
+  arsenal.eq=id;arsenal.mag=weapon().mag;arsenal.reloadT=0;arsenal.fireCd=0;
+  saveArsenal();renderArsenal();updateHud();
+  say(weapon().icon+" "+weapon().name+" equipped. Morph GUN + hold FIRE.");
+  buzz([20,25,40]);
+  return true;
+}
+function buyWeapon(id){
+  const w=WEAPONS.find(x=>x.id===id);
+  if(!w)return false;
+  if(arsenal.owned.includes(id))return equipWeapon(id);
+  if(player.molecules<w.price){
+    say("Need "+w.price+" molecules for "+w.name+" — pop 🎯 RANGE targets / smash crates.");
+    buzz([70,40,70]);renderArsenal();return false;
+  }
+  player.molecules-=w.price;arsenal.owned.push(id);
+  burst(player.x,player.y,"#ffd166",30,300);buzz([35,30,35,30,80]);
+  equipWeapon(id);
+  say("Bought "+w.icon+" "+w.name+" for "+w.price+" molecules. Equipped!");
+  return true;
+}
+function renderArsenal(){
+  const acc=arsenal.shots?Math.round(arsenal.hits/arsenal.shots*100):0;
+  arsenalInfo.textContent="Molecules: "+player.molecules+" 🧬 · Equipped: "+weapon().icon+" "+weapon().name+
+    " · Range accuracy: "+arsenal.hits+"/"+arsenal.shots+" ("+acc+"%)"+
+    " · Earn molecules at the 🎯 RANGE (southeast gold zone), crates, rivals, train. No ions, no real money — every weapon earnable.";
+  arsenalCards.textContent="";
+  for(const w of WEAPONS){
+    const owned=arsenal.owned.includes(w.id),eq=arsenal.eq===w.id;
+    const b=document.createElement("button");
+    b.className="wcard"+(eq?" equipped":owned?"":" locked");
+    b.dataset.id=w.id;
+    b.textContent=w.icon+" "+w.name+(eq?" ✓ EQUIPPED":owned?" — EQUIP":" — "+w.price+" 🧬")+
+      "\n"+w.desc+"\nDMG "+w.dmg+" · MAG "+w.mag+" · "+(w.cd<.2?"AUTO":"SEMI/BOLT")+" · reload "+w.reload+"s";
+    b.addEventListener("click",()=>buyWeapon(w.id));
+    arsenalCards.appendChild(b);
+  }
+}
+function openArsenal(){renderArsenal();arsenalPanel.hidden=false;arsenal.firing=false}
+function closeArsenal(){arsenalPanel.hidden=true}
+function cycleWeapon(){
+  const i=arsenal.owned.indexOf(arsenal.eq);
+  equipWeapon(arsenal.owned[(i+1)%arsenal.owned.length]);
+}
+function startReload(){
+  const w=weapon();
+  if(arsenal.reloadT>0||arsenal.mag>=w.mag)return;
+  arsenal.reloadT=w.reload;buzz([25,40,25]);
+  say("Reloading "+w.name+"…");
+}
+// ---- RANGE: gold zone southeast, core targets pay molecules, no chaos ----
+const RANGE={x:1680,y:1020,w:520,h:400};
+const targets=[];
+function spawnTarget(){
+  targets.push({x:rand(RANGE.x+50,RANGE.x+RANGE.w-50),y:rand(RANGE.y+50,RANGE.y+RANGE.h-50),r:20,phase:rand(0,6.28)});
+}
 
 // ---- LIVING TRAIN MECH: original tech-modified living thing ----
 // Plant vines + animal senses + machine cars, run by a green phone-style core.
@@ -203,6 +315,19 @@ for(let i=0;i<21;i++){
   const g=gangs[i%3];
   rivals.push({x:g.x+rand(-210,210),y:g.y+rand(-210,210),r:19,hp:3,gang:g,angle:rand(0,6.28),turn:rand(0,2),hitCd:0});
 }
+// clear the range zone, then brand the nearest building east of spawn as ARSENAL
+for(let i=buildings.length-1;i>=0;i--){
+  const b=buildings[i];
+  if(b.x<RANGE.x+RANGE.w&&b.x+b.w>RANGE.x&&b.y<RANGE.y+RANGE.h&&b.y+b.h>RANGE.y)buildings.splice(i,1);
+}
+let arsenalShop=null;
+for(const b of buildings){
+  const d=Math.hypot(b.x+b.w/2-1550,b.y+b.h/2-820);
+  if(!arsenalShop||d<arsenalShop.d)arsenalShop={b:b,d:d};
+}
+if(arsenalShop){arsenalShop.b.label="🎯 ARSENAL";arsenalShop.b.c="#7f1d2d"}
+for(let i=0;i<6;i++)spawnTarget();
+loadArsenal();
 
 function burst(x,y,color,n,power){
   for(let i=0;i<n;i++){
@@ -256,9 +381,17 @@ function spawnInventory(){
 }
 function fire(){
   if(player.form!=="gun"){say("Morph to GUN first.");return}
-  bullets.push({x:player.x+Math.cos(player.angle)*34,y:player.y+Math.sin(player.angle)*34,vx:Math.cos(player.angle)*760,vy:Math.sin(player.angle)*760,life:.8});
-  shake=Math.max(shake,3);buzz([40,15,25]);
-  burst(player.x+Math.cos(player.angle)*38,player.y+Math.sin(player.angle)*38,"#ffd166",5,120);
+  if(!arsenalPanel.hidden)return;
+  const w=weapon();
+  if(arsenal.reloadT>0||arsenal.fireCd>0)return;
+  if(arsenal.mag<=0){startReload();return}
+  arsenal.mag--;arsenal.fireCd=w.cd;arsenal.shots++;
+  const a=player.angle+rand(-w.spread,w.spread);
+  bullets.push({x:player.x+Math.cos(player.angle)*(w.len+4),y:player.y+Math.sin(player.angle)*(w.len+4),vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,life:w.life,dmg:w.dmg,sniper:w.dmg>=2});
+  shake=Math.max(shake,w.kick);buzz(w.dmg>=3?[70,20,50]:[40,15,25]);
+  burst(player.x+Math.cos(player.angle)*(w.len+8),player.y+Math.sin(player.angle)*(w.len+8),"#ffd166",5,120);
+  if(arsenal.mag<=0)startReload();
+  updateHud();
 }
 function addChaos(n,gang){
   player.chaos=Math.min(100,player.chaos+n);
@@ -277,20 +410,22 @@ function hurt(n){
   }
 }
 function updateHud(){
-  formStat.textContent=player.form==="car"?"🚗 CAR":player.form==="gun"?"🔫 GUN":"📱 PHONE";
-  hpStat.textContent=Math.ceil(player.hp);
-  molStat.textContent=player.molecules;
-  chaosStat.textContent=Math.floor(player.chaos);
+  __setT(formStat,player.form==="car"?"🚗 CAR":player.form==="gun"?"🔫 GUN":"📱 PHONE");
+  __setT(hpStat,Math.ceil(player.hp));
+  __setT(molStat,player.molecules);
+  __setT(chaosStat,Math.floor(player.chaos));
   const stars=Math.min(5,Math.floor(player.chaos/20));
-  wantedStat.textContent="★".repeat(stars)+"☆".repeat(5-stars);
+  __setT(wantedStat,"★".repeat(stars)+"☆".repeat(5-stars));
   phoneBtn.classList.toggle("active",player.form==="phone");
   carBtn.classList.toggle("active",player.form==="car");
   gunBtn.classList.toggle("active",player.form==="gun");
-  missionStat.textContent=mission.state==="active"?Math.floor(mission.progress)+"%":train.mech>0?"MECH!":"READY";
+  __setT(missionStat,mission.state==="active"?Math.floor(mission.progress)+"%":train.mech>0?"MECH!":"READY");
   trainBtn.classList.toggle("active",mission.state==="active");
-  trainBtn.textContent=mission.state==="active"?"🚂 "+Math.floor(mission.progress)+"%":"🚂 FOLLOW TRAIN";
+  __setT(trainBtn,mission.state==="active"?"🚂 "+Math.floor(mission.progress)+"%":"🚂 FOLLOW TRAIN");
+  __setT(fireBtn,arsenal.reloadT>0?"RELOADING…":"FIRE "+weapon().icon+" "+arsenal.mag+"/"+weapon().mag);
+  __setT(arsenalBtn,"🎯 ARSENAL");
   spawnBtn.disabled=player.spawnCd>0;
-  spawnBtn.textContent=player.spawnCd>0?"🎒 "+Math.ceil(player.spawnCd)+"s":"🎒 SPAWN";
+  __setT(spawnBtn,player.spawnCd>0?"🎒 "+Math.ceil(player.spawnCd)+"s":"🎒 SPAWN");
 }
 
 phoneBtn.addEventListener("click",()=>setForm("phone"));
@@ -298,6 +433,10 @@ carBtn.addEventListener("click",()=>setForm("car"));
 gunBtn.addEventListener("click",()=>setForm("gun"));
 spawnBtn.addEventListener("click",spawnInventory);
 fireBtn.addEventListener("click",fire);
+arsenalBtn.addEventListener("click",openArsenal);
+arsenalClose.addEventListener("click",closeArsenal);
+fireBtn.addEventListener("pointerdown",e=>{e.preventDefault();arsenal.firing=true;fire()});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>fireBtn.addEventListener(ev,()=>{arsenal.firing=false}));
 trainBtn.addEventListener("click",startTrainMission);
 window.addEventListener("keydown",e=>{
   keys[e.key.toLowerCase()]=true;
@@ -305,10 +444,14 @@ window.addEventListener("keydown",e=>{
   if(e.key==="2")setForm("car");
   if(e.key==="3")setForm("gun");
   if(e.key.toLowerCase()==="e")spawnInventory();
-  if(e.key===" "){e.preventDefault();fire()}
+  if(e.key===" "){e.preventDefault();arsenal.firing=true;fire()}
+  if(e.key.toLowerCase()==="b"){arsenalPanel.hidden?openArsenal():closeArsenal()}
+  if(e.key==="Escape")closeArsenal();
+  if(e.key.toLowerCase()==="q")cycleWeapon();
+  if(e.key.toLowerCase()==="r")startReload();
   if(e.key.toLowerCase()==="t")startTrainMission();
 });
-window.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+window.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;if(e.key===" ")arsenal.firing=false});
 canvas.addEventListener("pointerdown",e=>{pointer={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener("pointermove",e=>{if(pointer){pointer.dx=e.clientX-pointer.x;pointer.dy=e.clientY-pointer.y}});
 canvas.addEventListener("pointerup",()=>{pointer=null});
@@ -319,6 +462,10 @@ function update(dt){
   player.spawnCd=Math.max(0,player.spawnCd-dt);
   player.hurtCd=Math.max(0,player.hurtCd-dt);
   player.boost=Math.max(0,player.boost-dt);
+  arsenal.fireCd=Math.max(0,arsenal.fireCd-dt);
+  if(arsenal.reloadT>0){arsenal.reloadT-=dt;if(arsenal.reloadT<=0){arsenal.mag=weapon().mag;say(weapon().name+" reloaded "+arsenal.mag+"/"+weapon().mag+".");buzz([20,20,45])}}
+  if(arsenal.firing&&player.form==="gun")fire();
+  arsenal.saveT-=dt;if(arsenal.saveT<=0){arsenal.saveT=2;saveArsenal()}
   player.chaos=Math.max(0,player.chaos-dt*.55);
   shake=Math.max(0,shake-dt*24);
   flash=Math.max(0,flash-dt);
@@ -393,9 +540,20 @@ function update(dt){
     const b=bullets[i];
     b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
     let dead=b.life<=0;
+    for(let j=targets.length-1;j>=0&&!dead;j--){
+      const t=targets[j];
+      if(dist(b,t)<t.r+5){
+        dead=true;targets.splice(j,1);spawnTarget();
+        arsenal.hits++;
+        const pay=b.sniper?14:8;
+        player.molecules+=pay;saveArsenal();
+        burst(t.x,t.y,"#8dff6a",22,280);buzz([25,25,55]);
+        say("🎯 Range hit +"+pay+" molecules. Accuracy "+arsenal.hits+"/"+arsenal.shots+".");
+      }
+    }
     for(const r of rivals){
       if(!dead&&dist(b,r)<r.r+5){
-        dead=true;r.hp--;addChaos(4,r.gang);burst(r.x,r.y,r.gang.color,18,260);
+        dead=true;r.hp-=(b.dmg||1);addChaos(4,r.gang);burst(r.x,r.y,r.gang.color,18,260);
         if(r.hp<=0){r.hp=3;r.x=r.gang.x+rand(-180,180);r.y=r.gang.y+rand(-180,180);player.molecules+=20;say("Rival down +20 molecules.")}
         else say("Hit "+r.gang.name+".");
       }
@@ -403,7 +561,7 @@ function update(dt){
     for(let j=crates.length-1;j>=0&&!dead;j--){
       const c=crates[j];
       if(dist(b,c)<c.r+5){
-        dead=true;c.hp--;
+        dead=true;c.hp-=(b.dmg||1);
         burst(c.x,c.y,"#ffd166",14,220);
         if(c.hp<=0){crates.splice(j,1);player.molecules+=12;addChaos(2);say("Crate shot open +12 molecules.");crates.push({x:rand(120,WORLD.w-120),y:rand(120,WORLD.h-120),r:20,hp:2})}
       }
@@ -471,7 +629,12 @@ function drawPlayer(cam){
   }else if(player.form==="gun"){
     ctx.restore();drawPerson({x:x,y:y,angle:player.angle},"#6d28d9",true);
     ctx.save();ctx.translate(x,y);ctx.rotate(player.angle);
-    ctx.fillStyle="#111";ctx.strokeStyle="#fff";ctx.lineWidth=2;roundRect(18,-5,42,10,4);ctx.fill();ctx.stroke();
+    const w=weapon();
+    ctx.fillStyle="#111";ctx.strokeStyle="#fff";ctx.lineWidth=2;roundRect(18,-5,w.len,10,4);ctx.fill();ctx.stroke();
+    if(w.dmg>=2){ctx.fillStyle="#1e1b4b";roundRect(26,-14,26,8,4);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#8dff6a";ctx.beginPath();ctx.arc(50,-10,3,0,Math.PI*2);ctx.fill()}
+    ctx.fillStyle="#ffd166";ctx.font="900 11px Arial";ctx.textAlign="center";
+    ctx.fillText(w.name,0,-34);
     ctx.fillStyle="#8dff6a";ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fill();
   }else{
     ctx.fillStyle="#111827";ctx.strokeStyle="#fff";ctx.lineWidth=4;roundRect(-17,-30,34,60,10);ctx.fill();ctx.stroke();
@@ -604,6 +767,14 @@ function draw(){
   ctx.setLineDash([]);
   drawTrack(cam);
 
+  // range zone
+  ctx.fillStyle="rgba(255,209,102,.14)";ctx.strokeStyle="#ffd166";ctx.lineWidth=4;ctx.setLineDash([18,12]);
+  ctx.strokeRect(RANGE.x-cam.x,RANGE.y-cam.y,RANGE.w,RANGE.h);ctx.setLineDash([]);
+  ctx.fillRect(RANGE.x-cam.x,RANGE.y-cam.y,RANGE.w,RANGE.h);
+  ctx.fillStyle="#ffd166";ctx.font="900 20px Arial";ctx.textAlign="center";
+  ctx.strokeStyle="#111";ctx.lineWidth=5;
+  ctx.strokeText("🎯 RANGE — pop cores, earn molecules",RANGE.x+RANGE.w/2-cam.x,RANGE.y+30-cam.y);
+  ctx.fillText("🎯 RANGE — pop cores, earn molecules",RANGE.x+RANGE.w/2-cam.x,RANGE.y+30-cam.y);
   for(const g of gangs){
     ctx.fillStyle=g.color+"33";ctx.strokeStyle=g.color;ctx.lineWidth=4;
     ctx.beginPath();ctx.arc(g.x-cam.x,g.y-cam.y,g.r,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -619,6 +790,14 @@ function draw(){
     const x=c.x-cam.x,y=c.y-cam.y;
     ctx.fillStyle="#b7791f";ctx.strokeStyle="#fff";ctx.lineWidth=3;roundRect(x-19,y-19,38,38,6);ctx.fill();ctx.stroke();
     ctx.strokeStyle="#5b3410";ctx.beginPath();ctx.moveTo(x-19,y-19);ctx.lineTo(x+19,y+19);ctx.moveTo(x+19,y-19);ctx.lineTo(x-19,y+19);ctx.stroke();
+  }
+  for(const t of targets){
+    const x=t.x-cam.x,y=t.y-cam.y+Math.sin(performance.now()/220+t.phase)*5;
+    ctx.fillStyle="#101827";ctx.strokeStyle="#ffd166";ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(x,y,t.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#ff2445";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(x,y,t.r*.62,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#8dff6a";ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();
   }
   for(const p of pickups){
     const x=p.x-cam.x,y=p.y-cam.y+Math.sin(performance.now()/180)*4;
@@ -643,6 +822,8 @@ function draw(){
   ctx.fillStyle="rgba(10,8,24,.82)";ctx.strokeStyle="#fff";ctx.lineWidth=3;roundRect(mx,my,mw,mh,10);ctx.fill();ctx.stroke();
   for(const g of gangs){ctx.fillStyle=g.color;ctx.beginPath();ctx.arc(mx+g.x/WORLD.w*mw,my+g.y/WORLD.h*mh,7,0,Math.PI*2);ctx.fill()}
   ctx.fillStyle="#ff2445";ctx.fillRect(mx+train.x/WORLD.w*mw-5,my+train.y/WORLD.h*mh-4,10,8);
+  ctx.strokeStyle="#ffd166";ctx.lineWidth=2;ctx.strokeRect(mx+RANGE.x/WORLD.w*mw,my+RANGE.y/WORLD.h*mh,RANGE.w/WORLD.w*mw,RANGE.h/WORLD.h*mh);
+  if(arsenalShop){ctx.fillStyle="#ffd166";ctx.beginPath();ctx.arc(mx+(arsenalShop.b.x+105)/WORLD.w*mw,my+(arsenalShop.b.y+75)/WORLD.h*mh,4,0,Math.PI*2);ctx.fill()}
   ctx.fillStyle="#8dff6a";ctx.beginPath();ctx.arc(mx+player.x/WORLD.w*mw,my+player.y/WORLD.h*mh,5,0,Math.PI*2);ctx.fill();
 
   if(flash>0){ctx.fillStyle="rgba(255,255,255,"+(flash*1.4)+")";ctx.fillRect(-20,-20,canvas.width+40,canvas.height+40)}
@@ -657,6 +838,144 @@ function loop(now){
 }
 updateHud();
 requestAnimationFrame(loop);
+</script>
+
+<!-- SW-AIRPLANE-MODE -->
+<style>
+#swAir{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-family:system-ui}
+#swAir button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#swAir button.on{border-color:#39ff88;color:#39ff88}
+#swAirStatus{background:rgba(10,4,20,.88);color:#d9c8ff;border:1px solid #7b2ff7;border-radius:10px;padding:4px 8px;font-size:11px;max-width:230px;text-align:right}
+#swDim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:9998;display:none}
+@media (max-height:500px){#swAir button{padding:5px 9px;font-size:11px}#swAirStatus{font-size:10px;max-width:170px}}@media (max-height:500px){.wrap{padding:4px}header{padding:2px}.tag{display:none}h1{font-size:18px}.hud{gap:4px;margin-bottom:4px}.stat{padding:2px}.stat b{font-size:13px}#game{width:min(100%,calc((100dvh - 160px)*1.6));margin:0 auto}.controls{gap:4px;margin-top:5px}button{padding:7px 2px;font-size:12px}#msg{min-height:15px;font-size:12px;margin-top:3px}.help{font-size:11px;line-height:1.3;margin:5px 2px}}
+</style>
+<div id="swDim"></div>
+<div id="swAir">
+<div id="swAirStatus">…</div>
+<button id="swSaverBtn" type="button">🔋 SAVER OFF</button>
+<button id="swAirBtn" type="button">✈️ AIRPLANE OFF</button>
+</div>
+<script>
+(function(){
+"use strict";
+var slug=(location.pathname.split('/').pop()||document.title).replace(/\.html?$/,'');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var airplane=ls('sw-airplane')==='1';
+var saver=ls('sw-saver')==='1';
+var btn=document.getElementById('swAirBtn'),sbtn=document.getElementById('swSaverBtn'),
+    status=document.getElementById('swAirStatus'),dim=document.getElementById('swDim');
+function queue(){try{return JSON.parse(ls('sw-sync-queue')||'[]')}catch(e){return[]}}
+function setQueue(q){ls('sw-sync-queue',JSON.stringify(q.slice(-100)))}
+function isOffline(){return airplane||!navigator.onLine}
+function snapshot(){
+  var hud=document.getElementById('hud'),msg=document.getElementById('msg');
+  var snap={proto:slug,t:Date.now(),hud:hud?hud.textContent.trim().slice(0,200):'',msg:msg?msg.textContent.trim().slice(0,120):''};
+  ls('sw-progress-'+slug,JSON.stringify(snap));return snap;
+}
+function render(note){
+  btn.textContent='✈️ AIRPLANE '+(airplane?'ON':'OFF');btn.className=airplane?'on':'';
+  sbtn.textContent='🔋 SAVER '+(saver?'ON · 30fps':'OFF');sbtn.className=saver?'on':'';
+  dim.style.display=saver?'block':'none';
+  var q=queue().length;
+  status.textContent=(note?note+' · ':'')+(isOffline()?'offline — progress cached on device':'online')
+    +(q?' · '+q+' action'+(q>1?'s':'')+' queued to sync':' · sync queue empty')
+    +(saver?' · battery saver on':'');
+}
+function flush(){
+  if(isOffline()){render();return}
+  var q=queue();if(!q.length){render();return}
+  ls('sw-sync-log',JSON.stringify({t:Date.now(),synced:q.length,proto:slug}));
+  setQueue([]);snapshot();
+  render('synced '+q.length+' queued action'+(q.length>1?'s':'')+' (local demo, no server yet)');
+}
+function gateHardware(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(/CAMERA|USE MY LOCATION/.test(t)){
+      if(airplane&&/CAMERA/.test(t)){
+        var vids=document.querySelectorAll('video'),live=false;
+        for(var j=0;j<vids.length;j++){var s=vids[j].srcObject;
+          if(s&&s.getTracks&&s.getTracks().some(function(tr){return tr.readyState==='live'}))live=true}
+        if(live)btns[i].click(); /* let the game turn its own camera off cleanly */
+      }
+      btns[i].disabled=airplane;
+      btns[i].title=airplane?'Off in airplane mode (battery)':'';
+    }
+  }
+}
+btn.addEventListener('click',function(){
+  airplane=!airplane;ls('sw-airplane',airplane?'1':'0');
+  if(airplane){snapshot();gateHardware();render('airplane on — camera/location off, play cached')}
+  else{gateHardware();flush()}
+});
+sbtn.addEventListener('click',function(){
+  saver=!saver;ls('sw-saver',saver?'1':'0');render(saver?'battery saver: 30fps + dim':'saver off');
+});
+/* queue player actions while offline for later sync */
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b===btn||b===sbtn)return;
+  snapshot();
+  if(isOffline()){
+    var q=queue();q.push({proto:slug,action:(b.id||b.textContent.trim().slice(0,40)),t:Date.now()});
+    setQueue(q);render();
+  }
+},true);
+window.addEventListener('offline',function(){snapshot();render('connection lost — cached')});
+window.addEventListener('online',function(){flush()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)snapshot()});
+window.addEventListener('pagehide',snapshot);
+setInterval(function(){if(!document.hidden)snapshot()},15000);
+/* adaptive fps: present 60/45/30 by frame cost, saver, or low battery.
+   Simulation always steps at a fixed 60/s (catch-up steps between presents),
+   so gameplay speed is identical at every tier and on 120Hz screens. */
+var nativeRaf=window.requestAnimationFrame.bind(window);
+var STEP=1000/60,pending=null,scheduled=false,lastPresent=0,acc=0,simTime=performance.now();
+var tier=60,battTier=60,slowFrames=0,fastFrames=0,rafId=0,stepCost=0;
+window.__swPerf={tier:60,steps:0,presents:0};
+function targetFps(){return saver?30:Math.min(tier,battTier)}
+if(navigator.getBattery){try{navigator.getBattery().then(function(b){
+  function upd(){battTier=(!b.charging&&b.level<=0.1)?24:(!b.charging&&b.level<=0.2)?30:60}
+  upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);
+}).catch(function(){})}catch(e){}}
+function tick(now){
+  scheduled=false;
+  if(!pending)return;
+  if(document.hidden){lastPresent=now;acc=0;scheduled=true;nativeRaf(tick);return}
+  var interval=1000/targetFps();
+  if(lastPresent&&now-lastPresent<interval-1){scheduled=true;nativeRaf(tick);return}
+  var elapsed=lastPresent?now-lastPresent:STEP;lastPresent=now;
+  acc+=Math.min(elapsed,250);
+  var steps=Math.floor(acc/STEP);
+  if(steps<1)steps=1;
+  if(steps>4)steps=4;
+  /* slow device: cap catch-up by measured step cost, slow-mo beats spiral */
+  while(steps>1&&stepCost*steps>26)steps--;
+  if(steps>=4)acc=0;else acc-=steps*STEP;if(acc>STEP)acc=STEP;
+  var t0=performance.now();
+  for(var i=0;i<steps;i++){var cb=pending;pending=null;if(!cb)break;
+    simTime+=STEP;cb(simTime);window.__swPerf.steps++}
+  window.__swPerf.presents++;window.__swPerf.tier=targetFps();
+  var cost=performance.now()-t0;
+  stepCost=stepCost?stepCost*0.8+(cost/Math.max(1,steps))*0.2:cost/Math.max(1,steps);
+  if(cost>14){slowFrames++;fastFrames=0}
+  else if(cost<6){fastFrames++;slowFrames=0}
+  else{slowFrames=0;fastFrames=0}
+  if(slowFrames>=45&&tier>30){tier=tier>45?45:30;slowFrames=0}
+  else if(fastFrames>=240&&tier<60){tier=tier<45?45:60;fastFrames=0}
+  if(pending&&!scheduled){scheduled=true;nativeRaf(tick)}
+}
+window.requestAnimationFrame=function(cb){pending=cb;
+  if(!scheduled){scheduled=true;nativeRaf(tick)}return ++rafId};
+window.cancelAnimationFrame=function(){pending=null};
+/* restore note from cached progress */
+var prev=null;try{prev=JSON.parse(ls('sw-progress-'+slug)||'null')}catch(e){}
+gateHardware();
+if(prev&&prev.hud)render('cached progress: '+prev.hud.slice(0,80));
+else render();
+if(!isOffline())flush();
+})();
 </script>
 </body>
 </html>
