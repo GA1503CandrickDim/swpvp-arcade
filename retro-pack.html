@@ -12,7 +12,34 @@ canvas{width:100%;aspect-ratio:1;background:#0d0618;border:2px solid #7c4dff;bor
 .dpad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px}.dpad button,.ab button{text-align:center;font-size:20px;padding:0;border-radius:14px}
 .ab{display:flex;gap:12px}.ab button{width:68px;height:68px;border-radius:50%;background:linear-gradient(145deg,#b71c1c,#4a0000);border-color:#ff5252;font-weight:900}
 .help{font-size:12px;color:#cfc4e8;text-align:center;margin-top:8px;line-height:1.5}
-</style></head><body>
+
+/* SWEEP 2026-12-23 fit fix: landscape/small-height controls stay on screen */
+body{padding:8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
+@media (max-height:520px){
+ html,body{height:100dvh;overflow:hidden}
+ body{padding-top:4px;padding-bottom:4px}
+ h1,.sub,.help{display:none}
+ #menu{grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:4px}
+ #menu button{padding:5px 4px;border-radius:8px}#menu button b{font-size:11px}#menu button small{display:none}
+ #hud{margin:2px}#msg{min-height:16px;font-size:12px}
+ canvas{width:min(96vw,calc(100dvh - 205px));margin:0 auto}
+ #pad{margin-top:5px}
+ .dpad{grid-template-columns:40px 40px 40px;grid-template-rows:40px 40px 40px}
+ .ab button{width:54px;height:54px}
+}
+@media (orientation:portrait) and (max-height:740px){
+ canvas{width:min(96vw,44dvh);margin:0 auto}
+ .dpad{grid-template-columns:46px 46px 46px;grid-template-rows:46px 46px 46px}
+ .ab button{width:60px;height:60px}
+}
+</style><style id="sw-clean-nav-css">/*sw-clean-nav*/
+.swNav{position:sticky;top:0;z-index:9999;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px 6px;background:rgba(10,4,20,.88);backdrop-filter:blur(10px);border-bottom:1px solid rgba(168,85,247,.45)}
+.swNav a{color:#fff;text-decoration:none;font:800 12px system-ui;padding:8px 12px;border:1px solid rgba(168,85,247,.6);border-radius:999px;background:rgba(26,11,46,.75)}
+.swNav a:active,.swNav a:hover{border-color:#ff2445;background:#3b0a1e}
+button{border-radius:14px!important}canvas{border-width:1px!important;box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.pill{backdrop-filter:blur(6px)}
+@media(max-height:500px){.swNav{padding:4px}.swNav a{padding:5px 9px;font-size:11px}}
+</style></head><body><nav class="swNav" aria-label="Savage Wraith"><a href="https://wraith-domain.vercel.app/">🏠 ARCADE</a><a href="https://wraith-domain.vercel.app/#games">🎮 GAMES</a><a href="https://wraith-domain.vercel.app/modular-store-prototype.html">🛒 STORE</a><a href="https://wraith-ecosystem-control.vercel.app/">💱 EXCHANGE</a><a href="https://swpvp-dsu8.vercel.app/">📺 CIAN</a></nav>
 <h1>SAVAGE <span>WRAITH</span> RETRO PACK</h1><div class="sub">10 original mini-games • mechanics inspired by the classics • our names, our art, our code</div>
 <div id="wrap"><div id="menu"></div>
 <div id="hud"><span id="title"></span><span id="score"></span><span id="lives"></span></div><div id="msg"></div>
@@ -130,4 +157,5 @@ function start(i){cur=i;score=0;lives=3;over=false;msg=games[i].desc;games[i].in
 function loop(){frame++;if(!over)games[cur].step();games[cur].draw();if(over){rect(0,190,W,100,'#000000cc');txt('GAME OVER',240,235,'#ff5252',34);txt('Tap a game or press R',240,268,'#fff',16)}
  $('score').textContent='SCORE '+score;$('lives').textContent='♥'.repeat(Math.max(0,lives));$('msg').textContent=msg;pressed={};requestAnimationFrame(loop)}
 start(0);loop();
+addEventListener('resize',()=>{frame++});addEventListener('orientationchange',()=>setTimeout(()=>{frame++},60));
 </script></body></html>

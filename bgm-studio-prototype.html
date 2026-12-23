@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SAVAGE WRAITH — BGM Studio</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0a0414;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:8px}
+h1{font-size:20px;margin:4px 0;color:#ff2a4d;letter-spacing:1px}h1 span{color:#39ff88}
+#hud{font-weight:800;color:#d9c8ff;margin:4px 0;font-size:15px}
+#msg{min-height:22px;color:#39ff88;font-weight:700;margin:4px 0}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0;align-items:center}
+button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:10px 15px;font-weight:800;font-size:15px;cursor:pointer}
+button.on{border-color:#39ff88;color:#39ff88}button:active{transform:scale(.96)}
+input[type=range]{width:min(38vw,190px);accent-color:#39ff88}
+.panel{display:none;max-width:920px;margin:0 auto}.panel.show{display:block}
+#help{color:#b9a8e8;font-size:13px;max-width:780px;margin:6px auto;line-height:1.45}
+.card{background:#120826;border:2px solid #3a1a66;border-radius:14px;padding:10px;margin:8px auto;max-width:920px}
+.big{font-size:22px;font-weight:900}.gold{color:#ffd23f}.green{color:#39ff88}.red{color:#ff2a4d}
+/* studio sequencer */
+.seqrow{display:flex;gap:3px;justify-content:center;margin:3px 0;align-items:center;overflow-x:auto}
+.seqrow .lab{width:58px;min-width:58px;font-weight:800;color:#d9c8ff;font-size:12px;text-align:right}
+.step{width:34px;height:34px;min-width:34px;border-radius:8px;border:2px solid #3a1a66;background:#0a0414;cursor:pointer;padding:0}
+.step.on{background:#7b2ff7;border-color:#39ff88}.step.now{outline:3px solid #ffd23f}
+#chordNow{font-size:26px;font-weight:900;color:#39ff88}
+/* tiles */
+#tileCanvas{width:min(94vw,460px);height:min(58dvh,520px);background:#0d0620;border:2px solid #7b2ff7;border-radius:14px;touch-action:none}
+.laneBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:460px;margin:6px auto}
+.laneBtns button{height:58px;border-radius:12px;font-size:18px}
+/* instruments */
+#keys{position:relative;height:190px;max-width:900px;margin:6px auto;touch-action:none;user-select:none}
+.wkey{position:absolute;top:0;height:100%;background:linear-gradient(#fff,#d9c8ff);border:1px solid #7b2ff7;border-radius:0 0 8px 8px;color:#160a24;font-weight:800;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:12px}
+.wkey.hit{background:linear-gradient(#39ff88,#7b2ff7);color:#fff}
+.bkey{position:absolute;top:0;height:60%;background:#160a24;border:2px solid #7b2ff7;border-radius:0 0 6px 6px;z-index:2}
+.bkey.hit{background:#ff2a4d}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:640px;margin:6px auto}
+.pad{height:78px;border-radius:16px;border:2px solid #7b2ff7;background:#160a24;font-weight:900;font-size:16px;color:#fff;cursor:pointer}
+.pad.hit{background:#7b2ff7;border-color:#39ff88}
+@media (max-height:500px){h1{font-size:16px}#tileCanvas{height:44dvh}#keys{height:120px}.pad{height:54px}button{padding:7px 11px}}
+</style><style id="sw-clean-nav-css">/*sw-clean-nav*/
+.swNav{position:sticky;top:0;z-index:9999;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px 6px;background:rgba(10,4,20,.88);backdrop-filter:blur(10px);border-bottom:1px solid rgba(168,85,247,.45)}
+.swNav a{color:#fff;text-decoration:none;font:800 12px system-ui;padding:8px 12px;border:1px solid rgba(168,85,247,.6);border-radius:999px;background:rgba(26,11,46,.75)}
+.swNav a:active,.swNav a:hover{border-color:#ff2445;background:#3b0a1e}
+button{border-radius:14px!important}canvas{border-width:1px!important;box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.pill{backdrop-filter:blur(6px)}
+@media(max-height:500px){.swNav{padding:4px}.swNav a{padding:5px 9px;font-size:11px}}
+</style></head><body><nav class="swNav" aria-label="Savage Wraith"><a href="https://wraith-domain.vercel.app/">🏠 ARCADE</a><a href="https://wraith-domain.vercel.app/#games">🎮 GAMES</a><a href="https://wraith-domain.vercel.app/modular-store-prototype.html">🛒 STORE</a><a href="https://wraith-ecosystem-control.vercel.app/">💱 EXCHANGE</a><a href="https://swpvp-dsu8.vercel.app/">📺 CIAN</a></nav>
+<h1>🎧 SAVAGE <span>BGM STUDIO</span></h1>
+<div id="hud"></div><div id="msg">Make the domain sound. Original loops only — every sound synthesized on your phone.</div>
+<div class="row">
+<button id="tabStudio" class="on">🎛️ STUDIO</button><button id="tabTiles">🎹 TILES</button><button id="tabInst">🎸 INSTRUMENTS</button><button id="bHap">📳 HAPTICS</button>
+</div>
+
+<div id="panelStudio" class="panel show">
+ <div class="card">
+  <div id="chordNow">—</div>
+  <div class="row"><button id="bPlay">▶ PLAY BGM</button><button id="bStop">⏹ STOP</button>
+  <span>BPM <b id="bpmLab">96</b></span><input id="bpm" type="range" min="60" max="160" value="96">
+  <span>🔊</span><input id="vol" type="range" min="0" max="100" value="80"></div>
+  <div class="row" id="presets"></div>
+  <div class="row" id="layers"></div>
+  <div id="seq"></div>
+  <div class="row"><button id="bRandom">🎲 RANDOMIZE</button><button id="bClearSeq">🧹 CLEAR</button><button id="bSaveSong">💾 SAVE</button><button id="bExport">⬇ EXPORT JSON</button></div>
+  <div>Tap steps to edit the loop. Piano follows the chords, bass roots, drums groove, synth sparkles. Your song saves on-device.</div>
+ </div>
+</div>
+
+<div id="panelTiles" class="panel">
+ <div class="row"><button id="bTileStart">▶ START TILES</button>
+ <button id="bTileSpeed">SPEED: NORMAL</button><button id="bEye">👁️ EYE DRILL: OFF</button></div>
+ <div id="tileHud" class="big">Score 0 · Combo 0 · Best 0</div>
+ <canvas id="tileCanvas" width="460" height="520"></canvas>
+ <div class="laneBtns"><button data-lane="0">D</button><button data-lane="1">F</button><button data-lane="2">J</button><button data-lane="3">K</button></div>
+ <div>Tap the lane (or D F J K) as the tile crosses the green line. Trains rhythm + eyes. Eye Drill flashes side dots — catch the side while you play.</div>
+</div>
+
+<div id="panelInst" class="panel">
+ <div class="card"><div class="big">🎹 Piano</div><div id="keys"></div></div>
+ <div class="card"><div class="big">🥁 Drums</div><div id="pads"></div></div>
+ <div class="card"><div class="big">🎸 Guitar chords — tap to strum</div><div class="row" id="chordBtns"></div>
+ <div class="big">🎛️ Synth — tap a note</div><div class="row" id="synthBtns"></div></div>
+</div>
+
+<div id="help">Economy: molecules 🧬 only — no ions, no real money, everything free/earnable. Sounds are synthesized live (no samples, no copied songs). BGM presets are original domain loops you can remix. Phone test is ground truth for timing/feel.</div>
+<div id="swAir"></div>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var save=lsGet('sw-bgm-studio',{mol:0,bpm:96,preset:0,pattern:null,bestTiles:0,layers:[1,1,1,1]});
+if(typeof save.mol!=='number')save.mol=0;
+var hapOn=lsGet('sw-haptics',true)!==false;
+function buzz(p){if(hapOn&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function hud(){$('hud').textContent='🧬 '+save.mol+' molecules · 🎧 BGM Studio · tiles best '+save.bestTiles}
+function earn(n,why){save.mol+=n;lsSet('sw-bgm-studio',save);hud();if(why)msg('+'+n+' 🧬 '+why)}
+/* ---------- audio ---------- */
+var AC=null,master=null;
+function audio(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();master=AC.createGain();master.gain.value=($('vol').value/100)*0.9;master.connect(AC.destination)}if(AC.state==='suspended')AC.resume();return AC}
+$('vol').addEventListener('input',function(){if(master)master.gain.value=($('vol').value/100)*0.9});
+function tone(freq,dur,type,vol,when,slideTo){var ac=audio();if(!ac)return;var t=when||ac.currentTime;var o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(freq,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);g.gain.setValueAtTime(vol||0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.02)}
+function noise(dur,vol,filterFreq,when){var ac=audio();if(!ac)return;var t=when||ac.currentTime;var len=Math.max(1,ac.sampleRate*dur),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);var s=ac.createBufferSource();s.buffer=buf;var f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=filterFreq||1800;var g=ac.createGain();g.gain.value=vol||0.3;s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+var NOTE={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+function freq(name,oct){return 440*Math.pow(2,((oct*12+NOTE[name])-57)/12)}
+function drum(kind,when){if(kind==='kick'){tone(140,0.16,'sine',0.55,when,45)}else if(kind==='snare'){noise(0.12,0.4,1900,when);tone(190,0.07,'triangle',0.2,when)}else if(kind==='hat'){noise(0.045,0.2,7000,when)}else if(kind==='clap'){noise(0.14,0.35,1300,when)}}
+/* ---------- studio ---------- */
+var PRESETS=[
+ {name:'🌅 Domain Dawn',bpm:96,chords:[['A','C','E'],['F','A','C'],['C','E','G'],['G','B','D']],roots:['A','F','C','G']},
+ {name:'🌃 Town Night',bpm:112,chords:[['D','F','A'],['A#','D','F'],['F','A','C'],['C','E','G']],roots:['D','A#','F','C']},
+ {name:'👑 Crown March',bpm:84,chords:[['E','G','B'],['C','E','G'],['G','B','D'],['D','F#','A']],roots:['E','C','G','D']}
+];
+var ROWS=[{id:'piano',lab:'🎹 Piano'},{id:'bass',lab:'🎸 Bass'},{id:'drums',lab:'🥁 Drums'},{id:'synth',lab:'🎛️ Synth'}];
+function defaultPattern(){return [
+ [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0],
+ [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],
+ [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1],
+ [0,0,1,0,0,1,0,0,0,0,1,0,0,1,0,1]]}
+var pattern=(save.pattern&&save.pattern.length===4)?save.pattern:defaultPattern();
+var layers=(save.layers&&save.layers.length===4)?save.layers:[1,1,1,1];
+var presetIdx=save.preset||0,playing=false,step=0,playTimer=null;
+$('bpm').value=save.bpm||96;$('bpmLab').textContent=$('bpm').value;
+function buildPresets(){var w=$('presets');w.innerHTML='';PRESETS.forEach(function(p,i){var b=document.createElement('button');b.textContent=p.name;if(i===presetIdx)b.className='on';b.onclick=function(){presetIdx=i;save.preset=i;$('bpm').value=p.bpm;$('bpmLab').textContent=p.bpm;save.bpm=p.bpm;lsSet('sw-bgm-studio',save);buildPresets();msg(p.name+' loaded — original domain loop. Remix it.');buzz(20)};w.appendChild(b)})}
+function buildLayers(){var w=$('layers');w.innerHTML='';ROWS.forEach(function(r,i){var b=document.createElement('button');b.textContent=(layers[i]?'🔊 ':'🔇 ')+r.lab;if(layers[i])b.className='on';b.onclick=function(){layers[i]=layers[i]?0:1;save.layers=layers;lsSet('sw-bgm-studio',save);buildLayers()};w.appendChild(b)})}
+function buildSeq(){var w=$('seq');w.innerHTML='';ROWS.forEach(function(r,ri){var row=document.createElement('div');row.className='seqrow';var lab=document.createElement('span');lab.className='lab';lab.textContent=r.lab;row.appendChild(lab);for(var s=0;s<16;s++){(function(ri,s){var b=document.createElement('button');b.className='step'+(pattern[ri][s]?' on':'');b.id='st-'+ri+'-'+s;b.setAttribute('aria-label',r.lab+' step '+(s+1));b.onclick=function(){pattern[ri][s]=pattern[ri][s]?0:1;b.className='step'+(pattern[ri][s]?' on':'');previewStep(ri,s)};row.appendChild(b)})(ri,s)}w.appendChild(row)})}
+function chordAt(s){var p=PRESETS[presetIdx];return {chord:p.chords[Math.floor(s/4)%4],root:p.roots[Math.floor(s/4)%4]}}
+function previewStep(ri,s){if(!pattern[ri][s])return;var c=chordAt(s);if(ri===0)c.chord.forEach(function(n){tone(freq(n,4),0.35,'triangle',0.16)});if(ri===1)tone(freq(c.root,2),0.3,'sine',0.4);if(ri===2)drum(s%4===0?'kick':(s%4===2?'snare':'hat'));if(ri===3)tone(freq(c.chord[s%3],5),0.22,'sawtooth',0.07)}
+function playStep(){var s=step,c=chordAt(s);$('chordNow').textContent=c.root+' · '+c.chord.join(' ');for(var ri=0;ri<4;ri++){for(var k=0;k<16;k++){var el=$('st-'+ri+'-'+k);if(el)el.classList.toggle('now',k===s)}if(layers[ri]&&pattern[ri][s])previewStep(ri,s)}if(s%4===0)buzz(8);step=(step+1)%16}
+function startBgm(){audio();if(playing)return;playing=true;step=0;$('bPlay').classList.add('on');var tick=function(){if(!playing)return;playStep();playTimer=setTimeout(tick,60000/Number($('bpm').value)/2)};tick();msg('▶ BGM playing — '+PRESETS[presetIdx].name)}
+function stopBgm(){playing=false;if(playTimer)clearTimeout(playTimer);$('bPlay').classList.remove('on');$('chordNow').textContent='—';document.querySelectorAll('.step.now').forEach(function(e){e.classList.remove('now')})}
+$('bPlay').onclick=startBgm;$('bStop').onclick=function(){stopBgm();msg('⏹ BGM stopped.')};
+$('bpm').addEventListener('input',function(){$('bpmLab').textContent=$('bpm').value;save.bpm=Number($('bpm').value);lsSet('sw-bgm-studio',save)});
+$('bRandom').onclick=function(){pattern=ROWS.map(function(r,ri){var a=[];for(var s=0;s<16;s++)a.push(Math.random()<(ri===2?0.55:0.38)?1:0);return a});buildSeq();msg('🎲 New groove rolled. Tap steps to fix what you hate.');buzz(25)};
+$('bClearSeq').onclick=function(){pattern=ROWS.map(function(){return [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]});buildSeq();msg('🧹 Loop cleared — blank canvas.')};
+$('bSaveSong').onclick=function(){save.pattern=pattern;save.layers=layers;save.preset=presetIdx;save.bpm=Number($('bpm').value);lsSet('sw-bgm-studio',save);earn(10,'song saved to the studio vault.');buzz([30,40,30])};
+$('bExport').onclick=function(){var data={title:'Savage Wraith BGM',preset:PRESETS[presetIdx].name,bpm:Number($('bpm').value),chords:PRESETS[presetIdx].chords,pattern:pattern,layers:layers};var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='savage-bgm.json';a.click();msg('⬇ Song exported as savage-bgm.json')};
+/* ---------- tiles ---------- */
+var tile={run:false,tiles:[],score:0,combo:0,hits:0,miss:0,speed:1,eye:false,eyeSide:0,eyeUntil:0,last:0,spawn:0,raf:0};
+var LANE_NOTES=[['A',4],['C',5],['E',5],['G',5]];
+function tileHud(){$('tileHud').textContent='Score '+tile.score+' · Combo '+tile.combo+' · Best '+save.bestTiles+(tile.hits+tile.miss?' · '+Math.round(100*tile.hits/(tile.hits+tile.miss))+'%':'')}
+function drawTiles(){var cv=$('tileCanvas'),x=cv.getContext('2d');var W=cv.width,H=cv.height,lw=W/4,line=H-86;x.fillStyle='#0d0620';x.fillRect(0,0,W,H);for(var i=0;i<4;i++){x.fillStyle=i%2?'#140a2e':'#100826';x.fillRect(i*lw,0,lw,H);x.strokeStyle='#3a1a66';x.strokeRect(i*lw,0,lw,H)}x.fillStyle='#39ff88';x.fillRect(0,line,W,4);tile.tiles.forEach(function(t){x.fillStyle=t.hit?'#39ff88':(t.missed?'#ff2a4d':'#7b2ff7');x.beginPath();var r=14,tx=t.lane*lw+8,ty=t.y,tw=lw-16,th=64;x.roundRect?x.roundRect(tx,ty,tw,th,r):x.rect(tx,ty,tw,th);x.fill();x.fillStyle='#fff';x.font='900 20px system-ui';x.textAlign='center';x.fillText('♪',tx+tw/2,ty+40)});if(tile.eye&&Date.now()<tile.eyeUntil){x.fillStyle='#ffd23f';x.beginPath();x.arc(tile.eyeSide?W-26:26,40,16,0,7);x.fill();x.fillStyle='#160a24';x.font='900 16px system-ui';x.fillText('👁',tile.eyeSide?W-26:26,46)}}
+function tileLoop(ts){if(!tile.run)return;var saver=lsGet('sw-saver',false);var dt=Math.min(50,ts-(tile.last||ts));tile.last=ts;tile.spawn-=dt;if(tile.spawn<=0){tile.tiles.push({lane:Math.floor(Math.random()*4),y:-70,hit:false,missed:false});tile.spawn=(620-tile.speed*90)+Math.random()*260;if(tile.eye&&Math.random()<0.3){tile.eyeSide=Math.random()<0.5?0:1;tile.eyeUntil=Date.now()+650}}var v=(0.32+tile.speed*0.13)*dt;tile.tiles.forEach(function(t){t.y+=v;if(!t.hit&&!t.missed&&t.y>520-70){t.missed=true;tile.miss++;tile.combo=0;msg('Miss — eyes up, next tile.');buzz(60);tileHud()}});tile.tiles=tile.tiles.filter(function(t){return t.y<560});drawTiles();tile.raf=requestAnimationFrame(tileLoop)}
+function hitLane(lane){audio();var line=520-86,best=null,bd=1e9;tile.tiles.forEach(function(t){if(t.lane===lane&&!t.hit&&!t.missed){var d=Math.abs((t.y+32)-line);if(d<bd){bd=d;best=t}}});tone(freq(LANE_NOTES[lane][0],LANE_NOTES[lane][1]),0.3,'triangle',0.25);if(best&&bd<74){best.hit=true;tile.hits++;tile.combo++;var pts=bd<26?30:(bd<48?20:10);tile.score+=pts;msg((bd<26?'PERFECT ':'Good ')+'+'+pts+' · combo '+tile.combo);buzz(18);if(tile.combo>0&&tile.combo%10===0)earn(15,'10-tile combo!')}else if(tile.run){tile.combo=0;msg('Off beat — wait for the green line.');buzz(45)}tileHud();drawTiles()}
+$('bTileStart').onclick=function(){audio();tile.run=!tile.run;$('bTileStart').textContent=tile.run?'⏹ STOP TILES':'▶ START TILES';$('bTileStart').classList.toggle('on',tile.run);if(tile.run){tile.tiles=[];tile.score=0;tile.combo=0;tile.hits=0;tile.miss=0;tile.last=0;tile.spawn=0;tileHud();tile.raf=requestAnimationFrame(tileLoop);msg('🎹 Tiles falling — tap on the green line.')}else{cancelAnimationFrame(tile.raf);if(tile.score>save.bestTiles){save.bestTiles=tile.score;lsSet('sw-bgm-studio',save);hud()}var pay=Math.floor(tile.score/50);if(pay>0)earn(pay,'tiles session paid out.');tileHud()}};
+$('bTileSpeed').onclick=function(){tile.speed=(tile.speed+1)%3;$('bTileSpeed').textContent='SPEED: '+['SLOW','NORMAL','FAST'][tile.speed]};
+$('bEye').onclick=function(){tile.eye=!tile.eye;$('bEye').textContent='👁️ EYE DRILL: '+(tile.eye?'ON':'OFF');$('bEye').classList.toggle('on',tile.eye);msg(tile.eye?'Eye drill on — catch the gold side dot with your eyes, keep tapping tiles.':'Eye drill off.')};
+document.querySelectorAll('.laneBtns button').forEach(function(b){b.addEventListener('pointerdown',function(e){e.preventDefault();hitLane(Number(b.getAttribute('data-lane')))})});
+$('tileCanvas').addEventListener('pointerdown',function(e){var r=e.target.getBoundingClientRect();hitLane(Math.min(3,Math.floor((e.clientX-r.left)/r.width*4)))});
+/* ---------- instruments ---------- */
+function buildKeys(){var w=$('keys');w.innerHTML='';var whites=['C','D','E','F','G','A','B','C'],blacks=[['C#',0],['D#',1],null,['F#',3],['G#',4],['A#',5],null];whites.forEach(function(n,i){var oct=i===7?5:4;var b=document.createElement('div');b.className='wkey';b.style.left=(i*12.5)+'%';b.style.width='12.5%';b.textContent=n;b.addEventListener('pointerdown',function(){tone(freq(n,oct),0.7,'triangle',0.28);b.classList.add('hit');buzz(12);setTimeout(function(){b.classList.remove('hit')},180)});w.appendChild(b)});blacks.forEach(function(bl){if(!bl)return;var b=document.createElement('div');b.className='bkey';b.style.left=((bl[1]+1)*12.5-3.6)+'%';b.style.width='7.2%';b.addEventListener('pointerdown',function(e){e.stopPropagation();tone(freq(bl[0],4),0.7,'triangle',0.28);b.classList.add('hit');buzz(12);setTimeout(function(){b.classList.remove('hit')},180)});w.appendChild(b)})}
+function buildPads(){var w=$('pads');w.innerHTML='';[['kick','🦶 KICK'],['snare','🥁 SNARE'],['hat','🎩 HAT'],['clap','👏 CLAP']].forEach(function(p){var b=document.createElement('button');b.className='pad';b.textContent=p[1];b.onclick=function(){drum(p[0]);b.classList.add('hit');buzz(20);setTimeout(function(){b.classList.remove('hit')},140)};w.appendChild(b)})}
+function buildChords(){var w=$('chordBtns');w.innerHTML='';[['Em',['E','G','B']],['G',['G','B','D']],['C',['C','E','G']],['D',['D','F#','A']],['Am',['A','C','E']],['F',['F','A','C']]].forEach(function(c){var b=document.createElement('button');b.textContent='🎸 '+c[0];b.onclick=function(){c[1].forEach(function(n,i){setTimeout(function(){tone(freq(n,3),0.8,'sawtooth',0.09)},i*55)});buzz(20)};w.appendChild(b)});var s=$('synthBtns');s.innerHTML='';['A','C','D','E','G','A'].forEach(function(n,i){var b=document.createElement('button');b.textContent='🎛️ '+n;b.onclick=function(){tone(freq(n,i===5?5:4),0.5,'sawtooth',0.1);tone(freq(n,i===5?5:4)*1.005,0.5,'square',0.05);buzz(12)};s.appendChild(b)})}
+/* ---------- tabs / keys / haptics ---------- */
+function showTab(name){['Studio','Tiles','Inst'].forEach(function(t){$('panel'+t).classList.toggle('show',t===name);$('tab'+t).classList.toggle('on',t===name)});if(name==='Tiles')drawTiles()}
+$('tabStudio').onclick=function(){showTab('Studio')};$('tabTiles').onclick=function(){showTab('Tiles')};$('tabInst').onclick=function(){showTab('Inst')};
+function hapBtn(){$('bHap').textContent=hapOn?'📳 HAPTICS ON':'📳 HAPTICS OFF';$('bHap').classList.toggle('on',hapOn)}
+$('bHap').onclick=function(){hapOn=!hapOn;lsSet('sw-haptics',hapOn);hapBtn();if(hapOn)buzz(30);else if(navigator.vibrate)navigator.vibrate(0)};
+document.addEventListener('keydown',function(e){var k=e.key.toLowerCase();var lanes={d:0,f:1,j:2,k:3};if(k in lanes&&$('panelTiles').classList.contains('show'))hitLane(lanes[k]);if(k===' '){e.preventDefault();playing?stopBgm():startBgm()}});
+buildPresets();buildLayers();buildSeq();buildKeys();buildPads();buildChords();hapBtn();hud();tileHud();drawTiles();
+window.__swBgm={pattern:function(){return pattern},tile:tile,hitLane:hitLane,startBgm:startBgm,stopBgm:stopBgm,save:function(){return save}};
+</script>
+<script>
+/* shared airplane / saver module (same keys as other prototypes) */
+(function(){var air=lsGet('sw-airplane',false),saver=lsGet('sw-saver',false);
+var w=$('swAir');w.innerHTML='<div class="row"><button id="swAirBtn"></button><button id="swSaverBtn"></button><span id="swAirStatus"></span></div>';
+function paint(){$('swAirBtn').textContent=air?'✈️ AIRPLANE ON':'✈️ AIRPLANE OFF';$('swAirBtn').classList.toggle('on',!!air);$('swSaverBtn').textContent=saver?'🔋 SAVER ON':'🔋 SAVER OFF';$('swSaverBtn').classList.toggle('on',!!saver);$('swAirStatus').textContent=(navigator.onLine?'🌐 online':'📴 offline')+(air?' · airplane: local only':'')}
+$('swAirBtn').onclick=function(){air=!air;lsSet('sw-airplane',air);paint();msg(air?'✈️ Airplane on — studio runs fully local, progress cached.':'✈️ Airplane off.')};
+$('swSaverBtn').onclick=function(){saver=!saver;lsSet('sw-saver',saver);paint();msg(saver?'🔋 Saver on — lighter animation.':'🔋 Saver off.')};
+window.addEventListener('online',paint);window.addEventListener('offline',paint);
+setInterval(function(){lsSet('sw-progress-bgm-studio',{mol:save.mol,bestTiles:save.bestTiles,at:Date.now()})},15000);
+paint();})();
+</script>
+</body></html>

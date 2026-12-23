@@ -1,4 +1,102 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SWPVP ARCADE — ONE GAME</title><meta name="theme-color" content="#000000"><meta name="description" content="SWPVP ARCADE — one game. Walk, dig, build, explore, fight, loot. Your house is home base; head out to Fight, Stand+Brawl and more — one save, one currency. Original games by Savage Wraith."><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SWPVP ARCADE — ONE GAME</title><script>/* SW core upgrade 2026-12-23: adaptive FPS governor + saver/airplane (shared keys with prototypes). Single-callback presents: dt games keep real speed; saver/load caps present rate only. */
+(function(){if(window.__swPerf)return;var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window);
+var saver=false,air=false;try{saver=localStorage.getItem('sw-saver')==='1';air=localStorage.getItem('sw-airplane')==='1';}catch(e){}
+var tier=60,expensive=0,cheap=0,lastPresent=0,presents=0,battCap=60;
+function cap(){return Math.min(tier,saver?30:60,battCap);}
+window.__swPerf={get tier(){return cap();},get presents(){return presents;},get saver(){return saver;},get airplane(){return air;}};
+window.requestAnimationFrame=function(cb){var id=raf(function(t){var interval=1000/cap();
+ if(t-lastPresent<interval-1){id=raf(arguments.callee);return;}
+ lastPresent=t;presents++;var s=performance.now();cb(t);var cost=performance.now()-s;
+ if(cost>14){expensive++;cheap=0;if(expensive>=45){tier=tier>45?45:30;expensive=0;}}
+ else if(cost<6){cheap++;expensive=0;if(cheap>=240&&tier<60){tier=tier<45?45:60;cheap=0;}}});
+ return id;};
+window.cancelAnimationFrame=function(id){caf(id);};
+if(navigator.getBattery)navigator.getBattery().then(function(b){function u(){battCap=(!b.charging&&b.level<=0.10)?24:(!b.charging&&b.level<=0.20)?30:60;}u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u);}).catch(function(){});
+function ui(){var w=document.createElement('div');w.id='sw-perf-ui';w.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;display:flex;gap:6px';
+ function btn(label,key,get,set){var b=document.createElement('button');b.type='button';b.style.cssText='background:#14081f;color:#fff;border:1px solid #7c3aed;border-radius:999px;padding:6px 10px;font:12px system-ui';
+  function paint(){b.textContent=label+(get()?' ON':' OFF');b.setAttribute('aria-pressed',String(get()));}
+  b.onclick=function(){set(!get());try{localStorage.setItem(key,get()?'1':'0');}catch(e){}paint();};paint();w.appendChild(b);}
+ btn('🔋 SAVER','sw-saver',function(){return saver;},function(v){saver=v;});
+ btn('✈️ AIRPLANE','sw-airplane',function(){return air;},function(v){air=v;});
+ document.body.appendChild(w);}
+if(document.body)ui();else document.addEventListener('DOMContentLoaded',ui);})();
+</script><script>/* SW gyro options for brawl modes 2026-12-23 (disk staged core, NOT shipped):
+   VANIX FIGHT / 3V3 / 6V6 MOBA / SHOWDOWN / WAVES all run wraith-survival.html
+   in #gameFrame. Hub listens to deviceorientation itself (frame needs no
+   sensor permission) and bridges tilt -> the game's own key bindings
+   (ArrowLeft/Right move, ArrowUp jump, ArrowDown down) as edge-triggered
+   keydown/keyup, so touch/D-pad controls stay untouched and additive.
+   Default OFF (opt-in). Settings persist same-origin (sw-gyro*) so the game
+   page can also read them directly after the ship batch; state is also
+   postMessaged for a future in-game receiver. All held keys are released on
+   disable, frame change, blur, and tab-hide — gyro can never stick a key. */
+(function(){if(window.__swGyro)return;
+var on=false,invert=false,sens='med',base=null,held={};
+try{on=localStorage.getItem('sw-gyro')==='1';invert=localStorage.getItem('sw-gyro-invert')==='1';
+ sens=localStorage.getItem('sw-gyro-sens')||'med';}catch(e){}
+if(sens!=='low'&&sens!=='med'&&sens!=='high')sens='med';
+var DEAD={low:14,med:9,high:5};
+function save(){try{localStorage.setItem('sw-gyro',on?'1':'0');
+ localStorage.setItem('sw-gyro-invert',invert?'1':'0');
+ localStorage.setItem('sw-gyro-sens',sens);}catch(e){}}
+function frame(){return document.getElementById('gameFrame');}
+function isBrawl(){var f=frame();if(!f)return false;
+ var src='';try{src=f.getAttribute('src')||'';}catch(e){}
+ return src.indexOf('wraith-survival.html')!==-1;}
+function dispatch(code,down){var f=frame();if(!f||!f.contentWindow)return;
+ try{var ev=new f.contentWindow.KeyboardEvent(down?'keydown':'keyup',
+  {code:code,key:code,bubbles:true,cancelable:true});
+  f.contentWindow.document.dispatchEvent(ev);}catch(e){}
+ try{f.contentWindow.postMessage({type:'sw-gyro-key',code:code,down:down},window.location.origin);}catch(e){}}
+function setKey(code,want){if(!!held[code]===want)return;held[code]=want;dispatch(code,want);}
+function releaseAll(){for(var c in held)if(held[c])setKey(c,false);}
+window.__swGyro={get on(){return on;},get sens(){return sens;},
+ get invert(){return invert;},get held(){var h=[];for(var c in held)if(held[c])h.push(c);return h;},
+ recenter:function(){base=null;}};
+function onOrient(ev){if(!on||ev.gamma===null||ev.beta===null)return;
+ if(!isBrawl()){releaseAll();return;}
+ if(!base){base={g:ev.gamma,b:ev.beta};return;}
+ var dg=ev.gamma-base.g,db=ev.beta-base.b;
+ var ang=0;try{ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;}catch(e){}
+ var x,y; /* x: tilt right +, y: tilt toward player + (down/block side) */
+ if(ang===90){x=-db;y=-dg;}else if(ang===-90||ang===270){x=db;y=dg;}
+ else if(ang===180){x=-dg;y=-db;}else{x=dg;y=db;}
+ if(invert){x=-x;y=-y;}
+ var d=DEAD[sens];
+ setKey('ArrowRight',x>d);setKey('ArrowLeft',x<-d);
+ setKey('ArrowDown',y>d);setKey('ArrowUp',y<-d);}
+window.addEventListener('deviceorientation',onOrient);
+window.addEventListener('blur',releaseAll);
+document.addEventListener('visibilitychange',function(){if(document.hidden)releaseAll();});
+function ui(){var w=document.createElement('div');w.id='sw-gyro-ui';
+ w.style.cssText='position:fixed;left:8px;bottom:46px;z-index:9999;display:none;gap:6px;flex-wrap:wrap;max-width:92vw';
+ function btn(){var b=document.createElement('button');b.type='button';
+  b.style.cssText='background:#14081f;color:#fff;border:1px solid #7c3aed;border-radius:999px;padding:6px 10px;font:12px system-ui';
+  w.appendChild(b);return b;}
+ var bOn=btn(),bSens=btn(),bInv=btn(),bCen=btn();
+ function paint(){bOn.textContent='🧭 GYRO '+(on?'ON':'OFF');
+  bOn.setAttribute('aria-pressed',String(on));
+  bSens.textContent='SENS '+sens.toUpperCase();
+  bInv.textContent='INVERT '+(invert?'ON':'OFF');
+  bInv.setAttribute('aria-pressed',String(invert));
+  bCen.textContent='◎ CENTER';}
+ bOn.onclick=function(){if(on){on=false;base=null;releaseAll();save();paint();return;}
+  function go(){on=true;base=null;save();paint();}
+  if(typeof DeviceOrientationEvent!=='undefined'&&
+     typeof DeviceOrientationEvent.requestPermission==='function'){
+   DeviceOrientationEvent.requestPermission().then(function(r){
+    if(r==='granted')go();else{bOn.textContent='🧭 NO GYRO';}}).catch(function(){bOn.textContent='🧭 NO GYRO';});
+  }else go();};
+ bSens.onclick=function(){sens=sens==='low'?'med':sens==='med'?'high':'low';save();paint();};
+ bInv.onclick=function(){invert=!invert;releaseAll();save();paint();};
+ bCen.onclick=function(){base=null;releaseAll();};
+ paint();document.body.appendChild(w);
+ function vis(){var show=isBrawl();w.style.display=show?'flex':'none';
+  if(!show)releaseAll();}
+ vis();setInterval(vis,800);
+ var f=frame();if(f)f.addEventListener('load',function(){releaseAll();base=null;vis();});}
+if(document.body)ui();else document.addEventListener('DOMContentLoaded',ui);})();
+</script><meta name="theme-color" content="#000000"><meta name="description" content="SWPVP ARCADE — one game. Walk, dig, build, explore, fight, loot. Your house is home base; head out to Fight, Stand+Brawl and more — one save, one currency. Original games by Savage Wraith."><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -332,10 +430,17 @@ body:not(.tavern-view) #tavern-section{display:none}
 .sg-status.in-game{border-color:rgba(57,255,106,.7);color:#39ff6a;box-shadow:0 0 10px rgba(57,255,106,.25)}
 .sg-item-desc{color:#cfcfcf;font-size:13px;line-height:1.55;margin:0}
 .sg-item-credit{color:#888;font-size:11px;margin:8px 0 0;letter-spacing:.5px}
-</style></head><body>
+</style><style id="sw-clean-nav-css">/*sw-clean-nav*/
+.swNav{position:sticky;top:0;z-index:9999;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px 6px;background:rgba(10,4,20,.88);backdrop-filter:blur(10px);border-bottom:1px solid rgba(168,85,247,.45)}
+.swNav a{color:#fff;text-decoration:none;font:800 12px system-ui;padding:8px 12px;border:1px solid rgba(168,85,247,.6);border-radius:999px;background:rgba(26,11,46,.75)}
+.swNav a:active,.swNav a:hover{border-color:#ff2445;background:#3b0a1e}
+button{border-radius:14px!important}canvas{border-width:1px!important;box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.pill{backdrop-filter:blur(6px)}
+@media(max-height:500px){.swNav{padding:4px}.swNav a{padding:5px 9px;font-size:11px}}
+</style></head><body><nav class="swNav" aria-label="Savage Wraith"><a href="https://wraith-domain.vercel.app/">🏠 ARCADE</a><a href="https://wraith-domain.vercel.app/#games">🎮 GAMES</a><a href="https://wraith-domain.vercel.app/modular-store-prototype.html">🛒 STORE</a><a href="https://wraith-ecosystem-control.vercel.app/">💱 EXCHANGE</a><a href="https://swpvp-dsu8.vercel.app/">📺 CIAN</a></nav>
 <canvas id="matrix"></canvas>
 <div id="topbar"><div class="modeName" id="modeName">SWPVP ARCADE</div><button class="menuBtn" id="modesBtn" type="button">☰ MODES</button><button class="topGameBtn" id="topPause" type="button">❚❚ PAUSE</button><button class="topGameBtn exit" id="topExit" type="button">✕ EXIT</button><span class="wallet" id="topWallet"></span><span data-swvp-auth></span></div>
-<div id="player"><iframe id="gameFrame" title="SWPVP game" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allow="autoplay; gamepad; microphone; fullscreen" allowfullscreen></iframe><div id="loading"><div class="spin"></div><div id="loadingTxt">LOADING…</div><div class="sub">One moment — the game is starting.</div></div></div>
+<div id="player"><iframe id="gameFrame" title="SWPVP game" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allow="autoplay; gamepad; microphone; fullscreen; gyroscope; accelerometer" allowfullscreen></iframe><div id="loading"><div class="spin"></div><div id="loadingTxt">LOADING…</div><div class="sub">One moment — the game is starting.</div></div></div>
 <div id="exitGuard" role="dialog" aria-modal="true" aria-label="Exit game?"><div class="eg-box"><div class="eg-t">EXIT?</div><div class="eg-s">Your progress is saved.</div><div class="eg-btns"><button type="button" id="egExit">EXIT</button><button type="button" id="egStay">STAY</button></div></div></div>
 <div id="orientHint" role="status"><span id="orientHintText">🔄 ROTATE YOUR DEVICE</span><button class="oh-x" id="orientHintX" type="button" aria-label="Dismiss">✕</button></div>
 <aside id="dashSide" aria-label="Dashboard navigation">
@@ -363,7 +468,7 @@ body:not(.tavern-view) #tavern-section{display:none}
 <div class="dash-search"><input id="dashSearch" type="search" placeholder="Search games + fighters..." autocomplete="off" aria-label="Search games"></div>
 <p class="floor-sub">SWIPE TO PICK · FREE TO PLAY</p>
 <section id="gamesGrid" aria-label="Arcade floor">
-<h2 class="grp">ARCADE FLOOR · 20 GAMES</h2>
+<h2 class="grp">ARCADE FLOOR · 22 GAMES</h2>
 <div class="grid">
 <button type="button" class="game town" data-mode="town" data-search="wraith town gta drive missions empire open world vanix fight 1v1 2v2 3v3 showdown moba arcade"><span class="i">🏙️</span><span class="t">WRAITH TOWN</span><span class="b" data-best="town">🏆 BEST: —</span><span class="b" data-plays="town">▶ PLAYS: —</span></button>
 <button type="button" class="game delve" data-mode="delve" data-search="delve dungeon crawl dig loot survive"><span class="i">⛏️</span><span class="t">DELVE</span><span class="b" data-best="delve">🏆 BEST: —</span><span class="b" data-plays="delve">▶ PLAYS: —</span></button>
@@ -393,6 +498,8 @@ body:not(.tavern-view) #tavern-section{display:none}
 <button type="button" class="game" data-mode="modular" data-search="modular store phone pc console parts upgrade prototype"><span class="i">🔧</span><span class="t">MODULAR STORE</span><span class="b" data-best="modular">🏆 BEST: —</span><span class="b" data-plays="modular">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="sports" data-search="pool ping pong golf sports phone sensors prototype"><span class="i">🎱</span><span class="t">SPORTS PACK</span><span class="b" data-best="sports">🏆 BEST: —</span><span class="b" data-plays="sports">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="fpsmmo" data-search="fps mmorpg town quests classes cars racing garage prototype"><span class="i">🏙️</span><span class="t">FPS MMORPG</span><span class="b" data-best="fpsmmo">🏆 BEST: —</span><span class="b" data-plays="fpsmmo">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="instruments" data-search="piano guitar drums synth instruments music prototype"><span class="i">🎹</span><span class="t">INSTRUMENTS</span><span class="b" data-best="instruments">🏆 BEST: —</span><span class="b" data-plays="instruments">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="bgmstudio" data-search="bgm studio rhythm tiles music beats prototype"><span class="i">🎛️</span><span class="t">BGM STUDIO</span><span class="b" data-best="bgmstudio">🏆 BEST: —</span><span class="b" data-plays="bgmstudio">▶ PLAYS: —</span></button>
 <a class="game" href="productivity.html" data-search="brain gym focus lab reaction math memory word puzzle productivity timer tasks"> <span class="i">🧠</span><span class="t">BRAIN GYM + FOCUS</span></a>
 <a class="game guide" data-mode="guide" href="guide.html" data-search="guide wiki how to play help manual economy tavern exchange wallet ion"><span class="i">📖</span><span class="t">GUIDE &amp; WIKI</span></a>
 </div>
@@ -531,12 +638,14 @@ var CARDMAP = {
   "modular": {"file": "modular-store-prototype.html", "go": null},
   "sports": {"file": "real-life-sports-pack.html", "go": null},
   "fpsmmo": {"file": "fps-mmorpg-prototype.html", "go": null},
+  "instruments": {"file": "instruments-prototype.html", "go": null},
+  "bgmstudio": {"file": "bgm-studio-prototype.html", "go": null},
   "defense": {"page": "wraith-defense.html"},
   "tavern": {"page": "tavern.html"},
   "worldpet": {"page": "wraith-pet.html"},
   "worlddefense": {"page": "wraith-defense.html"}
 };
-var MODE_TITLES = {"pet":"YOUR HOUSE — WAKE UP AT HOME","delve":"DIG DOWN — DELVE","worldpet":"PET — AT HOME","worlddefense":"DEFENSE GATE","fight":"VANIX FIGHT","survival":"VANIX FIGHT","town":"WRAITH TOWN — GTA × SAVAGE WRAITH","moba":"WRAITH MOBA — 6V6","showdown":"SHOWDOWN FPS","dino":"DINO RUN","pinball":"PINBALL","flap":"WRAITH WINGS","serpent":"WRAITH SERPENT","cards":"WRAITH CARDS","sav":"SAV","slimeball":"SLIMEBALL","slice":"WRAITH SLICE","tetris":"TETRIS","invader":"STAR INVADER","retro":"RETRO PACK 10","phonemorph":"PHONE MORPH","townlook":"TOWN LOOK + TRAIN","cyborg":"CYBORG LIVING","blocks":"LIVING BLOCKS","wavedef":"WAVE DEFENSE","argun":"AR GUN","realityvote":"REALITY VOTE","markethub":"MARKET HUB","modular":"MODULAR STORE","sports":"SPORTS PACK","fpsmmo":"FPS MMORPG + CARS","defense":"WRAITH DEFENSE","waves":"WAVES — HOLD THE ARENA","tavern":"THE TAVERN"};
+var MODE_TITLES = {"pet":"YOUR HOUSE — WAKE UP AT HOME","delve":"DIG DOWN — DELVE","worldpet":"PET — AT HOME","worlddefense":"DEFENSE GATE","fight":"VANIX FIGHT","survival":"VANIX FIGHT","town":"WRAITH TOWN — GTA × SAVAGE WRAITH","moba":"WRAITH MOBA — 6V6","showdown":"SHOWDOWN FPS","dino":"DINO RUN","pinball":"PINBALL","flap":"WRAITH WINGS","serpent":"WRAITH SERPENT","cards":"WRAITH CARDS","sav":"SAV","slimeball":"SLIMEBALL","slice":"WRAITH SLICE","tetris":"TETRIS","invader":"STAR INVADER","retro":"RETRO PACK 10","phonemorph":"PHONE MORPH","townlook":"TOWN LOOK + TRAIN","cyborg":"CYBORG LIVING","blocks":"LIVING BLOCKS","wavedef":"WAVE DEFENSE","argun":"AR GUN","realityvote":"REALITY VOTE","markethub":"MARKET HUB","modular":"MODULAR STORE","sports":"SPORTS PACK","fpsmmo":"FPS MMORPG + CARS","instruments":"INSTRUMENTS","bgmstudio":"BGM STUDIO","defense":"WRAITH DEFENSE","waves":"WAVES — HOLD THE ARENA","tavern":"THE TAVERN"};
 /* ===== PER-GAME ORIENTATION LOCK (Cee 2026-11-04) — BEGIN ==============================================
    Insert after the MODE_TITLES line (line 133), before walletText (line 134).
    Hook 1: in playMode, insert `orientLock(id);` between
@@ -2650,14 +2759,14 @@ body.playing #swDock{display:none}
 #swDock button,#swDock #arc-quality-toggle{position:static!important;min-height:44px!important;padding:8px 12px!important;font-size:13px!important;white-space:nowrap;border-radius:999px!important;box-shadow:none!important}
 #swDock #arc-quality-widget{position:static!important}
 /* panels/menus open above the dock, not under it */
-#swBondPanel,#swFundPanel,#swSpinPanel{bottom:calc(82px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 110px)}
+#swBondPanel,#swFundPanel,#swSpinPanel,#swCianPanel{bottom:calc(82px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 110px)}
 #swFusionPanel,#swRankPanel{bottom:calc(82px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 110px)}
 #arc-quality-menu{position:fixed!important;right:max(10px,env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));z-index:2147483001}
 </style>
 <script id="swvp-dock-nav-js">
 (function(){
 "use strict";
-var IDS=["huntBtn","swSpinBtn","swFusionBtn","swBondBtn","swFundBtn","swRankBtn","beatSquadBtn","arc-quality-widget"];
+var IDS=["huntBtn","swCianBtn","swSpinBtn","swFusionBtn","swBondBtn","swFundBtn","swRankBtn","beatSquadBtn","arc-quality-widget"];
 function dock(){
  if(!document.body)return false;
  var bar=document.getElementById("swDock");
@@ -2672,5 +2781,241 @@ function init(){dock();/* late-created buttons (rank/fusion/quality) get docked 
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 window.__swDock={dock:dock,ids:IDS.slice()};
 })();
+</script>
+<!-- cian-episode-rewards-2026-12-23 additive: disk-only, ship tap Cee's.
+     Spec: cian-episode-reward-redemption-spec-2026-12-22.md. Only AIRED
+     episodes' words ship in client JS (Ep21/22 live Dec 19/20); future
+     hooks stay off-device. PRE-SHIP CHECK: confirm posted Ep21/Ep22 clips
+     actually carry these words before promising; else start at Ep23.
+     Play-only: molecules / atoms-pending / hunt shard / stamp. No ions
+     ever, no characters, no power. Codes never expire, no-lockout. -->
+<style id="swvp-cian-rewards-css">
+#swCianBtn{position:fixed;left:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:9998;background:#160a24;color:#fff;border:2px solid #e1062c;border-radius:999px;padding:12px 16px;font-weight:900;box-shadow:0 0 18px rgba(225,6,44,.45);cursor:pointer}
+#swCianPanel{position:fixed;inset:auto 12px calc(82px + env(safe-area-inset-bottom)) 12px;z-index:9999;max-width:520px;margin:auto;background:linear-gradient(160deg,#12071f,#1d0b2e 55%,#2a0a12);color:#fff;border:2px solid #7b2ff7;border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.65);font-family:system-ui,sans-serif;max-height:calc(100dvh - 110px);overflow:auto;text-align:center}
+#swCianPanel[hidden]{display:none}
+#swCianPanel h2{margin:0 0 4px;font-size:24px;letter-spacing:.05em}#swCianPanel h2 b{color:#e1062c}#swCianPanel h2 i{color:#7b2ff7;font-style:normal}
+#swCianPanel small{color:#d8ccff;line-height:1.45}
+.swCianRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#swCianInput{flex:1;min-width:170px;border-radius:12px;border:2px solid #7b2ff7;padding:12px;background:#0d0618;color:#fff;font-weight:800;letter-spacing:.08em;text-transform:uppercase;min-height:48px;box-sizing:border-box}
+.swCianRow button{background:linear-gradient(90deg,#e1062c,#7b2ff7);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-weight:900;cursor:pointer;min-height:48px}
+.swCianRow button.plain{background:#fff;color:#160a24}
+#swCianOut{min-height:48px;margin-top:12px;font-size:18px;font-weight:800;border-radius:14px;padding:10px}
+#swCianOut small{display:block;font-size:13px;font-weight:400;opacity:.85;margin-top:3px}
+#swCianOut.win{box-shadow:0 0 0 2px #39ff88,0 0 26px rgba(57,255,136,.55)}
+#swCianClaimed{font-size:13px;color:#efe9ff;margin-top:8px;line-height:1.5}
+</style>
+<button id="swCianBtn" type="button">📺 EPISODE WORD</button>
+<section id="swCianPanel" hidden aria-label="CIAN episode word rewards">
+<h2>EPISODE <b>WORD</b> <i>REWARD</i></h2>
+<small>Watched CIAN? Type the word from the episode — it deals a random play-only reward in a different game. Once per word, codes never expire, characters stay free. Nothing cashes out.</small>
+<div class="swCianRow">
+<input id="swCianInput" maxlength="24" placeholder="EPISODE WORD" autocomplete="off" autocapitalize="characters" aria-label="Episode word">
+<button id="swCianGo" type="button">REDEEM</button>
+</div>
+<div id="swCianOut" role="status"></div>
+<div id="swCianClaimed"></div>
+<div class="swCianRow">
+<button id="swCianClaim" type="button" class="plain" hidden>CLAIM PENDING ATOMS</button>
+<button id="swCianClose" type="button" class="plain">✕ CLOSE</button>
+</div>
+</section>
+<script id="swvp-cian-rewards-js">
+(function(){
+'use strict';
+var KEY='wraith_cian_rewards_v1',HUNT_KEY='wraith_hunt_v1';
+/* AIRED episodes only. Add a code in the same ship batch its episode
+   posts — never ahead. Flavor = the game the reward is dealt in. */
+var CODES={
+ KNEEL2:{ep:21,game:'MOBA'},
+ WILDCARD:{ep:22,game:'TAVERN'}
+};
+function el(id){return document.getElementById(id);}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(s&&s.v===1&&s.claimed)return s;}catch(e){}
+ return{v:1,claimed:{},pendingAtoms:0};}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+function huntLoad(){try{var s=JSON.parse(localStorage.getItem(HUNT_KEY)||'null');
+ if(s&&s.v===1)return s;}catch(e){}
+ var wk='';try{if(window.WraithHunt&&WraithHunt.weekId)wk=WraithHunt.weekId();}catch(e){}
+ return{v:1,week:wk,progress:{},claimed:{},shards:0,cosmetics:[],rerunSeen:[]};}
+function huntSave(s){try{localStorage.setItem(HUNT_KEY,JSON.stringify(s));}catch(e){}}
+function molecules(){try{var c=parseFloat(localStorage.getItem('wraith_coins'));
+ return isFinite(c)&&c>0?Math.floor(c):0;}catch(e){return 0;}}
+function addMolecules(n){var v=molecules()+n;
+ try{localStorage.setItem('wraith_coins',String(v));}catch(e){}return v;}
+function addShard(){var h=huntLoad();
+ h.shards=Math.max(0,Math.floor(h.shards||0)+1);huntSave(h);return h.shards;}
+function addStamp(ep){var h=huntLoad(),id='cian_ep'+ep+'_stamp';
+ if(!Array.isArray(h.cosmetics))h.cosmetics=[];
+ if(h.cosmetics.indexOf(id)<0)h.cosmetics.push(id);
+ huntSave(h);return id;}
+/* Same atom adapter as Winter Spin: cloud wallet (ion_wallets, ions
+   field = atoms). Unlinked never mints locally — atoms bank pending.
+   Ions are never granted by any game. */
+function atomAdapter(){
+ if(typeof window!=='undefined'&&window.__swCianAtomAdapter)return window.__swCianAtomAdapter;
+ if(typeof window!=='undefined'&&window.__swSpinAtomAdapter)return window.__swSpinAtomAdapter;
+ var uid=null;try{if(window.__atomWallet)uid=window.__atomWallet.uid;}catch(e){}
+ if(!uid||typeof firebase==='undefined'||!firebase||!firebase.firestore)return null;
+ var db;try{db=firebase.firestore();}catch(e){return null;}
+ var code='';try{code=localStorage.getItem('wraith_ion_code_v1')||'';}catch(e){}
+ return{credit:function(n){
+  var ref=db.collection('ion_wallets').doc(uid);
+  return db.runTransaction(function(t){return t.get(ref).then(function(doc){
+   if(!doc.exists)throw new Error('no-wallet');
+   var d=doc.data()||{},bal=(typeof d.ions==='number')?d.ions:0;
+   t.update(ref,{ions:bal+n,code:code,ts:Date.now()});
+   return bal+n;});}).then(function(){return true;});
+ }};
+}
+function creditAtoms(n){
+ var ad=atomAdapter();
+ if(!ad){var s=load();s.pendingAtoms=(s.pendingAtoms||0)+n;save(s);
+  return Promise.resolve('pending');}
+ return ad.credit(n).then(function(){return 'credited';}).catch(function(){
+  var s=load();s.pendingAtoms=(s.pendingAtoms||0)+n;save(s);return 'pending';});
+}
+function claimPending(){
+ var s=load(),n=s.pendingAtoms||0,ad=atomAdapter();
+ if(!n)return Promise.resolve({ok:false,reason:'none'});
+ if(!ad)return Promise.resolve({ok:false,reason:'unlinked',pending:n});
+ return ad.credit(n).then(function(){var s2=load();s2.pendingAtoms=0;
+  save(s2);render();return{ok:true,credited:n};})
+  .catch(function(){return{ok:false,reason:'failed',pending:n};});
+}
+/* 55% 50 molecules · 25% 15 atoms · 15% 1 shard · 5% stamp + 25 mol */
+function roll(r){
+ if(r<0.55)return{type:'mols',amt:50,label:'50 molecules'};
+ if(r<0.80)return{type:'atoms',amt:15,label:'15 atoms'};
+ if(r<0.95)return{type:'shard',amt:1,label:'1 hunt shard'};
+ return{type:'stamp',amt:25,label:'episode stamp + 25 molecules'};
+}
+function normalize(v){return String(v==null?'':v).trim().toUpperCase();}
+function redeem(raw,forcedRoll){
+ var code=normalize(raw);
+ if(!code)return Promise.resolve({ok:false,reason:'empty',
+  msg:'Type the word from the episode.'});
+ var entry=CODES[code];
+ if(!entry)return Promise.resolve({ok:false,reason:'unknown',
+  msg:"That word isn't in the domain yet."});
+ var s=load(),prev=s.claimed[code];
+ if(prev)return Promise.resolve({ok:false,reason:'claimed',ep:entry.ep,
+  game:entry.game,result:prev,
+  msg:'Ep'+entry.ep+' already dealt: '+prev.label+' ('+entry.game+').'});
+ var r=(typeof forcedRoll==='number'&&forcedRoll>=0&&forcedRoll<1)
+  ?forcedRoll:Math.random();
+ var rw=roll(r),rec={ep:entry.ep,game:entry.game,type:rw.type,
+  amt:rw.amt,label:rw.label,ts:Date.now(),atomStatus:null};
+ /* Record the claim BEFORE paying out so a crash/retry never re-rolls. */
+ s.claimed[code]=rec;save(s);
+ var jobs=[];
+ if(rw.type==='mols')addMolecules(rw.amt);
+ if(rw.type==='shard')addShard();
+ if(rw.type==='stamp'){addStamp(entry.ep);addMolecules(rw.amt);}
+ if(rw.type==='atoms')jobs.push(creditAtoms(rw.amt).then(function(st){
+  rec.atomStatus=st;var s2=load();
+  if(s2.claimed[code])s2.claimed[code].atomStatus=st;save(s2);}));
+ return Promise.all(jobs).then(function(){
+  render();
+  return{ok:true,ep:entry.ep,game:entry.game,result:rec,
+   msg:'Dealt in '+entry.game+': '+rw.label+'!',
+   pendingAtoms:load().pendingAtoms||0,molecules:molecules()};
+ });
+}
+function say(main,sub,win){
+ var o=el('swCianOut');if(!o)return;
+ o.textContent='';o.className=win?'win':'';
+ o.appendChild(document.createTextNode(main));
+ if(sub){var sm=document.createElement('small');sm.textContent=sub;
+  o.appendChild(sm);}
+ if(win){/* core-glow pulse, jittered — juice, never full-screen flash */
+  var spread=18+Math.floor(Math.random()*22);
+  o.style.boxShadow='0 0 0 2px #39ff88,0 0 '+spread+'px rgba(57,255,136,.55)';
+ }else o.style.boxShadow='';
+}
+function render(){
+ var s=load(),codes=Object.keys(s.claimed);
+ var c=el('swCianClaimed');
+ if(c)c.textContent=codes.length
+  ?('Dealt on this device: '+codes.map(function(k){
+     var r=s.claimed[k];return 'Ep'+r.ep+' → '+r.label;}).join(' · '))
+  :'No episode words dealt on this device yet.';
+ var cl=el('swCianClaim');if(cl)cl.hidden=!(s.pendingAtoms>0);
+ if(cl&&s.pendingAtoms>0)
+  cl.textContent='CLAIM '+s.pendingAtoms+' PENDING ATOMS';
+}
+function init(){
+ var btn=el('swCianBtn'),panel=el('swCianPanel');
+ if(btn&&panel)btn.onclick=function(){panel.hidden=!panel.hidden;render();};
+ var close=el('swCianClose');
+ if(close&&panel)close.onclick=function(){panel.hidden=true;};
+ var go=el('swCianGo'),input=el('swCianInput');
+ function attempt(){
+  redeem(input?input.value:'').then(function(r){
+   var sub='';
+   if(r.ok&&r.result&&r.result.atomStatus==='pending')
+    sub='Atoms banked as pending — link your Tavern wallet to claim.';
+   else if(r.ok)sub='Same reward pool as Loot Hunt — watching is the shortcut, never the only door.';
+   else if(r.reason==='claimed')sub='One deal per word per device. Next episode, next word.';
+   say(r.msg,sub,!!r.ok);
+   if(r.ok&&input)input.value='';
+   render();
+  });
+ }
+ if(go)go.onclick=attempt;
+ if(input)input.addEventListener('keydown',function(e){
+  if(e.key==='Enter')attempt();});
+ var cl=el('swCianClaim');
+ if(cl)cl.onclick=function(){claimPending().then(function(r){
+  say(r.ok?('⚛ +'+r.credited+' atoms claimed!')
+   :'Link your Tavern wallet to claim pending atoms','',!!r.ok);
+  render();});};
+ try{if(/[?&]cianword=open/.test(location.search)&&panel)
+  panel.hidden=false;}catch(e){}
+ render();
+}
+if(document.readyState==='loading')
+ document.addEventListener('DOMContentLoaded',init);else init();
+window.__swCianRewards={redeem:redeem,claimPending:claimPending,
+ state:load,render:render,roll:roll,normalize:normalize,KEY:KEY};
+})();
+</script>
+
+<style id="sw-income-css">
+#swIncomeBtn{position:fixed;right:12px;bottom:76px;z-index:9998;background:linear-gradient(135deg,#ff2445,#7c3aed);color:#fff;border:1px solid #fff3;border-radius:999px;padding:11px 14px;font:800 13px system-ui;box-shadow:0 8px 28px #0009;cursor:pointer}
+#swIncomePanel{position:fixed;inset:auto 12px 128px auto;z-index:9999;width:min(430px,calc(100vw - 24px));max-height:72dvh;overflow:auto;background:rgba(13,5,26,.97);color:#fff;border:1px solid #7c3aed;border-radius:20px;padding:16px;font-family:system-ui;box-shadow:0 18px 60px #000c}
+#swIncomePanel[hidden]{display:none}.swIncGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.swIncCard{background:#1d0b36;border:1px solid #4c1d95;border-radius:16px;padding:12px}.swIncCard b{display:block;margin-bottom:5px}.swIncCard small{color:#d8ccff;line-height:1.35}.swIncCard a,.swIncCard button{display:inline-block;margin-top:10px;background:#2a1145;color:#fff;border:1px solid #a855f7;border-radius:11px;padding:9px 11px;text-decoration:none;font-weight:800;cursor:pointer}.swIncCard button:disabled{opacity:.45;cursor:not-allowed}#swIncomeMsg{min-height:20px;color:#7CFFB2;font-weight:700}@media(max-width:520px){.swIncGrid{grid-template-columns:1fr}#swIncomePanel{bottom:118px}}
+</style>
+<button id="swIncomeBtn" type="button" aria-expanded="false" aria-controls="swIncomePanel">💸 SUPPORT</button>
+<section id="swIncomePanel" hidden aria-label="Support Savage Wraith">
+<h2>💸 SUPPORT THE DOMAIN</h2>
+<small>Clean money only: characters free, power never sold, no ads inside games. Tips are gifts — no ions or advantage. Prices shown before any tap.</small>
+<div class="swIncGrid">
+<div class="swIncCard"><b>💵 Tip direct</b><small>Cash App $CeeWraith. You choose the amount there.</small><br><a data-sw-income="tip" href="https://cash.app/$CeeWraith" target="_blank" rel="noopener noreferrer">Tip on Cash App</a> <button id="swCopyTip" type="button">Copy link</button></div>
+<div class="swIncCard"><b>⚡ Ion packs</b><small>$2 = 100 ions / 200 atoms<br>$5 = 250 ions / 500 atoms<br>Checkout in Tavern when live — no fake buy button.</small><br><button id="swIncomeTavern" type="button">Open Tavern</button></div>
+<div class="swIncCard"><b>👕 Merch</b><small>Kavio hoodie $44.99 · Glavio tee $27.99 planned. Not listed yet.</small><br><button type="button" disabled>Coming soon</button></div>
+<div class="swIncCard"><b>📘 WATCH IT EXIST</b><small>Original quantum guide, planned $5.99. Not listed yet.</small><br><button type="button" disabled>Coming soon</button></div>
+</div>
+<div class="swIncCard"><b>📣 Free help that pays later</b><small>Share the domain. More players = more future tips, packs, merch and book sales.</small><br><button id="swShareDomain" type="button">Share / copy site link</button></div>
+<p id="swIncomeMsg" role="status"></p>
+<small id="swIncomeTaps"></small>
+</section>
+<script id="sw-income-js">
+(function(){'use strict';var KEY='sw-income-clicks-v1';function el(id){return document.getElementById(id);}
+function counts(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){return {};}}
+function render(){var c=counts(),t=0,k;for(k in c)t+=c[k]||0;var n=el('swIncomeTaps');if(n)n.textContent=t?('Support taps on this device: '+t+' (local count only, not earnings).'):'';}
+function bump(k){var c=counts();c[k]=(c[k]||0)+1;try{localStorage.setItem(KEY,JSON.stringify(c));}catch(e){}render();}
+function msg(t){var m=el('swIncomeMsg');if(m)m.textContent=t;}
+function copy(text,done){function fallback(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();done();}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback);}else fallback();}
+var btn=el('swIncomeBtn'),panel=el('swIncomePanel');
+if(btn&&panel)btn.onclick=function(){panel.hidden=!panel.hidden;btn.setAttribute('aria-expanded',String(!panel.hidden));render();};
+var tip=document.querySelector('[data-sw-income="tip"]');if(tip)tip.addEventListener('click',function(){bump('tip');});
+var ct=el('swCopyTip');if(ct)ct.onclick=function(){copy('https://cash.app/$CeeWraith',function(){bump('copy-tip');msg('Tip link copied.');});};
+var tv=el('swIncomeTavern');if(tv)tv.onclick=function(){bump('packs');panel.hidden=true;btn.setAttribute('aria-expanded','false');var t=el('tavern-section');if(t)t.scrollIntoView({behavior:'smooth'});};
+var sh=el('swShareDomain');if(sh)sh.onclick=function(){var url=location.href.split('#')[0];bump('share');
+ if(navigator.share){navigator.share({title:'SAVAGE WRAITH',text:'Win the game, take the domain.',url:url}).then(function(){msg('Shared.');},function(){});}
+ else copy(url,function(){msg('Site link copied.');});};
+render();})();
 </script>
 </body></html>

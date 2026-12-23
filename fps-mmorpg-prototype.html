@@ -1,58 +1,159 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SAVAGE WRAITH — FPS MMORPG Town + Street Vehicles</title>
+<title>SAVAGE WRAITH — FPS MMORPG Town Empire + Guild VR</title>
 <style>
+:root{--bg:#07030f;--panel:#120826;--panel2:#1a0d33;--line:#3d2470;--violet:#7b2ff7;--red:#ff2a4d;--green:#39ff88;--gold:#ffd166;--text:#fff;--muted:#cdbcf5}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#0a0414;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:8px}
-h1{font-size:20px;margin:4px 0;color:#ff2a4d;letter-spacing:1px}
-h1 span{color:#39ff88}
-#hud{font-weight:800;color:#d9c8ff;margin:4px 0;font-size:15px}
-#quest{font-weight:800;color:#ffd166;margin:2px 0;font-size:15px}
-#msg{min-height:22px;color:#39ff88;font-weight:700;margin:4px 0}
-canvas{background:#120826;border:2px solid #7b2ff7;border-radius:14px;width:min(96vw,900px);height:auto;max-height:60dvh;touch-action:none;cursor:crosshair}
+body{margin:0 auto;max-width:980px;background:radial-gradient(900px 500px at 50% -10%,#2a1052 0,var(--bg) 55%);color:var(--text);font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:10px 10px 86px}
+h1{font-size:19px;margin:2px 0 8px;color:var(--red);letter-spacing:2px;font-weight:900}
+h1 span{color:var(--green)}
 .row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
-button{background:#160a24;color:#fff;border:2px solid #7b2ff7;border-radius:999px;padding:10px 15px;font-weight:800;font-size:15px;cursor:pointer}
-button.on{border-color:#39ff88;color:#39ff88}
+.classBar button{flex:1 1 110px;max-width:170px}
+#hud,#quest{display:inline-block;vertical-align:top;margin:3px 3px 7px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(18,8,38,.85);font-weight:800;font-size:14px}
+#hud{color:#e6dcff}#quest{color:var(--gold)}
+#msg{min-height:20px;color:var(--green);font-weight:700;margin:6px auto 2px;font-size:14px;max-width:860px}
+canvas{background:#120826;border:1px solid var(--violet);border-radius:18px;width:min(98vw,980px);height:auto;max-height:60dvh;touch-action:none;cursor:crosshair;box-shadow:0 18px 50px #000a,0 0 0 1px #ffffff10}
+button{background:rgba(26,13,51,.92);color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;cursor:pointer;transition:border-color .15s,background .15s,transform .05s}
+button:hover{border-color:var(--violet)}
+button.on{border-color:var(--green);color:var(--green);background:rgba(57,255,136,.10)}
 button:active{transform:scale(.96)}
-#bFire{border-color:#ff2a4d;color:#ff8fa3;padding:14px 26px;font-size:17px}
-#garage{display:none;max-width:900px;margin:8px auto;background:#120826;border:2px solid #ffd166;border-radius:16px;padding:10px;text-align:left}
-#garage h2{margin:2px 0 8px;color:#ffd166;font-size:19px;text-align:center}
+.actionBar{position:sticky;bottom:8px;z-index:50;background:rgba(10,4,20,.88);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:8px;box-shadow:0 14px 40px #000c}
+.actionBar button{flex:1 1 104px}
+#bFire{flex:1.6 1 150px;border-color:var(--red);background:linear-gradient(180deg,#ff2a4d,#b3122f);color:#fff;padding:13px 24px;font-size:16px;box-shadow:0 8px 24px #ff2a4d55}
+#bReset{opacity:.75}
+#garage{display:none;max-width:940px;margin:10px auto;background:var(--panel);border:1px solid var(--gold);border-radius:18px;padding:12px;text-align:left}
+#garage h2{margin:2px 0 8px;color:var(--gold);font-size:18px;text-align:center}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
-.gcard{background:#1d0b38;border:2px solid #7b2ff7;border-radius:12px;padding:9px;line-height:1.4}
-.gcard.sel{border-color:#39ff88}.gcard b{color:#fff}.gcard small{color:#cdbcf5}
+.gcard{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px;line-height:1.4}
+.gcard.sel{border-color:var(--green)}.gcard b{color:#fff}.gcard small{color:var(--muted)}
 .gcard button{padding:7px 11px;font-size:13px;margin-top:6px}
-#help{color:#b9a8e8;font-size:13px;max-width:780px;margin:6px auto;line-height:1.45}
-@media (max-height:500px){h1{font-size:15px}canvas{max-height:50dvh}button{padding:6px 10px;font-size:12px}#bFire{padding:8px 18px;font-size:14px}#help{display:none}#hud,#quest{font-size:12px}}
+details#helpWrap{max-width:860px;margin:12px auto;text-align:left;background:rgba(18,8,38,.7);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+details#helpWrap summary{cursor:pointer;font-weight:900;letter-spacing:1px;color:var(--muted);font-size:13px}
+#help{color:#b9a8e8;font-size:13px;line-height:1.55;margin-top:8px}
+body.split-on #cv{max-height:42dvh}
+#splitUI{display:none;max-width:940px;margin:8px auto;background:rgba(18,8,38,.92);border:1px solid #1f7a4d;border-radius:18px;padding:10px;text-align:left;box-shadow:0 14px 40px #0009}
+body.split-on #splitUI{display:grid;grid-template-columns:252px 1fr;gap:12px}
+#splitMap{width:240px;height:240px;max-height:none;border-color:#1f7a4d;border-radius:14px;box-shadow:none}
+#mapLegend{font-size:11px;color:var(--muted);line-height:1.35;margin-top:5px}
+.splitTabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;background:#0a0414;border:1px solid var(--line);border-radius:999px;padding:4px}
+.splitTabs button{flex:1;padding:7px 8px;font-size:13px;border-color:transparent;background:transparent}
+.splitTabs button.on{background:rgba(57,255,136,.14);border-color:var(--green)}
+.splitPane{display:none;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:11px;min-height:196px;line-height:1.45}
+.splitPane.on{display:block}
+.splitPane h3{margin:0 0 7px;color:var(--green);font-size:15px;letter-spacing:.5px}
+.bagGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:7px}
+.bagCard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.bagCard b{color:#fff}.bagCard small{color:var(--muted);display:block}
+.bagCard button,.padGrid button{padding:7px 10px;font-size:13px;margin:4px 3px 0 0}
+#chatLog{height:118px;overflow-y:auto;background:#0a0414;border:1px solid var(--line);border-radius:12px;padding:7px;font-size:13px}
+#chatLog div{margin:2px 0}.chatMe{color:var(--green)}.chatCrew{color:#d9c8ff}
+.chatRow{display:flex;gap:5px;margin-top:6px}
+#chatInput{flex:1;min-width:0;background:#0a0414;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:14px}
+.chatRow button{padding:8px 13px;font-size:13px}
+.padGrid{display:flex;flex-wrap:wrap;gap:2px}
+#heroCanvas{display:block;margin:4px auto;background:radial-gradient(220px 160px at 50% 35%,#2a1052,#0a0414 75%);border:1px solid var(--line);border-radius:16px;max-width:100%}
+#heroName{width:100%;background:#0a0414;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:14px;margin:4px 0}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff3;vertical-align:-2px;margin-right:5px}
+.keys{color:var(--muted);font-size:12px;margin-top:7px;line-height:1.5}
+body.vr-on #cv{border-color:var(--green);box-shadow:0 0 0 3px #39ff8855,0 0 34px #39ff8866;filter:saturate(1.25) contrast(1.06)}
+body.vr-on.vr-comfort #cv{box-shadow:inset 0 0 90px #000c,0 0 0 3px #39ff8855}
+#guildName{width:100%;background:#0a0414;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:14px;margin:4px 0}
+@media (max-width:620px){body{padding:8px 6px 80px}h1{font-size:16px;letter-spacing:1px}
+body.split-on #splitUI{grid-template-columns:158px 1fr;gap:7px;padding:7px}
+#splitMap{width:148px;height:148px}.splitPane{min-height:150px;padding:8px;font-size:13px}
+#chatLog{height:82px}.splitTabs button{padding:6px 4px;font-size:11px}
+.actionBar button{flex:1 1 82px;padding:8px 6px;font-size:12px}#bFire{flex:1.5 1 120px;font-size:15px}
+#hud,#quest{font-size:12px;padding:5px 10px}}
+@media (max-height:500px){h1{font-size:14px;margin-bottom:4px}canvas{max-height:50dvh}body.split-on #cv{max-height:34dvh}
+#splitMap{width:128px;height:128px}body.split-on #splitUI{grid-template-columns:140px 1fr}
+.splitPane{min-height:118px}#chatLog{height:58px}#mapLegend{display:none}button{padding:6px 10px;font-size:12px}
+#bFire{padding:8px 18px;font-size:14px}details#helpWrap{display:none}#hud,#quest{font-size:12px;margin-bottom:4px}
+.actionBar{padding:5px;bottom:4px}}
+</style><style id="cleanPlayCss">
+body:not(.advanced) #bGarage,body:not(.advanced) #bEmpire,body:not(.advanced) #bGuild,body:not(.advanced) #bRace,body:not(.advanced) #bDrift,body:not(.advanced) #bView,body:not(.advanced) #bReset,body:not(.advanced) #bGyroSens,body:not(.advanced) #bGyroInvert,body:not(.advanced) #bGyroCenter,body:not(.advanced) #tabEmpire,body:not(.advanced) #tabGuild,body:not(.advanced) #tabChat{display:none!important}
+#bFire{min-width:150px;min-height:64px;font-size:22px}#bGo{min-height:52px;font-weight:800}
+#tutorial{max-width:900px;margin:8px auto;padding:10px 14px;border:1px solid #ffffff33;border-radius:16px;background:#12051dcc;color:#fff;text-align:center;font-weight:700}
+#tutorial small{display:block;opacity:.8;font-weight:500;margin-top:3px}
 </style></head><body>
-<h1>🎯 FPS <span>MMORPG TOWN</span></h1>
-<div class="row">
+<h1>🎯 FPS <span>MMORPG TOWN EMPIRE</span></h1>
+<div class="row classBar">
 <button id="clsStriker">⚡ STRIKER</button>
 <button id="clsMedic">💚 MEDIC</button>
 <button id="clsGunner">🛡️ GUNNER</button>
 <button id="clsWraith">👁️ WRAITH</button>
 <button id="bHap">📳 HAPTICS ON</button>
+<button id="bSplit">🖥️ SPLIT UI ON</button>
+<button id="bGyro">🧭 GYRO OFF</button>
+<button id="bGyroSens">🧭 SENS MED</button>
+<button id="bGyroInvert">🧭 INVERT OFF</button>
+<button id="bGyroCenter">◎ CENTER</button>
 </div>
 <div id="hud">🧬 0 molecules</div>
 <div id="quest">📜 Quest loading…</div>
 <canvas id="cv" width="900" height="540"></canvas>
-<div id="msg">🎯 Pick a class. WASD move, drag to look, SPACE / FIRE to shoot.</div>
-<div class="row">
+<div id="tutorial">1️⃣ Tap GO QUEST &nbsp; 2️⃣ Drag to look &nbsp; 3️⃣ Hold FIRE<small>Everything else is in MORE when you want it.</small></div><div id="msg">🎯 Pick a class. WASD move, drag to look, SPACE / FIRE to shoot.</div>
+<div id="splitUI">
+ <div><canvas id="splitMap" width="240" height="240"></canvas>
+ <div id="mapLegend">🗺️ <b>TOWN MAP</b> · ▲ you · gold ring = quest · red = enemy · white = crew · green = core · district dots labelled.</div></div>
+ <div>
+  <div class="splitTabs">
+   <button id="tabBag" class="on">🎒 BAG</button>
+   <button id="tabHero">🎭 HERO</button>
+   <button id="tabNav">🧭 NAV</button>
+   <button id="tabEmpire">🏙️ EMPIRE</button>
+   <button id="tabGuild">⚔️ GUILD</button>
+   <button id="tabChat">💬 CHAT</button>
+   <button id="tabPad">🎮 PAD</button>
+  </div>
+  <div id="paneBag" class="splitPane on"></div>
+  <div id="paneHero" class="splitPane"></div>
+  <div id="paneNav" class="splitPane"></div>
+  <div id="paneEmpire" class="splitPane"></div>
+  <div id="paneGuild" class="splitPane"></div>
+  <div id="paneChat" class="splitPane">
+   <h3>💬 CREW CHAT</h3>
+   <div id="chatLog"></div>
+   <div class="chatRow"><input id="chatInput" maxlength="120" placeholder="Message your crew…"><button id="chatSend">SEND</button></div>
+   <div class="padGrid"><button class="quickChat">👋 Yo crew</button><button class="quickChat">🎯 On quest</button><button class="quickChat">🏁 Race?</button><button class="quickChat">🤗 GG</button></div>
+   <div class="keys">Solo prototype: crew replies are bots until real multiplayer servers exist. Chat caches on this device only.</div>
+  </div>
+  <div id="panePad" class="splitPane">
+   <h3>🎮 CONTROLS</h3>
+   <div class="padGrid">
+    <button id="padLeft">⬅️ LOOK</button><button id="padFwd">⬆️ STEP</button><button id="padRight">LOOK ➡️</button>
+    <button id="padBack">⬇️ BACK</button><button id="padFire">🔥 FIRE</button><button id="padAbility">✨ ABILITY</button>
+    <button id="padTalk">💬 TALK</button><button id="padReload">↻ RELOAD</button><button id="padCar">🚗 CAR</button>
+    <button id="padGarage">🔧 GARAGE</button><button id="padEmpire">🏙️ EMPIRE</button><button id="padGuild">⚔️ GUILD</button><button id="padRace">🏁 RACE</button><button id="padGyro">🧭 GYRO</button><button id="padDrift">🛑 DRIFT (hold)</button><button id="padView">📷 VIEW</button>
+   </div>
+   <div class="keys"><b>Keys:</b> WASD move · drag / ←→ look · SPACE fire · Q ability · E talk · R reload · F car · G garage · B empire · U guild · SHIFT sprint/nitro · X handbrake/drift · V camera (cockpit/hood/chase) · T traction · Y ABS (in car).<br>
+   <b>Touch:</b> left-thumb stick on the top screen, drag right side to look (up/down tilts aim). <b>Gyro:</b> 🧭 GYRO is opt-in, off by default — tap to enable, turn phone to look, tilt to aim up/down, ◎ CENTER recalibrates; SENS + INVERT adjust feel. Gyro yaw pauses in the car so steering stays yours. Bottom screen = map + bag + chat, so the top screen stays clean.</div>
+  </div>
+ </div>
+</div>
+<div class="row actionBar">
 <button id="bFire">🔥 FIRE</button>
 <button id="bAbility">✨ ABILITY</button>
 <button id="bTalk">💬 TALK</button>
 <button id="bReload">↻ RELOAD</button>
 <button id="bCar">🚗 ENTER CAR</button>
 <button id="bGarage">🔧 GARAGE</button>
+<button id="bEmpire">🏙️ EMPIRE</button>
+<button id="bGuild">⚔️ GUILD</button>
 <button id="bRace">🏁 STREET RACE</button>
-<button id="bReset">↺ NEW SAVE</button>
+<button id="bGo">➡️ GO QUEST</button>
+<button id="bDrift">🛑 DRIFT (hold)</button>
+<button id="bView">📷 VIEW</button>
+<button id="bMore">••• MORE</button><button id="bReset">↺ NEW SAVE</button>
 </div>
 <div id="garage"></div>
-<div id="help">🏙️ <b>One Town, first-person:</b> quests, classes, crew NPCs, districts (🎯 Arsenal · 🍺 Tavern · 🛒 Market · 🏹 Range), levels and loot — the MMORPG loop inside an FPS.
-<b>Move</b> WASD / left-thumb stick · <b>Look</b> drag / ←→ · <b>Fire</b> SPACE or hold FIRE · <b>Ability</b> Q · <b>Talk</b> E near crew · <b>Reload</b> R · <b>Sprint</b> SHIFT.
+<details id="helpWrap"><summary>❓ HOW TO PLAY</summary><div id="help">🏙️ <b>One Town, first-person:</b> quests, classes, crew NPCs, districts (🎯 Arsenal · 🍺 Tavern · 🛒 Market · 🏹 Range), levels and loot — the MMORPG loop inside an FPS.
+<b>Move</b> WASD / left-thumb stick · <b>Look</b> drag / ←→ / opt-in 🧭 gyro (off by default, tap GYRO, turn + tilt phone, ◎ CENTER recalibrates, SENS/INVERT adjust; yaw pauses while driving) · <b>Fire</b> SPACE or hold FIRE · <b>Ability</b> Q · <b>Talk</b> E near crew · <b>Reload</b> R · <b>Sprint</b> SHIFT.
 Classes: ⚡ Striker burst cone · 💚 Medic heal · 🛡️ Gunner shield + knockback · 👁️ Wraith dash. Switch class anytime, level + molecules carry.
-<b>Vehicles:</b> 🔧 GARAGE southwest — buy/tune living street cars with molecules, 🚗 ENTER CAR (F), W/S throttle/brake, A/D steer, SHIFT nitro, 🏁 STREET RACE checkpoints vs a rival time. Ram drones, drive-by shoot, exit anytime.
-Molecules only — no ions, no real money, power never sold, everything earnable free. Progress caches on device; airplane + saver bottom-right. Solo prototype: crew/enemies/rival times are bots until real multiplayer servers exist.</div>
+<b>Vehicles:</b> 🔧 GARAGE southwest — buy/tune living street cars with molecules, 🚗 ENTER CAR (F), W/S throttle/brake, A/D steer, SHIFT nitro, X / hold 🛑 DRIFT for handbrake slides, 🏁 STREET RACE checkpoints vs a rival time. Real handling: lateral grip, slip angle, smoothed steering, suspension roll/pitch over bumps. Garage setup is free — 🛞 GRIP planted, ⚖️ BALANCED, 🌀 DRIFT loose; tune tires + suspension to shape it. Clean drift chains bank molecules, crashing loses the chain. <b>Cockpit:</b> V cycles cockpit (wheel, gauges, working rear/side mirrors, cracked glass when hurt) / hood / chase. Tire + brake + engine temps, weight transfer, downforce, TC (T) and ABS (Y) shape grip — overheated brakes fade, cold/hot tires slide, drifting wears tires. Crashes damage body/engine/tires/steering by impact zone and bend how the car drives; repair in the garage with molecules (a wrecked car always gets a free tow-patch, never locked out). Ram drones, drive-by shoot, exit anytime.
+<b>Town Empire:</b> 🏙️ EMPIRE tab (or B) — upgrade all 5 districts (🎯 Arsenal · 🍺 Tavern · 🛒 Market · 🏹 Range · 🔧 Garage) Lv0–5 with earnable molecules. Upgraded districts pay molecule income into your 🏦 vault every minute, even while you were away (capped, collect anytime), and each district perk grows with its level: Arsenal pays more per kill, Tavern medic patches more, Market discounts bag refills + cores pay more, Range pays more per race, Garage discounts repairs. Building names grow Lot → Stall → Shop → Hall → Tower → Crown. No ions, no real money, nothing locked out — a bigger Town, earned by playing.
+<b>Guild VR — games decide:</b> ⚔️ GUILD tab (or U) — found your guild free, recruit + train crew with earnable molecules, vote a guild law, and challenge rival crews for the 5 districts in 🎲 Domain Dice / 💚 Core Sprint / 🃏 Card Clash (best of 3). Win and your guild controls that district: +25% empire income there and renown toward Crown Guild rank. Lose and you lose nothing but the claim — retry anytime, nobody locked out. 🥽 DIVE IN turns Town into your VR world (glow + comfort vignette, avatar form is cosmetic only, log out anytime, take breaks). No blood for borders — play for them. Molecules only, no ions, no real money, power never sold.
+<b>Characters:</b> 🎭 HERO tab — play as our characters (Kynth, Kavio, Clovesmove, Taka, Akta, Glavio, Grim, Auricub) or create your own: name, mask/visor/hood, ears, outfit + core colors, gear. Cosmetic only, free, same stats, saved on device. Town crew wear their clean sprites too. <b>Navigation:</b> 🧭 NAV tab — pick Quest or a district, follow the compass + path dots, or tap AUTO-WALK and your hero pathfinds there (any move input cancels; driving stays manual). <b>Split UI:</b> 🖥️ toggle — DS-style bottom screen with 🗺️ map, 🎒 bag (usable items), 🎭 hero creator, 🧭 nav, 🏙️ empire (district upgrades + income), 💬 crew chat and 🎮 pad, so the top screen stays clean. Molecules only — no ions, no real money, power never sold, everything earnable free. Progress caches on device; airplane + saver bottom-right. Solo prototype: crew/enemies/rival times are bots until real multiplayer servers exist.</div></details>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -64,6 +165,74 @@ function hapLabel(){$('bHap').textContent=hap?'📳 HAPTICS ON':'📳 HAPTICS OF
 $('bHap').onclick=()=>{hap=!hap;try{localStorage.setItem('sw-haptics',hap?'on':'off')}catch(e){}
  if(!hap&&navigator.vibrate)navigator.vibrate(0);hapLabel();if(hap)vibe([20,30,20])};
 hapLabel();
+/* ===== gyro aim/look: opt-in, default OFF every load ===== */
+const GYRO_SENS={low:.55,med:.85,high:1.25};
+let gyroSens='med',gyroInvert=false;
+try{const gs=localStorage.getItem('sw-fps-gyro-sens');if(GYRO_SENS[gs])gyroSens=gs;
+ gyroInvert=localStorage.getItem('sw-fps-gyro-invert')==='on'}catch(e){}
+const gyro={on:false,seen:false,lastAlpha:null,basePitch:null,pitchPx:0,calibrate:true,listener:false,timer:0};
+function gyroLabel(){$('bGyro').textContent=gyro.on?'🧭 GYRO ON':'🧭 GYRO OFF';$('bGyro').className=gyro.on?'on':'';
+ $('bGyroSens').textContent='🧭 SENS '+gyroSens.toUpperCase();
+ $('bGyroInvert').textContent='🧭 INVERT '+(gyroInvert?'ON':'OFF');$('bGyroInvert').className=gyroInvert?'on':'';
+ const pg=$('padGyro');if(pg){pg.textContent=gyro.on?'🧭 GYRO ON':'🧭 GYRO OFF';pg.className=gyro.on?'on':''}}
+function gyroPitchAxis(e){
+ const ang=((window.screen&&screen.orientation&&screen.orientation.angle)||window.orientation||0);
+ const a=((ang%360)+360)%360;
+ if(a===90)return e.gamma;if(a===270)return e.gamma==null?null:-e.gamma;
+ if(a===180)return e.beta==null?null:-e.beta;return e.beta}
+function wrapDeg(d){while(d>180)d-=360;while(d<-180)d+=360;return d}
+function handleGyroOrientation(e){
+ if(!gyro.on||!e||e.alpha==null)return false;
+ const pitchAxis=gyroPitchAxis(e);if(pitchAxis==null||isNaN(pitchAxis))return false;
+ gyro.seen=true;
+ if(gyro.calibrate||gyro.lastAlpha==null||gyro.basePitch==null){
+  gyro.lastAlpha=e.alpha;gyro.basePitch=pitchAxis;gyro.pitchPx=0;gyro.calibrate=false;return true}
+ const sign=gyroInvert?-1:1,factor=GYRO_SENS[gyroSens];
+ let dAlpha=wrapDeg(e.alpha-gyro.lastAlpha);gyro.lastAlpha=e.alpha;
+ if(Math.abs(dAlpha)<.12)dAlpha=0;
+ dAlpha=Math.max(-14,Math.min(14,dAlpha));
+ /* alpha falls as you turn right; P.a rises turning right. Yaw pauses in car. */
+ if(typeof V==='undefined'||!V.in)P.a-=dAlpha*Math.PI/180*factor*sign;
+ let dPitch=wrapDeg(pitchAxis-gyro.basePitch);
+ if(Math.abs(dPitch)<1.2)dPitch=0;
+ const target=Math.max(-84,Math.min(84,dPitch*2.6*factor*sign));
+ gyro.pitchPx+=(target-gyro.pitchPx)*.35; /* smooth aim tilt */
+ return true}
+async function setGyro(on){
+ if(!on){gyro.on=false;gyro.lastAlpha=null;gyro.basePitch=null;gyro.pitchPx=0;gyro.calibrate=true;
+  clearTimeout(gyro.timer);gyroLabel();msg('🧭 Gyro off — drag / ←→ look.');return false}
+ if(typeof DeviceOrientationEvent==='undefined'){
+  gyro.on=false;gyroLabel();msg('🧭 NO GYRO on this device/browser — drag look still works.');return false}
+ try{
+  if(typeof DeviceOrientationEvent.requestPermission==='function'){
+   const r=await DeviceOrientationEvent.requestPermission();
+   if(r!=='granted'){gyro.on=false;gyroLabel();
+    msg('🧭 Gyro permission denied — stays off, drag look still works.');return false}}
+ }catch(err){gyro.on=false;gyroLabel();
+  msg('🧭 Gyro blocked here — stays off, drag look still works.');return false}
+ if(!gyro.listener){window.addEventListener('deviceorientation',handleGyroOrientation);gyro.listener=true}
+ gyro.on=true;gyro.seen=false;gyro.calibrate=true;gyro.lastAlpha=null;gyro.basePitch=null;gyro.pitchPx=0;
+ gyroLabel();vibe([20,30,20]);
+ msg('🧭 Gyro on — turn phone to look, tilt to aim, ◎ CENTER recalibrates. Hold tight, watch your space.');
+ clearTimeout(gyro.timer);
+ gyro.timer=setTimeout(()=>{if(gyro.on&&!gyro.seen)
+  msg('🧭 Gyro on but no sensor signal yet — if nothing moves, this browser/device may not send it; drag look still works.')},2600);
+ return true}
+function cycleGyroSens(){gyroSens=gyroSens==='low'?'med':gyroSens==='med'?'high':'low';
+ try{localStorage.setItem('sw-fps-gyro-sens',gyroSens)}catch(e){}
+ gyroLabel();msg('🧭 Gyro sensitivity '+gyroSens.toUpperCase()+(gyro.on?'':' (gyro still off — tap GYRO to enable)'))}
+function toggleGyroInvert(){gyroInvert=!gyroInvert;
+ try{localStorage.setItem('sw-fps-gyro-invert',gyroInvert?'on':'off')}catch(e){}
+ gyroLabel();msg('🧭 Gyro invert '+(gyroInvert?'ON':'OFF'))}
+function centerGyro(){gyro.calibrate=true;gyro.lastAlpha=null;gyro.basePitch=null;gyro.pitchPx=0;
+ msg(gyro.on?'◎ Gyro centered — this hold is straight ahead.':'◎ Aim centered. Gyro is off — tap GYRO to enable.')}
+$('bGyro').onclick=()=>setGyro(!gyro.on);
+$('bGyroSens').onclick=cycleGyroSens;
+$('bGyroInvert').onclick=toggleGyroInvert;
+$('bGyroCenter').onclick=centerGyro;
+window.addEventListener('orientationchange',()=>{gyro.calibrate=true;gyro.lastAlpha=null;gyro.basePitch=null});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gyro.lastAlpha=null;gyro.basePitch=null;gyro.calibrate=true}});
+gyroLabel();
 function msg(t){$('msg').textContent=t}
 /* ===== classes ===== */
 const CLASSES={
@@ -94,26 +263,533 @@ const DISTRICTS=[
 let S={cls:'striker',level:1,xp:0,mol:0,quest:0,qprog:0,kills:0,visited:[],garage:null};
 try{const raw=localStorage.getItem('sw-fps-mmo');if(raw){const p=JSON.parse(raw);if(p&&CLASSES[p.cls])S=Object.assign(S,p)}}catch(e){}
 const VEHICLES={
- cub:{icon:'🚗',name:'Core Cub',price:0,speed:7.2,accel:5.2,grip:2.5,armor:1,color:'#39ff88',desc:'Starter living hatch. Balanced, forgiving.'},
- vine:{icon:'🏎️',name:'Vine Runner',price:450,speed:9.0,accel:6.8,grip:2.9,armor:1,color:'#7CFFB2',desc:'Street racer grown from vines. Fast corners.'},
- wraith:{icon:'🛻',name:'Wraith Hauler',price:700,speed:8.2,accel:5.8,grip:2.2,armor:3,color:'#c77dff',desc:'Armored crew truck. Rams drones flat.'},
- lance:{icon:'🚀',name:'Core Lance GT',price:1200,speed:10.6,accel:8.4,grip:3.1,armor:2,color:'#ff2a4d',desc:'Top street machine. Earn it, never bought with ions.'}};
+ cub:{icon:'🚗',name:'Core Cub',price:0,speed:7.2,accel:5.2,grip:2.5,armor:1,mass:1,drift:1,susp:1,color:'#39ff88',desc:'Starter living hatch. Balanced, forgiving.'},
+ vine:{icon:'🏎️',name:'Vine Runner',price:450,speed:9.0,accel:6.8,grip:2.9,armor:1,mass:.92,drift:1.18,susp:1.1,color:'#7CFFB2',desc:'Street racer grown from vines. Fast corners.'},
+ wraith:{icon:'🛻',name:'Wraith Hauler',price:700,speed:8.2,accel:5.8,grip:2.2,armor:3,mass:1.45,drift:.72,susp:1.25,color:'#c77dff',desc:'Armored crew truck. Rams drones flat.'},
+ lance:{icon:'🚀',name:'Core Lance GT',price:1200,speed:10.6,accel:8.4,grip:3.1,armor:2,mass:1.05,drift:1.08,susp:1.35,color:'#ff2a4d',desc:'Top street machine. Earn it, never bought with ions.'}};
 const TUNES={
  engine:{icon:'⚙️',name:'Engine',desc:'+top speed & accel'},
- tires:{icon:'🛞',name:'Tires',desc:'+grip / steering'},
+ tires:{icon:'🛞',name:'Tires',desc:'+lateral grip, braking, steering bite'},
+ suspension:{icon:'〰️',name:'Suspension',desc:'+stability, bump/crash absorb, faster settle'},
  nitro:{icon:'🔥',name:'Nitro',desc:'+SHIFT boost'},
  armor:{icon:'🛡️',name:'Armor',desc:'less crash/enemy damage, harder ram'}};
-function defaultGarage(){return{owned:['cub'],sel:'cub',tune:{engine:0,tires:0,nitro:0,armor:0},best:null,races:0,wins:0}}
+const SETUPS={
+ grip:{icon:'🛞',name:'GRIP',lat:1.45,steer:.88,drift:.55,desc:'Planted. Less slide, clean lines.'},
+ balanced:{icon:'⚖️',name:'BALANCED',lat:1,steer:1,drift:1,desc:'Street all-rounder.'},
+ drift:{icon:'🌀',name:'DRIFT',lat:.42,steer:1.18,drift:1.6,desc:'Loose rear. Big slip angles, chain them.'}};
+function defaultGarage(){return{owned:['cub'],sel:'cub',setup:'balanced',tune:{engine:0,tires:0,suspension:0,nitro:0,armor:0},best:null,races:0,wins:0,
+ damage:{body:0,engine:0,tires:0,steering:0},assists:{tc:true,abs:true},view:'cockpit'}}
 if(!S.garage||!VEHICLES[S.garage.sel])S.garage=defaultGarage();
+if(!S.garage.tune||typeof S.garage.tune!=='object')S.garage.tune={};
 for(const k of Object.keys(TUNES))if(typeof S.garage.tune[k]!=='number')S.garage.tune[k]=0;
+if(!SETUPS[S.garage.setup])S.garage.setup='balanced';
 if(!Array.isArray(S.garage.owned)||!S.garage.owned.length)S.garage.owned=['cub'];
+if(!S.garage.damage||typeof S.garage.damage!=='object')S.garage.damage={};
+for(const k of['body','engine','tires','steering'])S.garage.damage[k]=Math.max(0,Math.min(100,+S.garage.damage[k]||0));
+if(!S.garage.assists||typeof S.garage.assists!=='object')S.garage.assists={tc:true,abs:true};
+if(typeof S.garage.assists.tc!=='boolean')S.garage.assists.tc=true;
+if(typeof S.garage.assists.abs!=='boolean')S.garage.assists.abs=true;
+if(!['cockpit','hood','chase'].includes(S.garage.view))S.garage.view='cockpit';
+function vehicleCondition(){const d=S.garage.damage;return Math.max(0,Math.round(100-(d.body*.35+d.engine*.3+d.tires*.2+d.steering*.15)))}
+function damageVehicle(impact,zone){const d=S.garage.damage,a=Math.max(0,impact);
+ const body=a*3.2/(1+vehStatsRawArmor()*.18);
+ d.body=Math.min(100,d.body+body);
+ if(zone==='front')d.engine=Math.min(100,d.engine+a*3.6);
+ else if(zone==='rear'){d.tires=Math.min(100,d.tires+a*1.6);d.engine=Math.min(100,d.engine+a*.8)}
+ else{d.steering=Math.min(100,d.steering+a*2.6);d.tires=Math.min(100,d.tires+a*1.2)}
+ save();return d}
+function vehStatsRawArmor(){return veh().armor+S.garage.tune.armor}
+function repairCost(){const d=S.garage.damage;const raw=Math.ceil((d.body+d.engine+d.tires+d.steering)*1.1-1e-9);
+ return Math.max(0,Math.round(raw*(1-empireLevel('garage')*.05)))} /* garage empire perk */
+function repairVehicle(){const d=S.garage.damage,cost=repairCost();
+ if(cost<=0){msg('🔧 '+veh().name+' is already mint.');return true}
+ if(S.mol>=cost){S.mol-=cost;d.body=d.engine=d.tires=d.steering=0;
+  msg('🔧 Fully repaired for '+cost+' 🧬 — mint again.');vibe([40,30,70])}
+ else{const frac=cost?S.mol/cost:0;S.mol=0;
+  for(const k of Object.keys(d))d[k]=Math.round(d[k]*(1-frac));
+  if(d.engine>=95)d.engine=70; /* free tow-patch: a wreck never locks you out */
+  msg('🔧 Partial repair with your molecules'+(d.engine===70?' + free tow-patch':'')+' — earn more to finish.');vibe([35,25,55])}
+ save();renderGarage();hud();return true}
+function setAssist(k){if(!['tc','abs'].includes(k))return false;
+ S.garage.assists[k]=!S.garage.assists[k];save();renderGarage();
+ msg((k==='tc'?'🛞 Traction control ':'🛑 ABS ')+(S.garage.assists[k]?'ON — assists catch slides/lockups':'OFF — raw car, your hands'));vibe(30);return true}
+function cycleView(){const order=['cockpit','hood','chase'];
+ S.garage.view=order[(order.indexOf(S.garage.view)+1)%3];save();
+ msg('📷 Camera: '+S.garage.view.toUpperCase()+(S.garage.view==='cockpit'?' — wheel, gauges, mirrors':S.garage.view==='hood'?' — clean nose view':' — see your living car'));vibe(25);return S.garage.view}
+const ITEMS={
+ med:{icon:'💚',name:'Med Gel',desc:'Heal +45 HP',price:40},
+ shield:{icon:'🛡️',name:'Shield Cell',desc:'Shield 4 seconds',price:40},
+ cell:{icon:'🔋',name:'Core Cell',desc:'Instant reload + ability ready',price:40}};
+function ensureItems(){if(!S.items||typeof S.items!=='object')S.items={med:3,shield:2,cell:2};
+ for(const k of Object.keys(ITEMS))if(typeof S.items[k]!=='number'||S.items[k]<0)S.items[k]=0}
+ensureItems();
+/* ===== characters: clean drawn sprites + player-created hero (cosmetic, free) ===== */
+const CHARACTERS={
+ custom:{label:'✨ YOUR CREATION',mask:'visor',ears:'leopard',outfit:'#ff2a4d',core:'#39ff88',gear:'cards',skin:'#e8e3f5'},
+ kynth:{label:'⚡ KYNTH',mask:'jester',ears:'none',outfit:'#7b2ff7',core:'#ffd166',gear:'scarf',skin:'#f2d5b8'},
+ kavio:{label:'🔫 KAVIO',mask:'hood',ears:'none',outfit:'#1a0b2e',core:'#39ff88',gear:'gun',skin:'#c98d64'},
+ clovesmove:{label:'🃏 CLOVESMOVE',mask:'visor',ears:'leopard',outfit:'#160a24',core:'#39ff88',gear:'cards',skin:'#e8e3f5'},
+ taka:{label:'🦊 TAKA',mask:'none',ears:'fox',outfit:'#ff7a1a',core:'#39ff88',gear:'staff',skin:'#f5a65b'},
+ akta:{label:'🦝 AKTA',mask:'bandit',ears:'raccoon',outfit:'#5b21b6',core:'#7CFFB2',gear:'staff',skin:'#b8b0c8'},
+ glavio:{label:'🧾 GLAVIO',mask:'none',ears:'none',outfit:'#e8e3f5',core:'#6ecbff',gear:'receipt',skin:'#e8c39a'},
+ grim:{label:'💀 GRIM',mask:'grim',ears:'horns',outfit:'#0a0414',core:'#ffd166',gear:'cloak',skin:'#d8d2e8'},
+ auricub:{label:'💚 AURICUB',mask:'none',ears:'cub',outfit:'#39ff88',core:'#39ff88',gear:'none',skin:'#a7f3c9',blob:true},
+ voxel:{label:'⬛ VOXEL ONE',mask:'voxel',ears:'none',outfit:'#2e1065',core:'#ffffff',gear:'pick',skin:'#c98d64',blocky:true},
+ eater:{label:'🍥 ROUND ONE',mask:'none',ears:'none',outfit:'#ffb3c8',core:'#ff2a4d',gear:'scarf',skin:'#ffd9e4',round:true}};
+const HERO_OPTS={
+ mask:[['visor','👁️ VISOR'],['jester','🃏 JESTER'],['hood','🧥 HOOD'],['grim','💀 GRIM MASK'],['bandit','🦝 BANDIT'],['voxel','⬛ VOXEL'],['none','🙂 NO MASK']],
+ ears:[['leopard','🐆 LEOPARD'],['fox','🦊 FOX'],['raccoon','🦝 RACCOON'],['horns','😈 HORNS'],['cub','🐻 CUB'],['none','🚫 NO EARS']],
+ outfit:[['#ff2a4d','RED'],['#7b2ff7','VIOLET'],['#160a24','BLACK'],['#e8e3f5','WHITE'],['#ff7a1a','ORANGE']],
+ core:[['#39ff88','CORE GREEN'],['#ffd166','GOLD'],['#6ecbff','ARCANE BLUE'],['#ff2a4d','RED'],['#c77dff','VIOLET']],
+ gear:[['cards','🃏 DIGITAL CARDS'],['blades','⚔️ TWIN BLADES'],['gun','🔫 CORE GUN'],['staff','🌿 HEAL STAFF'],['scarf','🧣 SCARF'],['cloak','🧥 CLOAK'],['receipt','🧾 RECEIPT'],['pick','⛏️ PICK'],['none','🚫 NO GEAR']]};
+function defaultHero(){return{preset:'custom',name:'',mask:'visor',ears:'leopard',outfit:'#ff2a4d',core:'#39ff88',gear:'cards',skin:'#e8e3f5'}}
+function ensureHero(){
+ if(!S.hero||typeof S.hero!=='object')S.hero=defaultHero();
+ const h=S.hero,d=defaultHero();
+ if(!CHARACTERS[h.preset])h.preset='custom';
+ for(const k of['mask','ears','gear'])if(!HERO_OPTS[k].some(o=>o[0]===h[k]))h[k]=d[k];
+ for(const k of['outfit','core'])if(!HERO_OPTS[k].some(o=>o[0]===h[k]))h[k]=d[k];
+ if(typeof h.name!=='string')h.name='';h.name=h.name.slice(0,18);
+ if(typeof h.skin!=='string'||!/^#[0-9a-f]{6}$/i.test(h.skin))h.skin=d.skin;
+ return h}
+function heroLabel(){const h=ensureHero();
+ return h.name||(h.preset==='custom'?'Your Hero':CHARACTERS[h.preset].label.replace(/^[^ ]+ /,''))}
+function applyHeroPreset(k){if(!CHARACTERS[k])return false;const h=ensureHero(),c=CHARACTERS[k];
+ h.preset=k;h.mask=c.mask;h.ears=c.ears;h.outfit=c.outfit;h.core=c.core;h.gear=c.gear;h.skin=c.skin;
+ save();renderHero();renderBag();
+ msg('🎭 Playing as '+heroLabel()+' — cosmetic only, same stats. Make it yours in HERO tab.');vibe([25,30,45]);return true}
+function setHeroPart(part,value){const h=ensureHero();
+ if(part==='name'){h.name=String(value||'').trim().slice(0,18)}
+ else if(HERO_OPTS[part]&&HERO_OPTS[part].some(o=>o[0]===value)){h[part]=value;h.preset='custom'}
+ else return false;
+ save();renderHero();renderBag();msg('🎭 '+heroLabel()+' updated — saved on this device.');return true}
+function heroSpec(){const h=ensureHero(),c=CHARACTERS[h.preset]||{};
+ return{mask:h.mask,ears:h.ears,outfit:h.outfit,core:h.core,gear:h.gear,skin:h.skin,
+  blob:!!c.blob,round:!!c.round,blocky:!!c.blocky}}
+/* clean vector sprite: cx=center, baseY=feet, size=height px */
+function drawCharacterSprite(g,spec,cx,baseY,size,now){
+ const u=size/100;now=now||performance.now();
+ const bob=Math.sin(now/280+cx)*1.6*u;
+ g.save();g.translate(cx,baseY+bob);
+ g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,2*u,26*u,6*u,0,0,TAU);g.fill();
+ if(spec.blob){ /* Auricub slime */
+  g.fillStyle='rgba(57,255,136,.82)';g.strokeStyle='#14532d';g.lineWidth=3*u;
+  g.beginPath();g.moveTo(-30*u,0);g.quadraticCurveTo(-34*u,-52*u,0,-58*u);
+  g.quadraticCurveTo(34*u,-52*u,30*u,0);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#0a2e1a';g.beginPath();g.arc(-11*u,-34*u,4*u,0,TAU);g.arc(11*u,-34*u,4*u,0,TAU);g.fill();
+  g.strokeStyle='#0a2e1a';g.lineWidth=2.4*u;g.beginPath();g.arc(0,-26*u,8*u,.15*Math.PI,.85*Math.PI);g.stroke();
+  g.fillStyle=spec.core;g.beginPath();g.arc(0,-14*u,7*u+Math.sin(now/200)*1.2*u,0,TAU);g.fill();
+  g.restore();return}
+ if(spec.round){ /* round eater */
+  g.fillStyle=spec.skin;g.strokeStyle='#8a2a4a';g.lineWidth=3*u;
+  g.beginPath();g.arc(0,-38*u,36*u,0,TAU);g.fill();g.stroke();
+  g.fillStyle='#2a0a1a';g.beginPath();g.arc(-13*u,-48*u,4.5*u,0,TAU);g.arc(13*u,-48*u,4.5*u,0,TAU);g.fill();
+  g.fillStyle='#7a1030';g.beginPath();g.ellipse(0,-30*u,13*u,9*u,0,0,TAU);g.fill();
+  g.fillStyle=spec.outfit;g.fillRect(-30*u,-16*u,60*u,9*u); /* scarf/belt */
+  g.fillStyle=spec.core;g.beginPath();g.arc(0,-11*u,5*u,0,TAU);g.fill();
+  g.restore();return}
+ /* cloak behind */
+ if(spec.gear==='cloak'||spec.mask==='grim'){
+  g.fillStyle='#0d0518';g.beginPath();g.moveTo(-20*u,-72*u);g.lineTo(-34*u,0);
+  g.lineTo(34*u,0);g.lineTo(20*u,-72*u);g.closePath();g.fill()}
+ /* legs + body */
+ g.fillStyle='#140826';g.fillRect(-15*u,-26*u,12*u,26*u);g.fillRect(3*u,-26*u,12*u,26*u);
+ g.fillStyle=spec.outfit;g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=2.4*u;
+ g.beginPath();g.moveTo(-21*u,-66*u);g.lineTo(21*u,-66*u);g.lineTo(17*u,-22*u);g.lineTo(-17*u,-22*u);
+ g.closePath();g.fill();g.stroke();
+ g.fillStyle='rgba(255,255,255,.16)';g.fillRect(-21*u,-66*u,42*u,7*u); /* collar light */
+ /* arms */
+ g.strokeStyle=spec.outfit;g.lineWidth=10*u;g.lineCap='round';
+ g.beginPath();g.moveTo(-19*u,-60*u);g.lineTo(-29*u,-34*u);g.stroke();
+ g.beginPath();g.moveTo(19*u,-60*u);g.lineTo(29*u,-34*u);g.stroke();
+ /* core */
+ g.fillStyle=spec.core;g.beginPath();g.arc(0,-46*u,7*u+Math.sin(now/220)*1.1*u,0,TAU);g.fill();
+ g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.6*u;g.stroke();
+ /* head */
+ const hy=-82*u,hr=17*u;
+ if(spec.ears==='leopard'||spec.ears==='fox'||spec.ears==='raccoon'||spec.ears==='cub'){
+  g.fillStyle=spec.skin;g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=2*u;
+  for(const sx of[-1,1]){g.beginPath();
+   if(spec.ears==='cub'){g.arc(sx*13*u,hy-13*u,7*u,0,TAU)}
+   else{g.moveTo(sx*7*u,hy-12*u);g.lineTo(sx*17*u,hy-27*u);g.lineTo(sx*18*u,hy-8*u);g.closePath()}
+   g.fill();g.stroke()}}
+ if(spec.ears==='horns'){g.strokeStyle='#e8e3f5';g.lineWidth=5*u;g.lineCap='round';
+  for(const sx of[-1,1]){g.beginPath();g.moveTo(sx*12*u,hy-12*u);
+   g.quadraticCurveTo(sx*24*u,hy-24*u,sx*20*u,hy-34*u);g.stroke()}}
+ if(spec.blocky||spec.mask==='voxel'){
+  g.fillStyle=spec.skin;g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=2.4*u;
+  g.fillRect(-17*u,hy-17*u,34*u,34*u);g.strokeRect(-17*u,hy-17*u,34*u,34*u);
+  g.fillStyle='#3a2410';g.fillRect(-17*u,hy-17*u,34*u,9*u); /* hair block */
+  g.fillStyle='#fff';g.shadowColor='#fff';g.shadowBlur=9*u;
+  g.fillRect(-12*u,hy-3*u,7*u,5*u);g.fillRect(5*u,hy-3*u,7*u,5*u);g.shadowBlur=0;
+ }else{
+  g.fillStyle=spec.skin;g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=2.2*u;
+  g.beginPath();g.arc(0,hy,hr,0,TAU);g.fill();g.stroke();
+  if(spec.ears==='leopard'){g.fillStyle='rgba(20,8,38,.5)';
+   [[-9,-8],[8,-11],[12,2],[-13,3]].forEach(pt=>{g.beginPath();g.arc(pt[0]*u,hy+pt[1]*u,2.4*u,0,TAU);g.fill()})}
+  if(spec.mask==='hood'){g.strokeStyle=spec.outfit;g.lineWidth=9*u;
+   g.beginPath();g.arc(0,hy,hr+3*u,Math.PI*1.02,Math.PI*1.98);g.stroke()}
+  if(spec.mask==='jester'){for(const sx of[-1,0,1]){
+    g.strokeStyle=sx===0?'#ffd166':'#ff2a4d';g.lineWidth=6*u;g.lineCap='round';
+    g.beginPath();g.moveTo(sx*9*u,hy-13*u);
+    g.quadraticCurveTo(sx*20*u,hy-30*u,sx*24*u,hy-20*u);g.stroke();
+    g.fillStyle='#ffd166';g.beginPath();g.arc(sx*24*u,hy-19*u,4*u,0,TAU);g.fill()}}
+  /* face / mask */
+  if(spec.mask==='visor'){
+   g.fillStyle='#0a0414';g.beginPath();g.roundRect(-16*u,hy-7*u,32*u,11*u,5*u);g.fill();
+   g.fillStyle=spec.core;g.shadowColor=spec.core;g.shadowBlur=8*u;
+   g.fillRect(-13*u,hy-3.5*u,26*u,3.4*u);g.shadowBlur=0;
+  }else if(spec.mask==='grim'){
+   g.fillStyle='#e8e3f5';g.beginPath();g.ellipse(0,hy+2*u,14*u,16*u,0,0,TAU);g.fill();
+   g.fillStyle='#0a0414';g.beginPath();g.arc(-6*u,hy-3*u,3.6*u,0,TAU);g.arc(6*u,hy-3*u,3.6*u,0,TAU);g.fill();
+   g.fillStyle='#ffd166';g.beginPath();g.arc(-6*u,hy-3*u,1.5*u,0,TAU);g.arc(6*u,hy-3*u,1.5*u,0,TAU);g.fill();
+   g.strokeStyle='#0a0414';g.lineWidth=1.8*u;
+   for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(i*4*u,hy+9*u);g.lineTo(i*4*u,hy+14*u);g.stroke()}
+  }else if(spec.mask==='bandit'){
+   g.fillStyle='#140826';g.fillRect(-16*u,hy-7*u,32*u,11*u);
+   g.fillStyle='#fff';g.beginPath();g.arc(-7*u,hy-1.5*u,2.8*u,0,TAU);g.arc(7*u,hy-1.5*u,2.8*u,0,TAU);g.fill();
+  }else{
+   g.fillStyle='#140826';g.beginPath();g.arc(-6.5*u,hy-2*u,2.7*u,0,TAU);g.arc(6.5*u,hy-2*u,2.7*u,0,TAU);g.fill();
+   g.strokeStyle='#140826';g.lineWidth=2*u;g.beginPath();g.arc(0,hy+4*u,6*u,.2*Math.PI,.8*Math.PI);g.stroke();
+   if(spec.ears==='fox'){g.fillStyle='#fff';g.beginPath();g.ellipse(0,hy+8*u,8*u,6*u,0,0,TAU);g.fill();
+    g.fillStyle='#140826';g.beginPath();g.arc(0,hy+5*u,2.4*u,0,TAU);g.fill()}}
+ }
+ /* gear */
+ if(spec.gear==='cards'){for(let i=0;i<3;i++){const a=now/700+i*TAU/3;
+   const px=Math.cos(a)*34*u,py=-58*u+Math.sin(a)*13*u;
+   g.save();g.translate(px,py);g.rotate(a*.4);
+   g.fillStyle='rgba(57,255,136,.16)';g.strokeStyle=spec.core;g.lineWidth=1.8*u;
+   g.beginPath();g.roundRect(-7*u,-10*u,14*u,20*u,3*u);g.fill();g.stroke();
+   g.fillStyle=spec.core;g.fillRect(-4*u,-6*u,8*u,2*u);g.fillRect(-4*u,-1*u,8*u,2*u);g.restore()}}
+ if(spec.gear==='blades'){g.strokeStyle='#e8f6ff';g.lineWidth=4*u;g.lineCap='round';
+  g.shadowColor=spec.core;g.shadowBlur=7*u;
+  g.beginPath();g.moveTo(-29*u,-34*u);g.lineTo(-46*u,-58*u);g.stroke();
+  g.beginPath();g.moveTo(29*u,-34*u);g.lineTo(46*u,-58*u);g.stroke();g.shadowBlur=0}
+ if(spec.gear==='gun'){g.fillStyle='#140826';g.strokeStyle=spec.core;g.lineWidth=2*u;
+  g.beginPath();g.roundRect(24*u,-44*u,30*u,9*u,3*u);g.fill();g.stroke();
+  g.fillStyle=spec.core;g.beginPath();g.arc(38*u,-39.5*u,3.4*u,0,TAU);g.fill()}
+ if(spec.gear==='staff'){g.strokeStyle='#7a4a21';g.lineWidth=4.4*u;g.lineCap='round';
+  g.beginPath();g.moveTo(31*u,-6*u);g.lineTo(35*u,-78*u);g.stroke();
+  g.fillStyle=spec.core;g.shadowColor=spec.core;g.shadowBlur=9*u;
+  g.beginPath();g.arc(35*u,-82*u,6.5*u,0,TAU);g.fill();g.shadowBlur=0}
+ if(spec.gear==='scarf'){g.fillStyle='#ff2a4d';g.beginPath();
+  g.moveTo(-15*u,-68*u);g.lineTo(15*u,-68*u);g.lineTo(24*u,-42*u);g.lineTo(8*u,-50*u);
+  g.lineTo(-8*u,-50*u);g.closePath();g.fill()}
+ if(spec.gear==='receipt'){g.save();g.translate(33*u,-46*u);g.rotate(.16);
+  g.fillStyle='#fff';g.fillRect(-8*u,-16*u,16*u,32*u);
+  g.fillStyle='#6ecbff';for(let i=0;i<4;i++)g.fillRect(-5*u,-11*u+i*7*u,10*u,2.4*u);g.restore()}
+ if(spec.gear==='pick'){g.strokeStyle='#7a4a21';g.lineWidth=4.4*u;g.lineCap='round';
+  g.beginPath();g.moveTo(29*u,-30*u);g.lineTo(42*u,-62*u);g.stroke();
+  g.strokeStyle='#c8d2e8';g.lineWidth=5*u;g.beginPath();
+  g.moveTo(26*u,-66*u);g.quadraticCurveTo(44*u,-76*u,56*u,-60*u);g.stroke()}
+ g.restore()}
+function drawObjectSprite(g,kind,cx,baseY,size,now,color){
+ const u=size/100;now=now||performance.now();g.save();g.translate(cx,baseY);
+ g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(0,2*u,28*u,6*u,0,0,TAU);g.fill();
+ if(kind==='core'){const r=17*u+Math.sin(now/240+cx)*2*u;
+  g.fillStyle='rgba(57,255,136,.22)';g.beginPath();g.arc(0,-30*u,r*1.7,0,TAU);g.fill();
+  g.fillStyle='#39ff88';g.shadowColor='#39ff88';g.shadowBlur=14*u;
+  g.beginPath();g.arc(0,-30*u,r,0,TAU);g.fill();g.shadowBlur=0;
+  g.fillStyle='#eafff1';g.beginPath();g.arc(-5*u,-36*u,5*u,0,TAU);g.fill()}
+ else if(kind==='drone'){g.translate(0,Math.sin(now/260+cx)*4*u);
+  g.fillStyle='#241743';g.strokeStyle='#ff2a4d';g.lineWidth=3*u;
+  g.beginPath();g.roundRect(-24*u,-58*u,48*u,34*u,10*u);g.fill();g.stroke();
+  g.strokeStyle='#c8d2e8';g.lineWidth=3.4*u;
+  for(const sx of[-1,1]){g.beginPath();g.moveTo(sx*18*u,-58*u);g.lineTo(sx*34*u,-70*u);g.stroke();
+   g.beginPath();g.ellipse(sx*36*u,-72*u,13*u,3.4*u,0,0,TAU);g.stroke()}
+  g.fillStyle='#ff2a4d';g.shadowColor='#ff2a4d';g.shadowBlur=10*u;
+  g.beginPath();g.arc(0,-42*u,8*u,0,TAU);g.fill();g.shadowBlur=0}
+ else if(kind==='car'){g.fillStyle='#160a24';g.strokeStyle=color||'#39ff88';g.lineWidth=3.4*u;
+  g.beginPath();g.moveTo(-42*u,-8*u);g.quadraticCurveTo(-40*u,-30*u,-18*u,-33*u);
+  g.lineTo(-8*u,-50*u);g.quadraticCurveTo(0,-56*u,14*u,-50*u);g.lineTo(24*u,-33*u);
+  g.quadraticCurveTo(42*u,-29*u,42*u,-8*u);g.closePath();g.fill();g.stroke();
+  g.fillStyle='rgba(110,203,255,.55)';g.fillRect(-12*u,-48*u,24*u,13*u);
+  g.fillStyle='#0a0414';for(const sx of[-24,24]){g.beginPath();g.arc(sx*u,-6*u,9*u,0,TAU);g.fill();
+   g.strokeStyle=color||'#39ff88';g.lineWidth=2.6*u;g.stroke()}
+  g.fillStyle=color||'#39ff88';g.beginPath();g.arc(0,-24*u,5.5*u,0,TAU);g.fill()}
+ else if(kind==='flag'){g.strokeStyle='#e8e3f5';g.lineWidth=4*u;g.lineCap='round';
+  g.beginPath();g.moveTo(0,0);g.lineTo(0,-78*u);g.stroke();
+  for(let r=0;r<3;r++)for(let c=0;c<4;c++){g.fillStyle=(r+c)%2?'#0a0414':'#fff';
+   g.fillRect(c*11*u,-78*u+r*11*u,11*u,11*u)}
+  g.strokeStyle='#ffd166';g.lineWidth=2.4*u;g.strokeRect(0,-78*u,44*u,33*u)}
+ else if(kind==='bump'){g.fillStyle='#3a2a5e';g.strokeStyle='#ffd166';g.lineWidth=2.6*u;
+  g.beginPath();g.ellipse(0,-5*u,34*u,11*u,0,Math.PI,TAU);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#ffd166';for(const sx of[-20,0,20])g.fillRect(sx*u-4*u,-13*u,8*u,5*u)}
+ else if(kind==='sign'){g.translate(0,-58*u);g.rotate(Math.PI/4);
+  g.fillStyle=color||'#c77dff';g.shadowColor=color||'#c77dff';g.shadowBlur=10*u;
+  g.fillRect(-11*u,-11*u,22*u,22*u);g.shadowBlur=0;
+  g.fillStyle='#0a0414';g.fillRect(-4.5*u,-4.5*u,9*u,9*u)}
+ g.restore()}
+function renderHero(){const el=$('paneHero');if(!el)return;const h=ensureHero();
+ let out='<h3>🎭 HERO · '+escHtml(heroLabel())+'</h3>';
+ out+='<canvas id="heroCanvas" width="220" height="200"></canvas>';
+ out+='<div class="bagGrid"><div class="bagCard"><b>Our characters</b><small>Tap to play as them. Cosmetic only — same stats, free, never sold.</small>'+
+  Object.keys(CHARACTERS).map(k=>'<button data-preset="'+k+'" class="'+(h.preset===k?'on':'')+'">'+CHARACTERS[k].label+'</button>').join('')+'</div>';
+ out+='<div class="bagCard"><b>✨ Create your own</b><small>Name your hero, then mix mask, ears, colors and gear. Any mix becomes YOUR CREATION.</small>'+
+  '<input id="heroName" maxlength="18" placeholder="Hero name…" value="'+escHtml(h.name)+'">'+
+  '<button data-heroname="1">💾 SAVE NAME</button></div>';
+ for(const part of['mask','ears','gear']){
+  out+='<div class="bagCard"><b>'+part.toUpperCase()+'</b>'+
+   HERO_OPTS[part].map(o=>'<button data-part="'+part+'" data-value="'+o[0]+'" class="'+(h[part]===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>'}
+ for(const part of['outfit','core']){
+  out+='<div class="bagCard"><b>'+part.toUpperCase()+' COLOR</b>'+
+   HERO_OPTS[part].map(o=>'<button data-part="'+part+'" data-value="'+o[0]+'" class="'+(h[part]===o[0]?'on':'')+'"><span class="swatch" style="background:'+o[0]+'"></span>'+o[1]+'</button>').join('')+'</div>'}
+ out+='</div><div class="keys">Your hero shows in the preview, weapon core, map marker and chat name. Class stats stay the class — looks never buy power.</div>';
+ el.innerHTML=out;
+ const cv2=$('heroCanvas');if(cv2&&cv2.getContext)drawCharacterSprite(cv2.getContext('2d'),heroSpec(),110,188,168);
+ el.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>applyHeroPreset(b.getAttribute('data-preset')));
+ el.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>setHeroPart(b.getAttribute('data-part'),b.getAttribute('data-value')));
+ el.querySelectorAll('[data-heroname]').forEach(b=>b.onclick=()=>setHeroPart('name',($('heroName')||{}).value));
+ const inp=$('heroName');if(inp&&inp.addEventListener)inp.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();setHeroPart('name',inp.value)}})}
+function openHero(){if(!splitOn)setSplit(true);setSplitTab('hero');
+ msg('🎭 Hero creator — our characters or your own creation, cosmetic and free.');return true}
+ensureHero();
+/* ===== town empire: district building upgrades + income (original) ===== */
+const EMPIRE={
+ arsenal:{icon:'🎯',name:'ARSENAL',district:'🎯 ARSENAL',base:4,cost:140,perk:'+2 🧬 per kill / level'},
+ tavern:{icon:'🍺',name:'TAVERN',district:'🍺 TAVERN',base:3,cost:120,perk:'Crew Medic patch +5 HP / level'},
+ market:{icon:'🛒',name:'MARKET',district:'🛒 MARKET',base:6,cost:160,perk:'Bag refills −2 🧬 / level · cores +2 🧬 / level'},
+ range:{icon:'🏹',name:'RANGE',district:'🏹 RANGE',base:4,cost:140,perk:'+10 🧬 per street race / level'},
+ garage:{icon:'🔧',name:'GARAGE',district:'🔧 GARAGE',base:5,cost:150,perk:'Repairs −5% / level'}};
+const EMPIRE_TIERS=['Empty Lot','Stall','Shop','Hall','Tower','👑 Crown'];
+const EMPIRE_COST_MULT=[1,2,3.6,6,9.5];
+function defaultEmpire(){return{levels:{arsenal:0,tavern:0,market:0,range:0,garage:0},vault:0,last:Date.now(),totalEarned:0,collects:0}}
+function ensureEmpire(){
+ if(!S.empire||typeof S.empire!=='object')S.empire=defaultEmpire();
+ if(!S.empire.levels||typeof S.empire.levels!=='object')S.empire.levels={};
+ for(const k of Object.keys(EMPIRE)){
+  const v=Math.floor(+S.empire.levels[k]||0);
+  S.empire.levels[k]=Math.max(0,Math.min(5,v));}
+ S.empire.vault=Math.max(0,+S.empire.vault||0);
+ S.empire.totalEarned=Math.max(0,+S.empire.totalEarned||0);
+ S.empire.collects=Math.max(0,Math.floor(+S.empire.collects||0));
+ if(!(S.empire.last>0))S.empire.last=Date.now();
+ return S.empire}
+ensureEmpire();
+function empireLevel(k){ensureEmpire();return EMPIRE[k]?S.empire.levels[k]:0}
+function empireTotalLevel(){ensureEmpire();
+ return Object.keys(EMPIRE).reduce((a,k)=>a+S.empire.levels[k],0)}
+function districtIncome(k){const lv=empireLevel(k);if(!lv)return 0;
+ return EMPIRE[k].base*lv*(1+(lv-1)*.25)*(guildControls(k)?1.25:1)*(S.guild&&S.guild.law==='build'&&guildControls(k)?1.1:1)} /* 🧬/min; guild territory +25%, build law +10% more */
+function empireRate(){return Object.keys(EMPIRE).reduce((a,k)=>a+districtIncome(k),0)}
+function empireVaultCap(){return 250+empireTotalLevel()*40}
+function districtCost(k){const lv=empireLevel(k);if(!EMPIRE[k]||lv>=5)return null;
+ return Math.round(EMPIRE[k].cost*EMPIRE_COST_MULT[lv]/10)*10}
+function empireTick(seconds){ensureEmpire();
+ const rate=empireRate();if(rate<=0||!(seconds>0))return 0;
+ const before=S.empire.vault;
+ S.empire.vault=Math.min(empireVaultCap(),S.empire.vault+rate*seconds/60);
+ return S.empire.vault-before}
+let empireSaveAt=0;
+function empireAccrue(now){ensureEmpire();
+ const elapsed=Math.min(8*3600,Math.max(0,(now-S.empire.last)/1000)); /* away income caps at 8h */
+ const gained=empireTick(elapsed);
+ S.empire.last=now;
+ if(now-empireSaveAt>5000){empireSaveAt=now;save()}
+ return gained}
+function collectEmpire(){ensureEmpire();empireAccrue(Date.now());
+ const pay=Math.floor(S.empire.vault);
+ if(pay<=0){msg(empireTotalLevel()?'🏦 Vault is still filling — '+empireRate().toFixed(1)+' 🧬/min from your districts.':'🏙️ No districts built yet — upgrade one in the EMPIRE tab and it pays income.');vibe([30,30,30]);return 0}
+ S.empire.vault-=pay;S.empire.totalEarned+=pay;S.empire.collects++;
+ earn(pay,'🏦 Empire income collected');vibe([45,35,75]);
+ save();lastHud='';hud();renderEmpire();renderBag();return pay}
+function upgradeDistrict(k){ensureEmpire();const d=EMPIRE[k];if(!d)return false;
+ const lv=S.empire.levels[k];
+ if(lv>=5){msg(d.icon+' '+d.name+' is already 👑 Crown — max level.');return false}
+ const cost=districtCost(k);
+ if(S.mol<cost){msg('🏙️ Need '+cost+' 🧬 to build '+d.icon+' '+d.name+' '+EMPIRE_TIERS[lv+1]+' — quests/races/cores pay molecules.');vibe([40,40,40]);return false}
+ S.mol-=cost;S.empire.levels[k]++;S.empire.last=Date.now();
+ msg('🏙️ '+d.icon+' '+d.name+' upgraded to Lv'+S.empire.levels[k]+' '+EMPIRE_TIERS[S.empire.levels[k]]+'! Income now '+empireRate().toFixed(1)+' 🧬/min · '+d.perk);
+ vibe([55,40,55,40,120]);burst(P.x,P.y,'#ffd166',24);
+ save();lastHud='';hud();renderEmpire();renderBag();drawSplitMap();return true}
+function empireForDistrict(name){for(const k of Object.keys(EMPIRE))
+ if(EMPIRE[k].district===name)return k;return null}
+
+/* ===== guild VR: games decide territory (original) ===== */
+const GUILD_GAMES={
+ dice:{icon:'🎲',name:'Domain Dice',desc:'Higher roll takes the round'},
+ sprint:{icon:'💚',name:'Core Sprint',desc:'Fastest core run takes the round'},
+ cards:{icon:'🃏',name:'Card Clash',desc:'Stronger hand takes the round'}};
+const GUILD_LAWS={
+ build:{icon:'🏙️',name:'Build Law',desc:'Controlled districts pay +10% more income'},
+ race:{icon:'🏁',name:'Race Law',desc:'Territory duel wins pay +20 🧬'},
+ share:{icon:'🤝',name:'Share Law',desc:'Recruit + train cost 20% less'}};
+const GUILD_RANKS=[[0,'🌱 Rookie Crew'],[30,'⚔️ Guild'],[80,'🛡️ High Guild'],[150,'👑 Domain Guild'],[260,'💀 Crown Guild']];
+function defaultGuild(){return{name:'',founded:false,renown:0,wins:0,losses:0,duels:0,
+ territory:{},law:'',members:1,training:0,vr:false,comfort:true,form:'standard',lastDuel:''}}
+function ensureGuild(){
+ if(!S.guild||typeof S.guild!=='object')S.guild=defaultGuild();
+ const g=S.guild,d=defaultGuild();
+ for(const k of Object.keys(d))if(g[k]===undefined)g[k]=d[k];
+ g.name=String(g.name||'').slice(0,24);g.founded=!!g.founded;
+ g.renown=Math.max(0,Math.floor(+g.renown||0));
+ g.wins=Math.max(0,Math.floor(+g.wins||0));g.losses=Math.max(0,Math.floor(+g.losses||0));
+ g.duels=Math.max(0,Math.floor(+g.duels||0));
+ g.members=Math.max(1,Math.min(12,Math.floor(+g.members||1)));
+ g.training=Math.max(0,Math.min(10,Math.floor(+g.training||0)));
+ if(!g.territory||typeof g.territory!=='object')g.territory={};
+ for(const k of Object.keys(g.territory))if(!EMPIRE[k])delete g.territory[k];
+ if(!GUILD_LAWS[g.law])g.law='';
+ g.vr=!!g.vr;g.comfort=g.comfort!==false;
+ if(!['standard','young','elder'].includes(g.form))g.form='standard';
+ g.lastDuel=String(g.lastDuel||'').slice(0,220);
+ return g}
+ensureGuild();
+function guildRank(){ensureGuild();let r=GUILD_RANKS[0][1];
+ for(const pair of GUILD_RANKS)if(S.guild.renown>=pair[0])r=pair[1];return r}
+function guildTerritoryCount(){ensureGuild();
+ return Object.keys(EMPIRE).filter(k=>S.guild.territory[k]).length}
+function guildControls(k){ensureGuild();return !!(EMPIRE[k]&&S.guild.territory[k])}
+function guildCost(base){ensureGuild();
+ return Math.round(base*(S.guild.law==='share'?.8:1))}
+function foundGuild(name){ensureGuild();
+ const clean=String(name||'').trim().replace(/\s+/g,' ').slice(0,24);
+ S.guild.name=clean||S.guild.name||'My Guild';
+ const first=!S.guild.founded;S.guild.founded=true;
+ msg(first?'⚔️ Guild founded: '+S.guild.name+' — games decide the domain. No blood for borders, play for them.'
+          :'⚔️ Guild renamed: '+S.guild.name);
+ vibe([45,35,75]);save();lastHud='';hud();renderGuild();renderBag();return true}
+function recruitGuild(){ensureGuild();const g=S.guild;
+ if(!g.founded){msg('⚔️ Found your guild first — free, in the GUILD tab.');return false}
+ if(g.members>=12){msg('⚔️ Guild full at 12 crew.');return false}
+ const cost=guildCost(100+g.members*50);
+ if(S.mol<cost){msg('⚔️ Recruit needs '+cost+' 🧬 — quests/races/duels pay molecules.');vibe([40,40,40]);return false}
+ S.mol-=cost;g.members++;g.renown+=3;
+ msg('⚔️ New crew joined '+g.name+' — '+g.members+'/12 crew, duel strength up.');
+ vibe([35,30,60]);save();lastHud='';hud();renderGuild();renderBag();return true}
+function trainGuild(){ensureGuild();const g=S.guild;
+ if(!g.founded){msg('⚔️ Found your guild first — free, in the GUILD tab.');return false}
+ if(g.training>=10){msg('⚔️ Training maxed at Lv10.');return false}
+ const cost=guildCost(80+g.training*40);
+ if(S.mol<cost){msg('⚔️ Training needs '+cost+' 🧬 — quests/races/duels pay molecules.');vibe([40,40,40]);return false}
+ S.mol-=cost;g.training++;g.renown+=4;
+ msg('⚔️ Guild training Lv'+g.training+' — duel strength up for every crew member.');
+ vibe([35,30,60]);save();lastHud='';hud();renderGuild();renderBag();return true}
+function voteGuildLaw(k,rng){ensureGuild();const g=S.guild;
+ if(!g.founded){msg('⚔️ Found your guild first — free, in the GUILD tab.');return false}
+ if(!GUILD_LAWS[k])return false;
+ const rand=typeof rng==='function'?rng:Math.random;
+ const votes={build:0,race:0,share:0};votes[k]+=2; /* leader vote counts double */
+ for(let i=1;i<g.members;i++){const keys=Object.keys(votes);
+  votes[keys[Math.floor(rand()*keys.length)]]++}
+ let winner=k;for(const key of Object.keys(votes))if(votes[key]>votes[winner])winner=key;
+ g.law=winner;
+ msg('🗳️ Guild vote: '+Object.keys(votes).map(key=>GUILD_LAWS[key].icon+votes[key]).join(' · ')+
+     ' — '+GUILD_LAWS[winner].icon+' '+GUILD_LAWS[winner].name+' rules. '+GUILD_LAWS[winner].desc+'.');
+ vibe([40,30,70]);save();lastHud='';hud();renderGuild();renderBag();return winner}
+function playGuildDuel(district,game,rng){ensureGuild();const g=S.guild;
+ if(!g.founded){msg('⚔️ Found your guild first — free, in the GUILD tab.');return false}
+ if(!EMPIRE[district]||!GUILD_GAMES[game])return false;
+ const rand=typeof rng==='function'?rng:Math.random;
+ const defending=!!g.territory[district];
+ const strength=g.members+g.training*2+S.level;
+ let mine=0,theirs=0;const rounds=[];
+ for(let r=0;r<3&&mine<2&&theirs<2;r++){
+  const a=1+Math.floor(rand()*100)+strength;
+  const b=35+Math.floor(rand()*61)+guildTerritoryCount()*2;
+  if(a>=b)mine++;else theirs++;
+  rounds.push(a+'–'+b)}
+ g.duels++;
+ const d=EMPIRE[district],gm=GUILD_GAMES[game];
+ if(mine>theirs){
+  g.wins++;g.territory[district]=true;g.renown+=15;
+  const reward=60+guildTerritoryCount()*10+(g.law==='race'?20:0);
+  S.mol+=reward;
+  g.lastDuel=gm.icon+' '+gm.name+' for '+d.icon+' '+d.name+': rounds '+rounds.join(', ')+
+   ' — '+g.name+' '+(defending?'holds':'takes')+' the district! +'+reward+' 🧬 · +15 renown';
+  burst(P.x,P.y,'#39ff88',26);vibe([55,40,55,40,120]);
+ }else{
+  g.losses++;g.renown+=2;
+  if(defending)delete g.territory[district];
+  g.lastDuel=gm.icon+' '+gm.name+' for '+d.icon+' '+d.name+': rounds '+rounds.join(', ')+
+   ' — rival crew '+(defending?'takes the district':'holds it')+'. No molecules lost, retry anytime. +2 renown';
+  vibe([70,50,70]);
+ }
+ msg('⚔️ '+g.lastDuel);
+ save();lastHud='';hud();renderGuild();renderBag();renderEmpire();drawSplitMap();
+ return mine>theirs}
+function setVR(on){ensureGuild();const g=S.guild;
+ g.vr=on===undefined?!g.vr:!!on;
+ document.body.classList.toggle('vr-on',g.vr);
+ document.body.classList.toggle('vr-comfort',g.vr&&g.comfort);
+ msg(g.vr?'🥽 DIVE IN — Town is your VR world now. Avatar form is cosmetic, log out anytime, take breaks.'
+         :'🥽 Logged out of VR — back to phone Town. Progress kept.');
+ vibe(g.vr?[30,40,80]:[50,30]);save();lastHud='';hud();renderGuild();return g.vr}
+function cycleAvatarForm(){ensureGuild();const g=S.guild;
+ g.form=g.form==='standard'?'young':g.form==='young'?'elder':'standard';
+ msg('🥽 Avatar form: '+g.form+' — cosmetic only, same stats, same you.');
+ vibe(25);save();renderGuild();return g.form}
+function toggleVRComfort(){ensureGuild();const g=S.guild;
+ g.comfort=!g.comfort;
+ document.body.classList.toggle('vr-comfort',g.vr&&g.comfort);
+ msg('🥽 VR comfort vignette '+(g.comfort?'ON':'OFF')+'.');
+ save();renderGuild();return g.comfort}
+function escHtml(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function renderGuild(){const el=$('paneGuild');if(!el)return;ensureGuild();const g=S.guild;
+ let h='<h3>⚔️ GUILD VR · games decide · 🧬 '+S.mol+'</h3><div class="bagGrid">';
+ h+='<div class="bagCard"><b>'+(g.founded?'⚔️ '+escHtml(g.name):'⚔️ Found your guild — free')+'</b>'+
+  '<small>'+guildRank()+' · renown '+g.renown+' · territory '+guildTerritoryCount()+'/5 districts</small>'+
+  '<small>Crew '+g.members+'/12 · training Lv'+g.training+'/10 · duels '+g.wins+'W–'+g.losses+'L</small>'+
+  '<input id="guildName" maxlength="24" placeholder="Guild name…" value="'+escHtml(g.name)+'">'+
+  '<button data-found="1">'+(g.founded?'✏️ RENAME':'⚔️ FOUND GUILD · FREE')+'</button></div>';
+ h+='<div class="bagCard"><b>🥽 VR DIVE '+(g.vr?'· IN':'· OUT')+'</b>'+
+  '<small>Town becomes your VR world. Avatar form: '+g.form+' (cosmetic only) · comfort vignette '+(g.comfort?'on':'off')+'</small>'+
+  '<small>Log out anytime. Take breaks, clear space, never play VR while walking or driving.</small>'+
+  '<button data-vr="1">'+(g.vr?'🥽 LOG OUT':'🥽 DIVE IN')+'</button>'+
+  '<button data-form="1">👤 FORM: '+g.form.toUpperCase()+'</button>'+
+  '<button data-comfort="1">🌑 COMFORT '+(g.comfort?'ON':'OFF')+'</button></div>';
+ h+='<div class="bagCard"><b>👥 Crew + training</b>'+
+  '<small>Crew and training raise duel strength. Molecules only, earnable free.</small>'+
+  (g.members>=12?'<button disabled>👥 CREW FULL 12/12</button>'
+   :'<button data-recruit="1">👥 RECRUIT · '+guildCost(100+g.members*50)+' 🧬</button>')+
+  (g.training>=10?'<button disabled>🏋️ TRAINING MAX</button>'
+   :'<button data-train="1">🏋️ TRAIN Lv'+(g.training+1)+' · '+guildCost(80+g.training*40)+' 🧬</button>')+'</div>';
+ h+='<div class="bagCard"><b>🗳️ Guild law '+(g.law?'· '+GUILD_LAWS[g.law].icon+' '+GUILD_LAWS[g.law].name:'· none voted yet')+'</b>'+
+  '<small>Crew votes, leader vote counts double. The winning law rules the guild.</small>'+
+  Object.keys(GUILD_LAWS).map(k=>'<button data-law="'+k+'">'+GUILD_LAWS[k].icon+' '+GUILD_LAWS[k].name+'</button>').join('')+
+  '<small>'+Object.keys(GUILD_LAWS).map(k=>GUILD_LAWS[k].icon+' '+GUILD_LAWS[k].desc).join('<br>')+'</small></div>';
+ for(const k of Object.keys(EMPIRE)){const d=EMPIRE[k],held=!!g.territory[k];
+  h+='<div class="bagCard"><b>'+d.icon+' '+d.name+' '+(held?'⚔️ YOURS':'· rival crew')+'</b>'+
+   '<small>'+(held?'Controlled: +25% empire income here. Defend it in a game.'
+                  :'Win a game to take it: +25% empire income here.')+'</small>'+
+   Object.keys(GUILD_GAMES).map(gm=>'<button data-duel="'+k+':'+gm+'">'+GUILD_GAMES[gm].icon+' '+GUILD_GAMES[gm].name+'</button>').join('')+
+   '</div>'}
+ h+='</div>';
+ if(g.lastDuel)h+='<div class="keys">⚔️ Last duel: '+escHtml(g.lastDuel)+'</div>';
+ h+='<div class="keys">Best of 3, your crew + training + level add strength. Win: territory, renown, molecules. Lose: no molecules lost, retry anytime — games decide, nobody locked out. Solo prototype: rival crews are bots until real multiplayer servers exist.</div>';
+ el.innerHTML=h;
+ el.querySelectorAll('[data-found]').forEach(b=>b.onclick=()=>foundGuild(($('guildName')||{}).value));
+ el.querySelectorAll('[data-vr]').forEach(b=>b.onclick=()=>setVR());
+ el.querySelectorAll('[data-form]').forEach(b=>b.onclick=()=>cycleAvatarForm());
+ el.querySelectorAll('[data-comfort]').forEach(b=>b.onclick=()=>toggleVRComfort());
+ el.querySelectorAll('[data-recruit]').forEach(b=>b.onclick=()=>recruitGuild());
+ el.querySelectorAll('[data-train]').forEach(b=>b.onclick=()=>trainGuild());
+ el.querySelectorAll('[data-law]').forEach(b=>b.onclick=()=>voteGuildLaw(b.getAttribute('data-law')));
+ el.querySelectorAll('[data-duel]').forEach(b=>b.onclick=()=>{
+  const parts=b.getAttribute('data-duel').split(':');playGuildDuel(parts[0],parts[1])});}
+function openGuild(){if(!splitOn)setSplit(true);setSplitTab('guild');
+ msg('⚔️ Guild VR — found your crew, vote a law, games decide the districts.');return true}
+
+function itemPrice(k){return Math.max(30,ITEMS[k].price-empireLevel('market')*2)}
 function save(){try{localStorage.setItem('sw-fps-mmo',JSON.stringify(S))}catch(e){}}
 function veh(){return VEHICLES[S.garage.sel]}
-function vehStats(){const v=veh(),t=S.garage.tune;return{
- speed:v.speed+t.engine*.55,accel:v.accel+t.engine*.5,grip:v.grip+t.tires*.28,
- nitro:1.25+t.nitro*.16,armor:v.armor+t.armor}}
+function vehStats(){const v=veh(),t=S.garage.tune,su=SETUPS[S.garage.setup]||SETUPS.balanced,d=S.garage.damage;
+ const suspension=v.susp+t.suspension*.45;
+ const engF=1-d.engine/100*.5,tireF=1-d.tires/100*.38,steerF=1-d.steering/100*.35;
+ return{speed:(v.speed+t.engine*.55)*(0.55+0.45*engF),accel:(v.accel+t.engine*.5)*engF,grip:(v.grip+t.tires*.28)*tireF,
+  latGrip:(3+v.grip*1.9+t.tires*.9+t.suspension*.35)*su.lat*tireF,
+  steerRate:(1.5+v.grip*.24+t.tires*.06)*su.steer/Math.sqrt(v.mass)*steerF,
+  drift:Math.max(.2,v.drift*su.drift-t.tires*.04+d.tires/100*.25),suspension:suspension,
+  brake:(7.5+t.tires*.5+t.suspension*.2)*tireF,mass:v.mass,setup:su,
+  nitro:1.25+t.nitro*.16,armor:v.armor+t.armor,condition:vehicleCondition(),engF,tireF,steerF}}
 const CAR={x:5.5,y:21.5,a:0}; /* parked living car at garage */
-const V={in:false,speed:0,ramAt:0,crashAt:0};
+const V={in:false,speed:0,totalSpeed:0,vx:0,vy:0,steer:0,slip:0,drifting:false,handbrake:false,
+ driftTime:0,driftScore:0,roll:0,rollVel:0,pitch:0,pitchVel:0,susp:0,suspVel:0,ramAt:0,crashAt:0,bumpAt:0,smokeAt:0,
+ tireTemp:62,brakeTemp:40,engineTemp:78,rpm:900,gear:1,loadF:.5,tc:false,abs:false,wearAt:0};
+function resetCarMotion(){V.speed=0;V.totalSpeed=0;V.vx=0;V.vy=0;V.steer=0;V.slip=0;V.drifting=false;
+ V.handbrake=false;V.driftTime=0;V.driftScore=0;V.roll=0;V.rollVel=0;V.pitch=0;V.pitchVel=0;V.susp=0;V.suspVel=0;V.tc=false;V.abs=false}
+const BUMPS=[[9.5,20.5],[15.5,6.5],[2.5,14.5],[20.5,14.5]]; /* speed bumps: suspension test */
 const RACE={on:false,idx:0,start:0,target:0,points:[[5.5,21.5],[9.5,20.5],[15.5,21.5],[21.5,21.5],[20.5,14.5],[20.5,8.5],[15.5,6.5],[8.5,7.5],[2.5,8.5],[2.5,14.5],[5.5,21.5]]};
 const P={x:2.5,y:2.5,a:.35,hp:100,ammo:30,reloading:0,lastShot:0,abilityAt:0,shieldUntil:0,hurtAt:0};
 let enemies=[],npcs=[],cores=[],floats=[],parts=[];
@@ -136,9 +812,12 @@ function questText(){const q=QUESTS[S.quest];
 let lastHud='';
 function hud(){const s=cls().label+' Lv'+S.level+' · ❤️ '+Math.max(0,Math.ceil(P.hp))+'/'+cls().hp
   +' · '+cls().weapon+' '+P.ammo+'/'+cls().mag+' · 🧬 '+S.mol+' · XP '+S.xp+'/'+xpNext()
-  +(V.in?' · '+veh().icon+' '+veh().name+' '+Math.abs(Math.round(V.speed*9))+' km/h':'')
-  +(RACE.on?' · 🏁 checkpoint '+(RACE.idx+1)+'/'+(RACE.points.length-1):'');
- if(s!==lastHud){lastHud=s;$('hud').textContent=s;$('quest').textContent=questText()}}
+  +(V.in?' · '+veh().icon+' '+veh().name+' '+Math.round(V.totalSpeed*9)+' km/h'+(V.drifting?' 🌀DRIFT':''):'')
+  +(RACE.on?' · 🏁 checkpoint '+(RACE.idx+1)+'/'+(RACE.points.length-1):'')
+  +(empireTotalLevel()?' · 🏙️ Empire Lv'+empireTotalLevel()+'/25 · 🏦 '+Math.floor(S.empire.vault)+' 🧬':'')
+  +(S.guild&&S.guild.founded?' · ⚔️ '+S.guild.name+' '+guildTerritoryCount()+'/5':'')
+  +(S.guild&&S.guild.vr?' · 🥽 VR':'');
+ if(s!==lastHud){lastHud=s;$('hud').textContent=s;$('quest').textContent=questText();if(typeof renderBag==='function')renderBag();if(typeof splitTab!=='undefined'&&splitTab==='empire'&&typeof renderEmpire==='function')renderEmpire();if(typeof splitTab!=='undefined'&&splitTab==='guild'&&typeof renderGuild==='function')renderGuild()}}
 function questEvent(kind){
  const q=QUESTS[S.quest];
  if(S.quest===0&&kind!=='kill')return;
@@ -161,9 +840,9 @@ function questEvent(kind){
 /* ===== world entities ===== */
 const SPAWNS=[[20.5,2.5],[2.5,13.5],[9.5,20.5],[21.5,21.5],[15.5,6.5],[6.5,13.5],[21.5,8.5],[9.5,8.5]];
 function spawnEnemy(kind,x,y){
- const base=kind==='warden'?{hp:60+10*S.level,dmg:16,speed:1.15,size:1.5,icon:'💀',name:'WARDEN'}
-  :kind==='rival'?{hp:8+2*S.level,dmg:8,speed:1.9,size:1,icon:'🥷',name:'Rival'}
-  :{hp:5+S.level,dmg:5,speed:1.6,size:.85,icon:'🤖',name:'Drone'};
+ const base=kind==='warden'?{hp:60+10*S.level,dmg:16,speed:1.15,size:1.5,icon:'💀',sprite:'grim',name:'GRIM · WARDEN'}
+  :kind==='rival'?{hp:8+2*S.level,dmg:8,speed:1.9,size:1,icon:'🧾',sprite:'glavio',name:'GLAVIO · Rival'}
+  :{hp:5+S.level,dmg:5,speed:1.6,size:.85,icon:'🤖',sprite:'drone',name:'Drone'};
  enemies.push(Object.assign({kind,x,y,maxhp:base.hp,atkAt:0,wob:Math.random()*TAU,alert:false},base));
 }
 function spawnBoss(){if(bossSpawned)return;bossSpawned=true;spawnEnemy('warden',21.5,21.5);
@@ -178,11 +857,12 @@ function scatterCores(){cores=[];let tries=0;
   const x=c[0]+(Math.random()-.5)*.4,y=c[1]+(Math.random()-.5)*.4;
   if(openAt(x,y,.3)&&Math.hypot(x-P.x,y-P.y)>3)cores.push({x,y,bob:Math.random()*TAU})}}
 const NPC_DEFS=[
- {icon:'🎯',name:'Arsenal Keeper',x:5.5,y:7,line:'Arsenal is east of spawn in Town look — here, your class IS your loadout. Switch anytime, level carries.'},
- {icon:'🍺',name:'Tavern Host',x:12,y:7,line:'No blood for borders. Play for them. Quests pay molecules, never ions.'},
- {icon:'🛒',name:'Market Runner',x:19.5,y:8,line:'Cores glow green. Grab six and the board pays out. Watch the drones.'},
- {icon:'💚',name:'Crew Medic',x:3.5,y:14,line:'Hurt? Stand by me a second, or pop HEAL if you run Medic class.'},
- {icon:'🏹',name:'Range Coach',x:20,y:14,line:'Wraith dash through the Warden, Gunner shield the hit, Striker burst the pack.'}];
+ {icon:'🔫',sprite:'kavio',name:'KAVIO · Arsenal Keeper',x:5.5,y:7,line:'Arsenal is east of spawn in Town look — here, your class IS your loadout. Switch anytime, level carries.'},
+ {icon:'⚡',sprite:'kynth',name:'KYNTH · Tavern Host',x:12,y:7,line:'No blood for borders. Play for them. Quests pay molecules, never ions.'},
+ {icon:'🦝',sprite:'akta',name:'AKTA · Market Runner',x:19.5,y:8,line:'Cores glow green. Grab six and the board pays out. Watch the drones.'},
+ {icon:'🦊',sprite:'taka',name:'TAKA · Crew Medic',x:3.5,y:14,line:'Hurt? Stand by me a second, or pop HEAL if you run Medic class.'},
+ {icon:'🃏',sprite:'clovesmove',name:'CLOVESMOVE · Range Coach',x:20,y:14,line:'Wraith dash through the Warden, Gunner shield the hit, Striker burst the pack.'},
+ {icon:'💚',sprite:'auricub',name:'AURICUB · Bond Buddy',x:8.5,y:12.5,line:'Your bond buddy is always there. Feed, train, play — bond is earned, never bought.'}];
 function resetNpcs(){npcs=NPC_DEFS.map(d=>Object.assign({},d,{tx:d.x,ty:d.y,wait:0}))}
 function burst(x,y,color,n){for(let i=0;i<(n||14);i++){const a=Math.random()*TAU,s=.5+Math.random()*1.6;
  parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:26+Math.random()*20,color})}}
@@ -217,20 +897,35 @@ function renderGarage(){
  const g=$('garage'),st=vehStats();
  let h='<h2>🔧 LIVING GARAGE — street vehicles, molecules only</h2><div class="ggrid">';
  for(const k of Object.keys(VEHICLES)){const v=VEHICLES[k],own=S.garage.owned.includes(k),sel=S.garage.sel===k;
-  h+='<div class="gcard'+(sel?' sel':'')+'"><b>'+v.icon+' '+v.name+'</b><br><small>'+v.desc+'<br>Speed '+v.speed.toFixed(1)+' · Grip '+v.grip.toFixed(1)+' · Armor '+v.armor+'</small><br>'
+  h+='<div class="gcard'+(sel?' sel':'')+'"><b>'+v.icon+' '+v.name+'</b><br><small>'+v.desc+'<br>Speed '+v.speed.toFixed(1)+' · Grip '+v.grip.toFixed(1)+' · Drift '+v.drift.toFixed(2)+' · Susp '+v.susp.toFixed(2)+' · Armor '+v.armor+'</small><br>'
    +(sel?'<button disabled>✅ SELECTED</button>':own?'<button data-veh="'+k+'">SELECT</button>'
      :'<button data-buy="'+k+'">BUY '+v.price+' 🧬</button>')+'</div>'}
- h+='</div><p style="text-align:center;color:#ffd166;font-weight:800">Tuning '+veh().icon+' '+veh().name
-  +' — top '+st.speed.toFixed(1)+' · grip '+st.grip.toFixed(1)+' · nitro x'+st.nitro.toFixed(2)+' · armor '+st.armor
+ h+='</div><p style="text-align:center;color:#39ff88;font-weight:800">Handling setup (free, change anytime): '
+  +Object.keys(SETUPS).map(k=>{const su=SETUPS[k];
+    return '<button data-setup="'+k+'"'+(S.garage.setup===k?' disabled':'')+'>'+su.icon+' '+su.name+'</button>'}).join(' ')
+  +'<br><small style="color:#cdbcf5">'+st.setup.desc+' Setup shapes feel, never sold power.</small></p>';
+ h+='<p style="text-align:center;color:#ffd166;font-weight:800">Tuning '+veh().icon+' '+veh().name
+  +' — top '+st.speed.toFixed(1)+' · lat grip '+st.latGrip.toFixed(1)+' · drift x'+st.drift.toFixed(2)
+  +' · suspension '+st.suspension.toFixed(2)+' · nitro x'+st.nitro.toFixed(2)+' · armor '+st.armor
   +(S.garage.best?' · 🏁 best '+(S.garage.best/1000).toFixed(1)+'s':'')+' · races '+S.garage.races+' · wins '+S.garage.wins+'</p><div class="ggrid">';
  for(const k of Object.keys(TUNES)){const t=TUNES[k],lv=S.garage.tune[k];
   h+='<div class="gcard"><b>'+t.icon+' '+t.name+' Lv'+lv+'/5</b><br><small>'+t.desc+'</small><br>'
    +(lv>=5?'<button disabled>MAX</button>':'<button data-tune="'+k+'">UPGRADE '+tuneCost(k)+' 🧬</button>')+'</div>'}
- h+='</div><p style="text-align:center"><button id="gRace">🏁 START STREET RACE</button> <button id="gClose">CLOSE</button></p>';
+ const dm=S.garage.damage;
+ h+='</div><p style="text-align:center;color:#fff;font-weight:800">🩺 Condition '+vehicleCondition()+'% — body '+Math.round(dm.body)+' · engine '+Math.round(dm.engine)+' · tires '+Math.round(dm.tires)+' · steering '+Math.round(dm.steering)
+  +'<br><button id="gRepair">🔧 REPAIR '+(repairCost()?repairCost()+' 🧬':'— mint')+'</button> '
+  +'<button data-assist="tc">🛞 TC '+(S.garage.assists.tc?'ON':'OFF')+'</button> '
+  +'<button data-assist="abs">🛑 ABS '+(S.garage.assists.abs?'ON':'OFF')+'</button> '
+  +'<button id="gView">📷 '+S.garage.view.toUpperCase()+'</button>'
+  +'<br><small style="color:#cdbcf5">Damage bends power, grip and steering. Wrecked? Free tow-patch, never locked out.</small></p>';
+ h+='<p style="text-align:center"><button id="gRace">🏁 START STREET RACE</button> <button id="gClose">CLOSE</button></p>';
  g.innerHTML=h;
  g.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyVehicle(b.dataset.buy));
  g.querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>selectVehicle(b.dataset.veh));
  g.querySelectorAll('[data-tune]').forEach(b=>b.onclick=()=>buyTune(b.dataset.tune));
+ g.querySelectorAll('[data-setup]').forEach(b=>b.onclick=()=>setSetup(b.dataset.setup));
+ g.querySelectorAll('[data-assist]').forEach(b=>b.onclick=()=>setAssist(b.dataset.assist));
+ $('gRepair').onclick=()=>repairVehicle();$('gView').onclick=()=>{cycleView();renderGarage()};
  $('gRace').onclick=()=>{toggleGarage(false);startRace()};
  $('gClose').onclick=()=>toggleGarage(false);
 }
@@ -247,16 +942,18 @@ function buyTune(k){if(!TUNES[k]||S.garage.tune[k]>=5)return false;const cost=tu
  if(S.mol<cost){msg('🔧 Need '+cost+' 🧬 to tune '+TUNES[k].name+'.');vibe([40,40,40]);return false}
  S.mol-=cost;S.garage.tune[k]++;save();renderGarage();hud();
  msg(TUNES[k].icon+' '+TUNES[k].name+' Lv'+S.garage.tune[k]+' fitted!');vibe([40,30,70]);return true}
+function setSetup(k){if(!SETUPS[k])return false;S.garage.setup=k;save();renderGarage();hud();
+ msg(SETUPS[k].icon+' '+SETUPS[k].name+' setup — '+SETUPS[k].desc);vibe([35,25,55]);return true}
 function enterCar(force){
- if(V.in){V.in=false;V.speed=0;CAR.x=P.x;CAR.y=P.y;CAR.a=P.a;
+ if(V.in){V.in=false;resetCarMotion();CAR.x=P.x;CAR.y=P.y;CAR.a=P.a;
   P.x+=Math.cos(P.a+Math.PI/2)*.8;P.y+=Math.sin(P.a+Math.PI/2)*.8;
   if(!openAt(P.x,P.y)){P.x=CAR.x;P.y=CAR.y}
   $('bCar').textContent='🚗 ENTER CAR';msg('🚶 Out of '+veh().name+'. Parked here — F to hop back in.');vibe(30);hud();return true}
  const d=Math.hypot(CAR.x-P.x,CAR.y-P.y);
  if(d>2.2&&!force){msg('🚗 Your '+veh().name+' is at 🔧 GARAGE southwest — gold marker/minimap.');return false}
  if(force){P.x=CAR.x;P.y=CAR.y}
- P.a=CAR.a;V.in=true;V.speed=0;$('bCar').textContent='🚶 EXIT CAR';
- msg(veh().icon+' '+veh().name+' — W throttle · S brake · A/D steer · SHIFT nitro · F exit. Ram drones!');
+ P.a=CAR.a;V.in=true;resetCarMotion();$('bCar').textContent='🚶 EXIT CAR';
+ msg(veh().icon+' '+veh().name+' ['+vehStats().setup.name+' · '+S.garage.view+' · condition '+vehicleCondition()+'%] — W throttle · S brake · A/D steer · SHIFT nitro · X drift · V camera · F exit.');
  vibe([35,25,55]);hud();return true}
 function startRace(){
  if(!V.in){P.x=CAR.x;P.y=CAR.y;enterCar(true)}
@@ -272,7 +969,7 @@ function raceCheckpoint(){
   const t=performance.now()-RACE.start,win=t<=RACE.target;
   RACE.on=false;S.garage.races++;if(win)S.garage.wins++;
   if(!S.garage.best||t<S.garage.best)S.garage.best=Math.round(t);
-  const pay=win?320:170;earn(pay,'🏁 Race '+(t/1000).toFixed(1)+'s '+(win?'— BEAT THE RIVAL!':'— rival kept it, still paid'));
+  const pay=(win?320:170)+empireLevel('range')*10; /* range empire perk */earn(pay,'🏁 Race '+(t/1000).toFixed(1)+'s '+(win?'— BEAT THE RIVAL!':'— rival kept it, still paid'));
   gainXp(win?70:40);save();
  }else msg('🏁 Checkpoint '+RACE.idx+'/'+(RACE.points.length-1)+' — next gold marker!');
  hud();
@@ -286,7 +983,7 @@ function damageEnemy(e,dmg){
  if(e.hp<=0){
   enemies=enemies.filter(x=>x!==e);S.kills++;
   burst(e.x,e.y,e.kind==='warden'?'#ffd166':'#ff2a4d',e.kind==='warden'?42:18);
-  const pay=e.kind==='warden'?150:e.kind==='rival'?22:14;
+  const pay=(e.kind==='warden'?150:e.kind==='rival'?22:14)+empireLevel('arsenal')*2; /* arsenal empire perk */
   earn(pay,e.icon+' '+e.name+' down!');gainXp(e.kind==='warden'?60:14);
   vibe(e.kind==='warden'?[80,40,80,40,160]:[35,30,55]);
   if(e.kind==='warden'){bossSpawned=false;questEvent('boss')}else questEvent('kill');
@@ -341,7 +1038,7 @@ function talk(){
  for(const n of npcs){const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;best=n}}
  if(!best){msg('💬 No crew nearby — gold dots on minimap are districts, white dots crew.');return}
  msg(best.icon+' '+best.name+': “'+best.line+'”');vibe([20,30,20]);
- if(best.name==='Crew Medic'&&P.hp<cls().hp){P.hp=Math.min(cls().hp,P.hp+25);msg('💚 Crew Medic patched you +25 HP. “'+best.line+'”')}
+ if(best.sprite==='taka'&&P.hp<cls().hp){const patch=25+empireLevel('tavern')*5;P.hp=Math.min(cls().hp,P.hp+patch);msg('🦊 TAKA patched you +'+patch+' HP. “'+best.line+'”')}
  hud();
 }
 function setClass(k){
@@ -352,33 +1049,40 @@ function setClass(k){
 }
 for(const k of Object.keys(CLASSES))$('cls'+k[0].toUpperCase()+k.slice(1)).onclick=()=>setClass(k);
 $('bAbility').onclick=ability;$('bTalk').onclick=talk;$('bReload').onclick=reload;
-$('bCar').onclick=()=>enterCar();$('bGarage').onclick=()=>toggleGarage();$('bRace').onclick=startRace;
+$('bCar').onclick=()=>enterCar();$('bGarage').onclick=()=>toggleGarage();$('bEmpire').onclick=()=>openEmpire();$('bGuild').onclick=()=>openGuild();$('bRace').onclick=startRace;$('bView').onclick=()=>{if(V.in)cycleView();else msg('📷 Camera views work in the car — F to enter.')};
 let firing=false;
 $('bFire').addEventListener('pointerdown',e=>{e.preventDefault();firing=true;shoot(performance.now())});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('bFire').addEventListener(ev,()=>firing=false));
-$('bReset').onclick=()=>{S={cls:S.cls,level:1,xp:0,mol:0,quest:0,qprog:0,kills:0,visited:[],garage:defaultGarage()};V.in=false;V.speed=0;RACE.on=false;CAR.x=5.5;CAR.y=21.5;CAR.a=0;$('bCar').textContent='🚗 ENTER CAR';
+$('bReset').onclick=()=>{const keepHero=ensureHero();S={hero:keepHero,cls:S.cls,level:1,xp:0,mol:0,quest:0,qprog:0,kills:0,visited:[],garage:defaultGarage(),items:{med:3,shield:2,cell:2},empire:defaultEmpire(),guild:defaultGuild()};
+ document.body.classList.remove('vr-on','vr-comfort');V.in=false;resetCarMotion();RACE.on=false;CAR.x=5.5;CAR.y=21.5;CAR.a=0;$('bCar').textContent='🚗 ENTER CAR';
  patrols=0;bossSpawned=false;P.x=2.5;P.y=2.5;P.a=.35;enemies=[];scatterCores();resetNpcs();
  setClass(S.cls);msg('↺ New save — quest 1: clear the drones.');save();hud()};
 /* ===== input ===== */
 const keys={};
-window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=true;
+ if(['w','a','s','d','arrowup','arrowdown'].includes(e.key.toLowerCase()))cancelAutoWalk('you took the controls.');
  if(e.key===' '){e.preventDefault();firing=true}
  if(e.key.toLowerCase()==='q')ability();
  if(e.key.toLowerCase()==='e')talk();
  if(e.key.toLowerCase()==='r')reload();
  if(e.key.toLowerCase()==='f')enterCar();
- if(e.key.toLowerCase()==='g')toggleGarage();});
+ if(e.key.toLowerCase()==='g')toggleGarage();
+ if(e.key.toLowerCase()==='b')openEmpire();
+ if(e.key.toLowerCase()==='u')openGuild();
+ if(e.key.toLowerCase()==='v'&&V.in)cycleView();
+ if(e.key.toLowerCase()==='t'&&V.in)setAssist('tc');
+ if(e.key.toLowerCase()==='y'&&V.in)setAssist('abs');});
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key===' ')firing=false});
 let joy=null,lookDrag=null;
 cv.addEventListener('pointerdown',e=>{
  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
- if(e.pointerType==='touch'&&x<.42)joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,dx:0,dy:0};
- else lookDrag={id:e.pointerId,lx:e.clientX};
+ if(e.pointerType==='touch'&&x<.42){joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,dx:0,dy:0};cancelAutoWalk('you took the controls.')}
+ else lookDrag={id:e.pointerId,lx:e.clientX,ly:e.clientY};
  cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);});
 cv.addEventListener('pointermove',e=>{
  if(joy&&e.pointerId===joy.id){joy.dx=Math.max(-1,Math.min(1,(e.clientX-joy.sx)/46));
   joy.dy=Math.max(-1,Math.min(1,(e.clientY-joy.sy)/46))}
- else if(lookDrag&&e.pointerId===lookDrag.id){P.a+=(e.clientX-lookDrag.lx)*.006;lookDrag.lx=e.clientX}});
+ else if(lookDrag&&e.pointerId===lookDrag.id){P.a+=(e.clientX-lookDrag.lx)*.006;gyro.pitchPx=Math.max(-84,Math.min(84,gyro.pitchPx+(e.clientY-lookDrag.ly)*.45));lookDrag.lx=e.clientX;lookDrag.ly=e.clientY}});
 ['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>{
  if(joy&&e.pointerId===joy.id)joy=null;
  if(lookDrag&&e.pointerId===lookDrag.id)lookDrag=null;}));
@@ -386,6 +1090,7 @@ cv.addEventListener('pointermove',e=>{
 let lastT=performance.now();
 function step(now){
  const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;
+ empireAccrue(Date.now()); /* district income fills the vault */
  const c=cls();
  if(P.reloading&&now>=P.reloading){P.reloading=0;P.ammo=c.mag;msg('🔫 '+c.weapon+' ready');hud()}
  if(firing)shoot(now);
@@ -395,30 +1100,124 @@ function step(now){
  if(keys['a'])s-=1;if(keys['d'])s+=1;
  if(!V.in){if(keys['arrowleft'])P.a-=2.4*dt;if(keys['arrowright'])P.a+=2.4*dt}
  if(joy){f+=-joy.dy;s+=joy.dx}
+ if(NAV.auto&&!V.in){navStep(dt,now);f=0;s=0}
+ const steerRaw=s; /* car steering stays full-lock with throttle held */
  const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}
  if(V.in){
-  const st=vehStats(),nitro=keys['shift']&&f>0;
+  /* ===== car handling: velocity vector + lateral grip + drift + suspension ===== */
+  const st=vehStats(),nitro=!!keys['shift']&&f>0;
+  V.handbrake=!!keys['x'];
   const top=st.speed*(nitro?st.nitro:1);
-  if(f>0)V.speed=Math.min(top,V.speed+st.accel*f*dt*(nitro?1.5:1));
-  else if(f<0)V.speed=Math.max(-3.2,V.speed+st.accel*1.15*f*dt);
-  else V.speed-=V.speed*Math.min(1,dt*1.4); /* engine braking / roll */
-  if(Math.abs(V.speed)<.04&&!f)V.speed=0;
-  const steer=s+(keys['arrowleft']?-1:0)+(keys['arrowright']?1:0);
-  P.a+=Math.max(-1,Math.min(1,steer))*st.grip*dt*Math.sign(V.speed||1)*Math.min(1,Math.abs(V.speed)/3+.25);
-  if(nitro&&Math.random()<.35){burst(P.x-Math.cos(P.a),P.y-Math.sin(P.a),'#39ff88',2);vibe(12)}
-  const nx=P.x+Math.cos(P.a)*V.speed*dt,ny=P.y+Math.sin(P.a)*V.speed*dt;
-  let moved=false;
-  if(openAt(nx,P.y,.38)){P.x=nx;moved=true}
-  if(openAt(P.x,ny,.38)){P.y=ny;moved=true}
-  if(!moved&&Math.abs(V.speed)>1.2&&now-V.crashAt>500){V.crashAt=now;
-   const dmg=Math.max(0,Math.round(Math.abs(V.speed)*1.4)-vehStats().armor*2);
-   if(dmg>0)P.hp-=dmg;msg('💥 Crash! '+(dmg?'-'+dmg+' HP (armor helped)':'armor ate it'));vibe([80,40,80])}
-  if(!moved)V.speed*=.25;
+  /* smoothed steering wheel: input eases in, returns faster (suspension helps) */
+  const steerIn=Math.max(-1,Math.min(1,steerRaw+(keys['arrowleft']?-1:0)+(keys['arrowright']?1:0)));
+  const steerSpeed=(steerIn===0?9:6.5)+st.suspension*1.1;
+  V.steer+=Math.max(-steerSpeed*dt,Math.min(steerSpeed*dt,steerIn-V.steer));
+  /* decompose velocity into forward / lateral (slip) in current heading */
+  const fx=Math.cos(P.a),fy=Math.sin(P.a),rx=-fy,ry=fx;
+  let vf=V.vx*fx+V.vy*fy, vl=V.vx*rx+V.vy*ry;
+  /* weight transfer: braking loads the nose, throttle squats the rear */
+  const longG=f>0?.55:f<0&&vf>.4?-1:0;
+  V.loadF+=((0.5-longG*.16)-V.loadF)*Math.min(1,dt*7);
+  /* tire temp: slip/handbrake heats, airflow cools; grip peaks warm, not cold/hot */
+  const slipHeat=Math.abs(vl)*3.2+(V.handbrake&&Math.abs(vf)>2?16:0);
+  V.tireTemp+= (slipHeat-(V.tireTemp-55)*(.05+Math.abs(vf)*.012))*dt*3;
+  V.tireTemp=Math.max(35,Math.min(145,V.tireTemp));
+  const tempF=Math.max(.7,1-Math.abs(V.tireTemp-86)/150);
+  /* brake temp + fade; engine temp + overheat power cut */
+  if(f<0&&vf>.4)V.brakeTemp=Math.min(320,V.brakeTemp+vf*9*dt);
+  else V.brakeTemp=Math.max(40,V.brakeTemp-(14+Math.abs(vf)*3)*dt);
+  const brakeF=V.brakeTemp>230?Math.max(.55,1-(V.brakeTemp-230)/220):1;
+  V.engineTemp+=(((f>0?7:0)+(nitro?13:0))-(V.engineTemp-76)*.14)*dt;
+  V.engineTemp=Math.max(60,Math.min(132,V.engineTemp));
+  const heatF=V.engineTemp>116?.62:1;
+  /* assists: TC trims wheelspin, ABS keeps steering while braking hard */
+  V.tc=!!(S.garage.assists.tc&&f>0&&(Math.abs(vl)>1.6||V.handbrake));
+  V.abs=!!(S.garage.assists.abs&&f<0&&vf>3.5);
+  const wrecked=S.garage.damage.engine>=100;
+  /* throttle / brake / reverse */
+  if(f>0){const cap=wrecked?1.2:top,pwr=st.accel*f*dt*(nitro?1.5:1)*heatF*(V.tc?.45:1);
+   if(vf<cap)vf=Math.min(cap,vf+pwr)}
+  else if(f<0){if(vf>.4)vf=Math.max(0,vf-st.brake*brakeF*(V.abs?.92:1)*Math.abs(f)*dt); /* real braking first */
+   else vf=Math.max(-3.4,vf-st.accel*.55*Math.abs(f)*dt)} /* then reverse */
+  /* rpm / gear telemetry */
+  const spdAbs=Math.abs(vf);V.gear=vf<-.2?'R':Math.min(6,1+Math.floor(spdAbs/1.9));
+  V.rpm=Math.round(900+((spdAbs%1.9)/1.9)*5200+(f>0?500:0)+(nitro?700:0));
+  /* drag + engine braking + drift scrub */
+  vf-=vf*(f?0.12:(V.handbrake?0.85:0.55))*dt;
+  vf-=vf*Math.min(.6,Math.abs(vl)*.07)*dt;
+  if(Math.abs(vf)<.04&&!f&&Math.abs(vl)<.2){vf=0;vl=0}
+  /* lateral grip pulls velocity toward heading; handbrake / drift setup loosens it,
+     counter-steering (steer against the slide) catches it faster */
+  let lat=st.latGrip*tempF*(V.handbrake?0.3:1);
+  lat+=Math.min(2.2,vf*vf*.018); /* downforce plants it at speed */
+  lat*=0.82+V.loadF*.36; /* loaded tires grip */
+  if(f<0&&vf>3.5&&!S.garage.assists.abs)lat*=.55; /* locked fronts won't turn */
+  if(steerIn!==0&&Math.sign(steerIn)!==Math.sign(vl)&&Math.abs(vl)>.6)lat*=1.55;
+  vl*=Math.exp(-lat*dt);
+  V.vx=fx*vf+rx*vl;V.vy=fy*vf+ry*vl;
+  /* yaw: steering authority fades at speed, suspension keeps it composed */
+  const speedFac=Math.min(1,Math.abs(vf)/2.2);
+  const maxYaw=st.steerRate/(1+Math.abs(vf)*.04/st.suspension);
+  let yaw=V.steer*maxYaw*Math.sign(vf||(f<0?-1:1))*(0.16+0.84*speedFac);
+  if(V.handbrake)yaw*=1+.55*st.drift; /* handbrake rotation kick */
+  yaw+=S.garage.damage.steering/100*.05*speedFac; /* bent steering pulls */
+  P.a+=yaw*dt;
+  /* slip angle vs new heading = drift state */
+  const nfx=Math.cos(P.a),nfy=Math.sin(P.a);
+  const vf2=V.vx*nfx+V.vy*nfy, vl2=V.vx*-nfy+V.vy*nfx;
+  V.speed=vf2;V.totalSpeed=Math.hypot(V.vx,V.vy);
+  V.slip=V.totalSpeed>.5?Math.atan2(vl2,Math.abs(vf2))*180/Math.PI:0;
+  V.drifting=Math.abs(vl2)>1.1&&Math.abs(vf2)>3&&Math.abs(V.slip)>12;
+  if(V.drifting){V.driftTime+=dt;V.driftScore+=Math.abs(vl2)*dt*10;
+   S.garage.damage.tires=Math.min(100,S.garage.damage.tires+dt*.55); /* drift wears rubber */
+   if(now>V.wearAt){V.wearAt=now+4000;save()}
+   if(now>V.smokeAt){V.smokeAt=now+90;burst(P.x-nfx,P.y-nfy,'#cdbcf5',3);vibe(10)}}
+  else if(V.driftTime>0){ /* grip regained clean: bank the chain */
+   if(V.driftTime>=1.2){const pay=Math.min(60,Math.round(V.driftScore/4));
+    if(pay>0)earn(pay,'🌀 Drift chain '+V.driftTime.toFixed(1)+'s banked')}
+   V.driftTime=0;V.driftScore=0}
+  /* suspension spring: roll from steering, pitch from throttle/brake, bounce settles */
+  const suspLv=S.garage.tune.suspension;
+  const kSpring=52+suspLv*24,damp=8.5+suspLv*2.4;
+  const rollT=-V.steer*Math.min(1,Math.abs(vf2)/Math.max(1,top))*.05/st.suspension;
+  const pitchT=((f>0?.55:f<0&&vf2>.4?-.8:0)+(nitro?.5:0))*9/st.suspension;
+  V.rollVel+=((rollT-V.roll)*kSpring-V.rollVel*damp)*dt;V.roll+=V.rollVel*dt;
+  V.pitchVel+=((pitchT-V.pitch)*kSpring-V.pitchVel*damp)*dt;V.pitch+=V.pitchVel*dt;
+  V.suspVel+=((0-V.susp)*kSpring-V.suspVel*damp)*dt;V.susp+=V.suspVel*dt;
+  if(nitro&&Math.random()<.35){burst(P.x-nfx,P.y-nfy,'#39ff88',2);vibe(12)}
+  /* integrate velocity, collide per axis, suspension absorbs the hit */
+  const nx=P.x+V.vx*dt,ny=P.y+V.vy*dt;
+  let blockedX=false,blockedY=false;
+  if(openAt(nx,P.y,.38))P.x=nx;else blockedX=true;
+  if(openAt(P.x,ny,.38))P.y=ny;else blockedY=true;
+  if(blockedX||blockedY){
+   const impact=Math.max(blockedX?Math.abs(V.vx):0,blockedY?Math.abs(V.vy):0);
+   if(impact>1.4&&now-V.crashAt>500){V.crashAt=now;
+    const dmg=Math.max(0,Math.round(impact*1.15)-st.armor*2-suspLv);
+    if(dmg>0)P.hp-=dmg;
+    const zone=Math.abs(vf2)>Math.abs(vl2)?(vf2>=0?'front':'rear'):'side';
+    damageVehicle(impact,zone);
+    burst(P.x+nfx*.6,P.y+nfy*.6,'#ffd166',16);
+    if(V.driftTime>0){msg('💥 Crash! Drift chain lost.');V.driftTime=0;V.driftScore=0}
+    else msg('💥 Crash ('+zone+')! '+(dmg?'-'+dmg+' HP':'armor+suspension ate it')+' · condition '+vehicleCondition()+'% — repair at 🔧 garage');
+    V.suspVel+=impact*.55/st.suspension;vibe([80,40,80])}
+   const bounce=.3-Math.min(.2,suspLv*.04);
+   if(blockedX){V.vx*=-bounce;V.vy*=.8}
+   if(blockedY){V.vy*=-bounce;V.vx*=.8}
+   V.speed=V.vx*nfx+V.vy*nfy;V.totalSpeed=Math.hypot(V.vx,V.vy);
+  }
+  /* speed bumps: suspension earns its keep */
+  if(now>V.bumpAt&&V.totalSpeed>2)for(const b of BUMPS){
+   if(Math.hypot(b[0]-P.x,b[1]-P.y)<.5){V.bumpAt=now+900;
+    V.suspVel+=V.totalSpeed*.5/st.suspension;
+    V.vx*=.97;V.vy*=.97;floatText(P.x,P.y,'〰️ bump','#ffd166');vibe([25,20,35]);break}}
   CAR.x=P.x;CAR.y=P.y;CAR.a=P.a;
-  /* ram enemies */
-  if(Math.abs(V.speed)>2.4&&now>V.ramAt)for(const e of enemies.slice()){
+  /* ram enemies: total velocity counts, sideways hits included */
+  if(V.totalSpeed>2.6&&now>V.ramAt)for(const e of enemies.slice()){
    if(Math.hypot(e.x-P.x,e.y-P.y)<1.05){V.ramAt=now+350;
-    damageEnemy(e,2+vehStats().armor);V.speed*=.82;msg(veh().icon+' RAMMED '+e.icon+' '+e.name+'!');break}}
+    damageEnemy(e,2+st.armor+(V.totalSpeed>6?1:0));damageVehicle(V.totalSpeed*.22,'front');V.vx*=.84;V.vy*=.84;
+    V.suspVel+=.8/st.suspension;
+    msg(veh().icon+' RAMMED '+e.icon+' '+e.name+'!');break}}
   if(RACE.on)raceCheckpoint();
  }else{
   const sp=c.speed*(keys['shift']?1.45:1)*dt;
@@ -429,12 +1228,12 @@ function step(now){
  /* districts */
  for(const d of DISTRICTS){
   if(Math.hypot(d.x-P.x,d.y-P.y)<1.6&&!S.visited.includes(d.name)){
-   S.visited.push(d.name);msg('🏙️ District: '+d.name+' ('+S.visited.length+'/4)');
+   S.visited.push(d.name);msg('🏙️ District: '+d.name+' ('+S.visited.length+'/'+DISTRICTS.length+')');
    vibe([30,40,60]);save();if(S.quest===2)questEvent('district');hud()}}
  /* cores */
  for(const core of cores.slice()){
   if(Math.hypot(core.x-P.x,core.y-P.y)<.75){
-   cores=cores.filter(x=>x!==core);earn(12,'💚 Living core');gainXp(6);
+   cores=cores.filter(x=>x!==core);earn(12+empireLevel('market')*2,'💚 Living core'); /* market empire perk */gainXp(6);
    burst(core.x,core.y,'#39ff88',14);vibe([25,30,45]);questEvent('core');
    if(cores.length<4)scatterCores();}}
  /* ambient spawns keep Town alive */
@@ -461,7 +1260,7 @@ function step(now){
    if(now<P.shieldUntil){msg('🛡️ Shield blocked '+e.name+'!');vibe(30)}
    else{const ed=V.in?Math.max(1,e.dmg-vehStats().armor*2):e.dmg;P.hp-=ed;P.hurtAt=now;vibe([60,30,60]);
     msg('💥 '+e.icon+' '+e.name+' hit you -'+ed+' HP'+(V.in?' (car armor)':''));
-    if(P.hp<=0){P.hp=c.hp;P.x=2.5;P.y=2.5;P.a=.35;V.in=false;V.speed=0;RACE.on=false;$('bCar').textContent='🚗 ENTER CAR';
+    if(P.hp<=0){P.hp=c.hp;P.x=2.5;P.y=2.5;P.a=.35;V.in=false;resetCarMotion();RACE.on=false;$('bCar').textContent='🚗 ENTER CAR';
      msg('💀 Down! Respawned at Town gate — level + molecules kept.');vibe([100,50,100])}
     hud()}
   }
@@ -486,24 +1285,142 @@ function step(now){
  hud();
 }
 /* ===== draw ===== */
+/* ===== cockpit / mirrors / damage (original) ===== */
+function drawMirror(x,y,w,h,ang,label){
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+ ctx.fillStyle='#160a2e';ctx.fillRect(x,y,w,h);
+ const cols=34,cw2=w/cols;
+ for(let i=0;i<cols;i++){const a=ang-.55+1.1*i/cols,r=castRay(a);
+  const wh=Math.min(h*1.5,h/Math.max(.2,r.dist*Math.cos(a-ang)));
+  const wc=WALL[r.c]||WALL['#'];ctx.fillStyle=r.side?wc[1]:wc[0];
+  ctx.fillRect(x+i*cw2,y+(h-wh)/2,cw2+1,wh)}
+ /* things behind/beside you show as dots in the glass */
+ for(const e of enemies){const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>12)continue;
+  const rel=angDiff(Math.atan2(dy,dx),ang);if(Math.abs(rel)>.55)continue;
+  ctx.fillStyle='#ff2a4d';ctx.beginPath();
+  ctx.arc(x+w/2+rel/.55*w/2,y+h*.62,Math.max(2,9/d),0,TAU);ctx.fill()}
+ for(const n of npcs){const dx=n.x-P.x,dy=n.y-P.y,d=Math.hypot(dx,dy);if(d>12)continue;
+  const rel=angDiff(Math.atan2(dy,dx),ang);if(Math.abs(rel)>.55)continue;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+w/2+rel/.55*w/2,y+h*.62,3,0,TAU);ctx.fill()}
+ ctx.fillStyle='rgba(180,220,255,.10)';ctx.fillRect(x,y,w,h);
+ ctx.restore();
+ ctx.strokeStyle='#0a0414';ctx.lineWidth=5;ctx.strokeRect(x,y,w,h);
+ ctx.strokeStyle=veh().color;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+ ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#cdbcf5';
+ ctx.fillText(label,x+w/2,y+h+13);
+}
+function tempColor(t,lo,hi){return t<lo?'#6ecbff':t>hi?'#ff2a4d':'#39ff88'}
+function drawCockpit(now){
+ const st2=vehStats(),d=S.garage.damage,view=S.garage.view;
+ const vib=d.steering>35?(Math.random()-.5)*d.steering/100*4*V.totalSpeed/6:0;
+ ctx.save();ctx.translate(vib,0);
+ /* mirrors work in every view */
+ drawMirror(W/2-105,18,210,58,P.a+Math.PI,'REAR');
+ drawMirror(16,86,118,46,P.a+Math.PI-.85,'◀ SIDE');
+ drawMirror(W-134,86,118,46,P.a+Math.PI+.85,'SIDE ▶');
+ if(view==='cockpit'){
+  /* A-pillars + roof frame the world */
+  ctx.fillStyle='#0d0518';
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(150,0);ctx.lineTo(58,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(W,0);ctx.lineTo(W-150,0);ctx.lineTo(W-58,H);ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  ctx.fillRect(0,0,W,34);
+  ctx.strokeStyle=veh().color;ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(150,0);ctx.lineTo(58,H);ctx.moveTo(W-150,0);ctx.lineTo(W-58,H);ctx.stroke();
+  /* cracked glass when the body is hurt */
+  if(d.body>40){ctx.strokeStyle='rgba(220,240,255,'+Math.min(.8,(d.body-40)/70)+')';ctx.lineWidth=1.6;
+   const cx0=W*.68,cy0=H*.3;
+   for(let i=0;i<7;i++){const a=i/7*TAU;ctx.beginPath();ctx.moveTo(cx0,cy0);
+    ctx.lineTo(cx0+Math.cos(a)*(50+d.body),cy0+Math.sin(a)*(34+d.body*.6));ctx.stroke()}
+   ctx.beginPath();ctx.arc(cx0,cy0,26+d.body*.4,0,TAU);ctx.stroke()}
+  /* dash */
+  ctx.fillStyle='#120826';ctx.beginPath();
+  ctx.moveTo(40,H);ctx.lineTo(120,H-118);ctx.quadraticCurveTo(W/2,H-152,W-120,H-118);
+  ctx.lineTo(W-40,H);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=veh().color;ctx.lineWidth=3;ctx.stroke();
+  /* steering wheel turns with your hands */
+  ctx.save();ctx.translate(W/2-215,H-62);ctx.rotate(V.steer*1.9);
+  ctx.strokeStyle='#241743';ctx.lineWidth=17;ctx.beginPath();ctx.arc(0,0,64,0,TAU);ctx.stroke();
+  ctx.strokeStyle=veh().color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,64,0,TAU);ctx.stroke();
+  ctx.lineWidth=10;ctx.strokeStyle='#241743';
+  ctx.beginPath();ctx.moveTo(-64,0);ctx.lineTo(64,0);ctx.moveTo(0,0);ctx.lineTo(0,64);ctx.stroke();
+  ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(0,0,13+Math.sin(now/200)*2,0,TAU);ctx.fill();
+  ctx.restore();
+ }else if(view==='hood'){
+  /* living hood nose, dents show */
+  ctx.fillStyle='#160a24';ctx.strokeStyle=veh().color;ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(W/2-330,H);ctx.lineTo(W/2-190,H-92+d.body*.25);
+  ctx.quadraticCurveTo(W/2,H-118+d.body*.35,W/2+190,H-92+d.body*.25);
+  ctx.lineTo(W/2+330,H);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(W/2,H-96+d.body*.3,9+Math.sin(now/180)*2,0,TAU);ctx.fill();
+  if(d.engine>60&&Math.random()<.5){ctx.fillStyle='rgba(200,200,220,.35)';
+   ctx.beginPath();ctx.arc(W/2+(Math.random()-.5)*120,H-120-Math.random()*40,16+Math.random()*18,0,TAU);ctx.fill()}
+ }else{ /* chase: your car, bent by damage */
+  const dent=d.body/100*16;
+  ctx.fillStyle='#160a24';ctx.strokeStyle=veh().color;ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(W/2-190,H);ctx.lineTo(W/2-165,H-78+dent);
+  ctx.quadraticCurveTo(W/2,H-128,W/2+165-dent,H-78);
+  ctx.lineTo(W/2+190,H);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(110,203,255,.5)';ctx.fillRect(W/2-105,H-104,210,34);
+  ctx.fillStyle='#ff2a4d';ctx.fillRect(W/2-175,H-52,54,13);ctx.fillRect(W/2+121,H-52,54,13);
+  ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(W/2,H-42,10+Math.sin(now/180)*2,0,TAU);ctx.fill();
+  if(d.engine>60&&Math.random()<.5){ctx.fillStyle='rgba(200,200,220,.35)';
+   ctx.beginPath();ctx.arc(W/2+(Math.random()-.5)*160,H-130-Math.random()*36,15+Math.random()*16,0,TAU);ctx.fill()}
+ }
+ /* telemetry cluster */
+ const tx=W/2+58,ty=H-104;
+ ctx.fillStyle='rgba(10,4,20,.86)';ctx.fillRect(tx,ty,330,98);
+ ctx.strokeStyle=V.drifting?'#ffd166':veh().color;ctx.lineWidth=3;ctx.strokeRect(tx,ty,330,98);
+ ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 27px system-ui';
+ ctx.fillText(Math.round(V.totalSpeed*9)+' km/h',tx+82,ty+36);
+ ctx.font='bold 15px system-ui';ctx.fillStyle=V.rpm>6200?'#ff2a4d':'#ffd166';
+ ctx.fillText(V.gear+' · '+V.rpm+' rpm',tx+82,ty+58);
+ /* rpm bar */
+ ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(tx+14,ty+66,136,8);
+ ctx.fillStyle=V.rpm>6200?'#ff2a4d':'#39ff88';
+ ctx.fillRect(tx+14,ty+66,136*Math.min(1,V.rpm/7200),8);
+ /* temps */
+ ctx.textAlign='left';ctx.font='bold 11px system-ui';
+ const temps=[['🛞 TIRE',V.tireTemp,62,112],['🛑 BRAKE',V.brakeTemp,90,230],['🔥 ENG',V.engineTemp,88,116]];
+ temps.forEach((t,i)=>{ctx.fillStyle='#cdbcf5';ctx.fillText(t[0],tx+164,ty+24+i*20);
+  ctx.fillStyle=tempColor(t[1],t[2],t[3]);ctx.fillText(Math.round(t[1])+'°',tx+228,ty+24+i*20)});
+ ctx.font='bold 11px system-ui';
+ ctx.fillStyle=V.tc?'#ffd166':'#8d7bb8';ctx.fillText('TC '+(S.garage.assists.tc?'ON':'OFF'),tx+164,ty+88);
+ ctx.fillStyle=V.abs?'#ffd166':'#8d7bb8';ctx.fillText('ABS '+(S.garage.assists.abs?'ON':'OFF'),tx+224,ty+88);
+ /* damage diagram: top-down car, zones heat up */
+ const dx0=tx+286,dy0=ty+12;
+ ctx.strokeStyle='#cdbcf5';ctx.lineWidth=2;ctx.strokeRect(dx0,dy0,30,58);
+ const zone=(y,h,v)=>{ctx.fillStyle=v>65?'rgba(255,42,77,.9)':v>30?'rgba(255,209,102,.85)':'rgba(57,255,136,.55)';
+  ctx.fillRect(dx0+2,y,26,h)};
+ zone(dy0+2,16,Math.max(d.body,d.engine));zone(dy0+20,18,Math.max(d.body,d.steering));zone(dy0+40,16,Math.max(d.body,d.tires));
+ ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+ ctx.fillText(vehicleCondition()+'%',dx0+15,dy0+82);
+ ctx.font='bold 13px system-ui';ctx.fillStyle=V.drifting?'#ffd166':'#cdbcf5';
+ ctx.fillText(V.drifting?'🌀 DRIFT '+Math.abs(Math.round(V.slip))+'° chain '+V.driftTime.toFixed(1)+'s'
+  :veh().name+' ['+st2.setup.name+' · '+view+']'+(keys['shift']?' 🔥NITRO':V.handbrake?' 🛑HANDBRAKE':' · V view · X drift'),W/2,view==='cockpit'?H-126:H-112);
+ ctx.restore();
+}
 function draw(){
  const now=performance.now();
- /* sky + floor */
- const sky=ctx.createLinearGradient(0,0,0,H/2);
+ ctx.fillStyle='#0a0414';ctx.fillRect(0,0,W,H);
+ ctx.save();
+ if(V.in){ctx.translate(W/2,H/2+V.pitch+V.susp*9);ctx.rotate(V.roll);ctx.translate(-W/2,-H/2)}
+ /* sky + floor (horizon shifts with gyro/drag pitch aim) */
+ const HY=H/2+gyro.pitchPx;
+ const sky=ctx.createLinearGradient(0,0,0,HY);
  sky.addColorStop(0,'#1b0636');sky.addColorStop(1,'#4c1d95');
- ctx.fillStyle=sky;ctx.fillRect(0,0,W,H/2);
- const fl=ctx.createLinearGradient(0,H/2,0,H);
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,HY);
+ const fl=ctx.createLinearGradient(0,HY,0,H);
  fl.addColorStop(0,'#241743');fl.addColorStop(1,'#0a0414');
- ctx.fillStyle=fl;ctx.fillRect(0,H/2,W,H/2);
+ ctx.fillStyle=fl;ctx.fillRect(0,HY,W,H-HY);
  ctx.fillStyle='rgba(57,255,136,.85)';
- for(let i=0;i<40;i++){const sx=(i*173)%W,sy=(i*67)%(H/2-30);ctx.fillRect(sx,sy,2,2)}
+ for(let i=0;i<40;i++){const sx=(i*173)%W,sy=(i*67)%Math.max(30,HY-30);ctx.fillRect(sx,sy,2,2)}
  const FOV=1.15,cols=150,cw=W/cols,zbuf=[];
  for(let i=0;i<cols;i++){
   const a=P.a-FOV/2+FOV*i/cols;
   const r=castRay(a),dist=r.dist*Math.cos(a-P.a);
   zbuf.push(r.dist);
   const wh=Math.min(H*1.6,H/Math.max(.12,dist));
-  const y0=(H-wh)/2;
+  const y0=HY-wh/2;
   const colsWall=WALL[r.c]||WALL['#'];
   ctx.fillStyle=r.side?colsWall[1]:colsWall[0];
   ctx.fillRect(i*cw,y0,cw+1,wh);
@@ -523,12 +1440,14 @@ function draw(){
  }
  /* sprites far -> near */
  const sprites=[];
- for(const core of cores)sprites.push({x:core.x,y:core.y,icon:'💚',size:.45,bob:Math.sin(now/300+core.bob)*8});
- for(const n of npcs)sprites.push({x:n.x,y:n.y,icon:n.icon,size:.95,label:n.name});
- for(const e of enemies)sprites.push({x:e.x,y:e.y,icon:e.icon,size:e.size,hp:e.hp/e.maxhp,label:e.name,enemy:true});
- for(const d of DISTRICTS)sprites.push({x:d.x,y:d.y,icon:'◆',size:.6,label:d.name,color:d.color,sign:true});
- if(!V.in)sprites.push({x:CAR.x,y:CAR.y,icon:veh().icon,size:1.05,label:veh().name+' (F)'});
- if(RACE.on){const pt=RACE.points[RACE.idx+1];if(pt)sprites.push({x:pt[0],y:pt[1],icon:'🏁',size:1.1,label:'CHECKPOINT'})}
+ for(const core of cores)sprites.push({x:core.x,y:core.y,kind:'core',size:.5,bob:Math.sin(now/300+core.bob)*8});
+ for(const n of npcs)sprites.push({x:n.x,y:n.y,kind:'char',sprite:n.sprite,size:1.05,label:n.name});
+ for(const e of enemies)sprites.push({x:e.x,y:e.y,kind:e.sprite==='drone'?'drone':'char',sprite:e.sprite,size:e.size*1.1,hp:e.hp/e.maxhp,label:e.name,enemy:true});
+ for(const d of DISTRICTS){const ek=empireForDistrict(d.name),elv=ek?empireLevel(ek):0;
+  sprites.push({x:d.x,y:d.y,kind:'sign',size:.6,label:d.name+(elv?' Lv'+elv+' '+EMPIRE_TIERS[elv]:''),color:d.color,sign:true})}
+ if(!V.in)sprites.push({x:CAR.x,y:CAR.y,kind:'car',color:veh().color,size:1.15,label:veh().name+' (F)'});
+ for(const b of BUMPS)sprites.push({x:b[0],y:b[1],kind:'bump',size:.6,label:'bump'});
+ if(RACE.on){const pt=RACE.points[RACE.idx+1];if(pt)sprites.push({x:pt[0],y:pt[1],kind:'flag',size:1.15,label:'CHECKPOINT'})}
  sprites.sort((a,b)=>Math.hypot(b.x-P.x,b.y-P.y)-Math.hypot(a.x-P.x,a.y-P.y));
  for(const sp of sprites){
   const dx=sp.x-P.x,dy=sp.y-P.y,d=Math.hypot(dx,dy);
@@ -538,18 +1457,19 @@ function draw(){
   if(!los(P.x,P.y,sp.x,sp.y))continue;
   const sx=W/2+Math.tan(rel)/(Math.tan(FOV/2))*W/2;
   const size=Math.min(H*1.1,(H/d)*sp.size);
-  const sy=H/2+size*.42+(sp.bob||0);
+  const sy=HY+size*.42+(sp.bob||0);
   ctx.textAlign='center';
-  if(sp.sign){ctx.font='bold '+Math.max(11,Math.min(22,size*.34))+'px system-ui';
-   ctx.fillStyle=sp.color;ctx.fillText(sp.label,sx,H/2-size*.62);continue}
-  ctx.font=size*.82+'px system-ui';
-  ctx.fillText(sp.icon,sx,sy);
+  if(sp.sign){drawObjectSprite(ctx,'sign',sx,HY+size*.3,size,now,sp.color);
+   ctx.font='bold '+Math.max(11,Math.min(22,size*.34))+'px system-ui';
+   ctx.fillStyle=sp.color;ctx.fillText(sp.label,sx,HY-size*.62);continue}
+  if(sp.kind==='char')drawCharacterSprite(ctx,CHARACTERS[sp.sprite]||CHARACTERS.custom,sx,sy+size*.42,size,now);
+  else drawObjectSprite(ctx,sp.kind||'core',sx,sy+size*.42,size,now,sp.color);
   if(sp.label&&d<8){ctx.font='bold 13px system-ui';
-   ctx.fillStyle=sp.enemy?'#ff8fa3':'#fff';ctx.fillText(sp.label,sx,sy-size*.88)}
+   ctx.fillStyle=sp.enemy?'#ff8fa3':'#fff';ctx.fillText(sp.label,sx,sy-size*.72)}
   if(sp.hp!==undefined&&d<10){const bw=Math.min(90,size*.8);
-   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(sx-bw/2,sy-size*.8,bw,7);
+   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(sx-bw/2,sy-size*.66,bw,7);
    ctx.fillStyle=sp.hp>.4?'#39ff88':'#ff2a4d';
-   ctx.fillRect(sx-bw/2,sy-size*.8,bw*Math.max(0,sp.hp),7)}
+   ctx.fillRect(sx-bw/2,sy-size*.66,bw*Math.max(0,sp.hp),7)}
  }
  /* particles + floats (screen-projected, simple) */
  for(const p of parts){
@@ -557,36 +1477,33 @@ function draw(){
   const rel=angDiff(Math.atan2(dy,dx),P.a);if(Math.abs(rel)>.8)continue;
   const sx=W/2+Math.tan(rel)/Math.tan(FOV/2)*W/2;
   ctx.fillStyle=p.color;ctx.beginPath();
-  ctx.arc(sx,H/2+(Math.random()-.5)*40,Math.max(2,7/d),0,TAU);ctx.fill();
+  ctx.arc(sx,HY+(Math.random()-.5)*40,Math.max(2,7/d),0,TAU);ctx.fill();
  }
  ctx.textAlign='center';ctx.font='bold 18px system-ui';
  for(const f2 of floats){
   const dx=f2.x-P.x,dy=f2.y-P.y,d=Math.hypot(dx,dy);if(d<.3)continue;
   const rel=angDiff(Math.atan2(dy,dx),P.a);if(Math.abs(rel)>.8)continue;
   const sx=W/2+Math.tan(rel)/Math.tan(FOV/2)*W/2;
-  ctx.fillStyle=f2.color;ctx.fillText(f2.t,sx,H/2-70-(55-f2.life)*1.1);
+  ctx.fillStyle=f2.color;ctx.fillText(f2.t,sx,HY-70-(55-f2.life)*1.1);
  }
- if(V.in){ /* dashboard */
-  ctx.fillStyle='rgba(10,4,20,.78)';ctx.fillRect(W/2-190,H-92,380,92);
-  ctx.strokeStyle=veh().color;ctx.lineWidth=3;ctx.strokeRect(W/2-190,H-92,380,92);
-  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';
-  ctx.fillText(veh().icon+' '+Math.abs(Math.round(V.speed*9))+' km/h',W/2,H-48);
-  ctx.font='bold 14px system-ui';ctx.fillStyle=keys['shift']?'#39ff88':'#cdbcf5';
-  ctx.fillText(veh().name+(keys['shift']?' · 🔥 NITRO':' · SHIFT nitro · F exit'),W/2,H-20);
- }
- /* weapon viewmodel */
+ if(V.in)drawCockpit(now);
+ 
+
+/* weapon viewmodel (hidden in car so cockpit/mirrors stay clear) */
  const c=cls(),kick=now-muzzleAt<90?14:0,bobY=Math.sin(now/180)*3;
- ctx.save();ctx.translate(W/2+150,H-58+bobY+kick);ctx.rotate(-.06);
+ if(!V.in){
+ ctx.save();ctx.translate(W/2+150,H-58+bobY+kick-gyro.pitchPx*.35);ctx.rotate(-.06);
  ctx.fillStyle='#160a24';ctx.strokeStyle=c.color;ctx.lineWidth=3;
  ctx.beginPath();ctx.moveTo(-130,58);ctx.lineTo(-30,-6);ctx.lineTo(120,-22);
  ctx.lineTo(190,-14);ctx.lineTo(190,4);ctx.lineTo(60,16);ctx.lineTo(34,64);
  ctx.lineTo(-6,64);ctx.lineTo(-24,26);ctx.lineTo(-90,72);ctx.closePath();
  ctx.fill();ctx.stroke();
- ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(28,-2,10+Math.sin(now/160)*2,0,TAU);ctx.fill();
+ ctx.fillStyle=ensureHero().outfit;ctx.fillRect(-30,-14,150,7);
+ ctx.fillStyle=ensureHero().core;ctx.shadowColor=ensureHero().core;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(28,-2,10+Math.sin(now/160)*2,0,TAU);ctx.fill();ctx.shadowBlur=0;
  if(now-muzzleAt<70){ctx.fillStyle='#ffd166';ctx.beginPath();
   ctx.arc(208,-5,20+Math.random()*14,0,TAU);ctx.fill();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(208,-5,8,0,TAU);ctx.fill()}
- ctx.restore();
+ ctx.restore();}
  ctx.font='bold 15px system-ui';ctx.textAlign='right';ctx.fillStyle='#fff';
  ctx.fillText(c.weapon+'  '+P.ammo+'/'+c.mag+(P.reloading?'  ↻':''),W-18,H-16);
  /* crosshair + hitmarker */
@@ -612,6 +1529,7 @@ function draw(){
  if(now<P.shieldUntil){ctx.strokeStyle='rgba(255,209,102,.8)';ctx.lineWidth=6;
   ctx.strokeRect(4,4,W-8,H-8)}
  if(now-P.hurtAt<220){ctx.fillStyle='rgba(255,42,77,.20)';ctx.fillRect(0,0,W,H)}
+ ctx.restore();
  /* quest marker arrow */
  const target=RACE.on&&RACE.points[RACE.idx+1]
   ?{x:RACE.points[RACE.idx+1][0],y:RACE.points[RACE.idx+1][1],label:'🏁 checkpoint'}:questTarget();
@@ -625,6 +1543,7 @@ function draw(){
   ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.fillStyle='#ffd166';
   ctx.fillText(target.label+' '+d.toFixed(0)+'m',W/2,78);
  }
+ drawCompass(now);
  drawMinimap(now);
  /* joystick */
  if(joy){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;
@@ -668,22 +1587,312 @@ function drawMinimap(now){
  const t=questTarget();
  if(t&&Math.floor(now/350)%2===0){ctx.strokeStyle='#ffd166';ctx.lineWidth=2;
   ctx.beginPath();ctx.arc(ox+t.x*cellS,oy+t.y*cellS,7,0,TAU);ctx.stroke()}
+ if(NAV.path.length){ctx.fillStyle='#ffd166';
+  for(const pt of NAV.path){ctx.beginPath();ctx.arc(ox+pt[0]*cellS,oy+pt[1]*cellS,2.2,0,TAU);ctx.fill()}}
  ctx.save();ctx.translate(ox+P.x*cellS,oy+P.y*cellS);ctx.rotate(P.a);
- ctx.fillStyle='#39ff88';ctx.beginPath();
- ctx.moveTo(7,0);ctx.lineTo(-5,-4.5);ctx.lineTo(-5,4.5);ctx.closePath();ctx.fill();
+ ctx.fillStyle=ensureHero().core;ctx.strokeStyle=ensureHero().outfit;ctx.lineWidth=2;ctx.beginPath();
+ ctx.moveTo(7,0);ctx.lineTo(-5,-4.5);ctx.lineTo(-5,4.5);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.restore();
 }
+
+/* ===== navigation: compass + waypoint + auto-walk pathfinding ===== */
+const NAV={dest:'quest',label:'🎯 Quest',tx:null,ty:null,auto:false,path:[],repath:0};
+const NAV_DESTS=[
+ ['quest','🎯 QUEST','Follow the current quest marker'],
+ ['arsenal','🎯 ARSENAL','Weapons district, northwest'],
+ ['tavern','🍺 TAVERN','Crew + Kynth, north'],
+ ['market','🛒 MARKET','Cores + Akta, northeast'],
+ ['range','🏹 RANGE','Clovesmove coaches, east'],
+ ['garage','🔧 GARAGE','Your living car, southwest'],
+ ['car','🚗 MY CAR','Wherever you parked it'],
+ ['taka','🦊 TAKA','Healer patches you, west']];
+function navTarget(){
+ if(NAV.dest==='quest'){const t=questTarget();return t?{x:t.x,y:t.y,label:'🎯 '+t.label}:null}
+ if(NAV.dest==='car')return{x:CAR.x,y:CAR.y,label:'🚗 Your car'};
+ if(NAV.dest==='taka'){const n=npcs.find(n2=>n2.sprite==='taka');return n?{x:n.x,y:n.y,label:'🦊 TAKA'}:null}
+ const d=DISTRICTS.find(d2=>d2.name.toLowerCase().includes(NAV.dest));
+ return d?{x:d.x,y:d.y,label:d.name}:null}
+function findPath(sx,sy,tx,ty){
+ const s=[Math.floor(sx),Math.floor(sy)];let t=[Math.floor(tx),Math.floor(ty)];
+ if(solid(t[0]+.5,t[1]+.5)){ /* nudge target to nearest open cell */
+  let found=null,bd=1e9;
+  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++)if(!solid(x+.5,y+.5)){
+   const d=Math.hypot(x-t[0],y-t[1]);if(d<bd){bd=d;found=[x,y]}}
+  if(found)t=found}
+ const key=(x,y)=>y*MW+x,prev=new Map(),q=[s];prev.set(key(s[0],s[1]),null);
+ while(q.length){const cur=q.shift();
+  if(cur[0]===t[0]&&cur[1]===t[1])break;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+   const nx=cur[0]+dx,ny=cur[1]+dy;
+   if(nx<0||ny<0||nx>=MW||ny>=MH||prev.has(key(nx,ny))||solid(nx+.5,ny+.5))continue;
+   prev.set(key(nx,ny),cur);q.push([nx,ny])}}
+ if(!prev.has(key(t[0],t[1])))return[];
+ const cells=[];let cur=t;
+ while(cur){cells.push([cur[0]+.5,cur[1]+.5]);cur=prev.get(key(cur[0],cur[1]))}
+ cells.reverse();cells.push([tx,ty]);return cells}
+function navBearing(dx,dy){
+ const names=['N','NE','E','SE','S','SW','W','NW'];
+ const deg=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;
+ return names[Math.round(deg/45)%8]}
+function setNavDest(key2){
+ if(!NAV_DESTS.some(d=>d[0]===key2))return false;
+ NAV.dest=key2;NAV.path=[];NAV.repath=0;
+ const t=navTarget();
+ if(t){NAV.tx=t.x;NAV.ty=t.y;NAV.label=t.label;
+  msg('🧭 Waypoint: '+t.label+' — '+Math.hypot(t.x-P.x,t.y-P.y).toFixed(0)+'m '+navBearing(t.x-P.x,t.y-P.y)+'. Follow compass + path dots, or AUTO-WALK.')}
+ renderNav();drawSplitMap();return true}
+function cancelAutoWalk(why){if(!NAV.auto)return;NAV.auto=false;navLabel();renderNav();
+ if(why)msg('🧭 Auto-walk off — '+why)}
+function toggleAutoWalk(dest){
+ if(dest&&dest!==NAV.dest)setNavDest(dest);
+ if(NAV.auto){cancelAutoWalk('you took the controls.');return false}
+ if(V.in){msg('🧭 Auto-walk is on foot — driving stays manual. Exit car (F) first.');return false}
+ const t=navTarget();if(!t){msg('🧭 No waypoint right now.');return false}
+ NAV.auto=true;NAV.path=findPath(P.x,P.y,t.x,t.y);NAV.repath=performance.now();
+ navLabel();renderNav();vibe([25,30,45]);
+ msg('➡️ Auto-walking to '+t.label+' — any move input cancels.');return true}
+function navStep(dt,now){
+ const t=navTarget();if(!t){cancelAutoWalk('waypoint gone.');return}
+ NAV.tx=t.x;NAV.ty=t.y;NAV.label=t.label;
+ const dist=Math.hypot(t.x-P.x,t.y-P.y);
+ if(dist<.85){NAV.auto=false;NAV.path=[];navLabel();renderNav();vibe([40,30,70]);
+  msg('🧭 Arrived: '+t.label+'.');drawSplitMap();return}
+ if(!NAV.path.length||now-NAV.repath>900){
+  NAV.path=findPath(P.x,P.y,t.x,t.y);NAV.repath=now}
+ while(NAV.path.length&&Math.hypot(NAV.path[0][0]-P.x,NAV.path[0][1]-P.y)<.32)NAV.path.shift();
+ const node=NAV.path[0]||[t.x,t.y];
+ const want=Math.atan2(node[1]-P.y,node[0]-P.x);
+ let turn=angDiff(want,P.a);
+ P.a+=Math.max(-3.2*dt,Math.min(3.2*dt,turn));
+ const sp=cls().speed*(Math.abs(turn)>1.1?.35:1);
+ const mx=Math.cos(P.a)*sp*dt,my=Math.sin(P.a)*sp*dt;
+ if(openAt(P.x+mx,P.y,.22))P.x+=mx;
+ if(openAt(P.x,P.y+my,.22))P.y+=my;
+}
+function navLabel(){const b=$('bGo');if(!b)return;
+ b.textContent=NAV.auto?'⏹️ STOP WALK':'➡️ GO QUEST';b.className=NAV.auto?'on':''}
+function renderNav(){const el=$('paneNav');if(!el)return;
+ const t=navTarget();
+ let h='<h3>🧭 NAVIGATION</h3>';
+ h+='<div class="bagCard"><b>'+(t?escHtml(t.label):'No waypoint')+'</b>'+
+  (t?'<small>'+Math.hypot(t.x-P.x,t.y-P.y).toFixed(1)+'m · head '+navBearing(t.x-P.x,t.y-P.y)+
+      ' · compass strip on top screen points the way</small>':'')+
+  '<button data-auto="1">'+(NAV.auto?'⏹️ STOP AUTO-WALK':'➡️ AUTO-WALK THERE')+'</button>'+
+  '<small>Auto-walk pathfinds around buildings. Any move input cancels. Driving stays manual.</small></div>';
+ h+='<div class="bagGrid">'+NAV_DESTS.map(d=>
+  '<div class="bagCard"><b>'+d[1]+'</b><small>'+d[2]+'</small>'+
+  '<button data-nav="'+d[0]+'" class="'+(NAV.dest===d[0]?'on':'')+'">🧭 WAYPOINT</button>'+
+  '<button data-go="'+d[0]+'">➡️ GO</button></div>').join('')+'</div>';
+ h+='<div class="keys">Path dots show on the map below and the minimap. Gold ring = waypoint. You never have to memorize Town.</div>';
+ el.innerHTML=h;
+ el.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>setNavDest(b.getAttribute('data-nav')));
+ el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>toggleAutoWalk(b.getAttribute('data-go')));
+ el.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>toggleAutoWalk())}
+function openNav(){if(!splitOn)setSplit(true);setSplitTab('nav');
+ msg('🧭 Navigation — pick a place, follow the compass, or auto-walk.');return true}
+function drawCompass(now){
+ const t=navTarget();if(!t)return;
+ const cx=W/2,cy=118,w2=170;
+ ctx.save();
+ ctx.fillStyle='rgba(10,4,20,.72)';ctx.strokeStyle='rgba(199,125,255,.6)';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.roundRect(cx-w2,cy-15,w2*2,30,15);ctx.fill();ctx.stroke();
+ /* heading: P.a 0=east, PI/2=south. Compass bearing deg from north clockwise. */
+ const heading=(Math.atan2(Math.cos(P.a),-Math.sin(P.a))*180/Math.PI+360)%360;
+ const dirs=[[0,'N'],[45,'NE'],[90,'E'],[135,'SE'],[180,'S'],[225,'SW'],[270,'W'],[315,'NW']];
+ ctx.textAlign='center';ctx.font='bold 12px system-ui';
+ for(const[deg,label]of dirs){
+  let rel=((deg-heading+540)%360)-180;
+  if(Math.abs(rel)>62)continue;
+  const x=cx+rel/62*w2;
+  ctx.fillStyle=label==='N'?'#ff2a4d':'#d9c8ff';ctx.fillText(label,x,cy+4);
+  ctx.fillRect(x-1,cy+7,2,5)}
+ const want=(Math.atan2(t.x-P.x,-(t.y-P.y))*180/Math.PI+360)%360;
+ let rel=((want-heading+540)%360)-180;
+ const clamped=Math.max(-62,Math.min(62,rel));
+ const x=cx+clamped/62*w2;
+ ctx.fillStyle='#ffd166';ctx.shadowColor='#ffd166';ctx.shadowBlur=8;
+ ctx.beginPath();ctx.moveTo(x,cy-11);ctx.lineTo(x-6,cy-1);ctx.lineTo(x+6,cy-1);ctx.closePath();ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';
+ ctx.fillText(Math.hypot(t.x-P.x,t.y-P.y).toFixed(0)+'m',cx,cy+26);
+ ctx.restore()}
+
+/* ===== split UI: map / bag / chat / pad ===== */
+let splitOn=true;try{splitOn=localStorage.getItem('sw-split-ui')!=='off'}catch(e){}
+let splitTab='bag',lastSplitDraw=0;
+function splitLabel(){$('bSplit').textContent=splitOn?'🖥️ SPLIT UI ON':'🖥️ SPLIT UI OFF';
+ $('bSplit').className=splitOn?'on':'';document.body.classList.toggle('split-on',splitOn)}
+function setSplit(on){splitOn=!!on;try{localStorage.setItem('sw-split-ui',splitOn?'on':'off')}catch(e){}
+ splitLabel();if(splitOn){drawSplitMap();renderBag();renderHero();renderNav();renderGuild();renderChat()}
+ msg(splitOn?'🖥️ Split UI on — top screen clean, map/bag/chat below.':'🖥️ Split UI off — full screen.')}
+$('bSplit').onclick=()=>setSplit(!splitOn);
+function setSplitTab(t){splitTab=t;
+ for(const k of['Bag','Hero','Nav','Empire','Guild','Chat','Pad']){$('tab'+k).className=t===k.toLowerCase()?'on':'';
+  $('pane'+k).className='splitPane'+(t===k.toLowerCase()?' on':'')}
+ if(t==='bag')renderBag();if(t==='hero')renderHero();if(t==='nav')renderNav();if(t==='empire')renderEmpire();if(t==='guild')renderGuild();if(t==='chat')renderChat()}
+$('tabBag').onclick=()=>setSplitTab('bag');
+$('tabHero').onclick=()=>setSplitTab('hero');
+$('tabNav').onclick=()=>setSplitTab('nav');
+$('tabEmpire').onclick=()=>setSplitTab('empire');
+$('tabGuild').onclick=()=>setSplitTab('guild');
+$('tabChat').onclick=()=>setSplitTab('chat');
+$('tabPad').onclick=()=>setSplitTab('pad');
+function drawSplitMap(){
+ const c=$('splitMap');if(!c||!splitOn)return;const g=c.getContext('2d');
+ const ms=c.width,cs=ms/MW;
+ g.fillStyle='#0a0414';g.fillRect(0,0,ms,ms);
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const ch=grid[y][x];
+  g.fillStyle=ch==='.'?'#1d0b38':(WALL[ch]||WALL['#'])[0];
+  g.fillRect(x*cs,y*cs,cs-.5,cs-.5)}
+ g.font='bold '+Math.max(8,cs*.95)+'px system-ui';g.textAlign='center';
+ for(const d of DISTRICTS){g.fillStyle=d.color;
+  g.beginPath();g.arc(d.x*cs,d.y*cs,cs*.42,0,TAU);g.fill();
+  g.fillStyle='#fff';g.fillText(d.name.split(' ')[0],d.x*cs,d.y*cs-cs*.55);
+  const ek=empireForDistrict(d.name),elv=ek?empireLevel(ek):0;
+  if(elv){g.fillStyle='#ffd166';g.font='bold '+Math.max(7,cs*.8)+'px system-ui';
+   g.fillText(elv>=5?'👑':'●'.repeat(elv),d.x*cs,d.y*cs+cs*.95);
+   g.font='bold '+Math.max(8,cs*.95)+'px system-ui'}}
+ for(const core of cores){g.fillStyle='#39ff88';
+  g.fillRect(core.x*cs-2,core.y*cs-2,4,4)}
+ for(const n of npcs){g.fillStyle='#fff';
+  g.beginPath();g.arc(n.x*cs,n.y*cs,3,0,TAU);g.fill()}
+ for(const e of enemies){g.fillStyle=e.kind==='warden'?'#ffd166':'#ff2a4d';
+  g.beginPath();g.arc(e.x*cs,e.y*cs,e.kind==='warden'?5:3.4,0,TAU);g.fill()}
+ if(!V.in){g.font=Math.max(10,cs*1.15)+'px system-ui';
+  g.fillText(veh().icon,CAR.x*cs,CAR.y*cs+4)}
+ if(RACE.on&&RACE.points[RACE.idx+1]){const pt=RACE.points[RACE.idx+1];
+  g.font='13px system-ui';g.fillText('🏁',pt[0]*cs,pt[1]*cs+4)}
+ const t=RACE.on&&RACE.points[RACE.idx+1]
+  ?{x:RACE.points[RACE.idx+1][0],y:RACE.points[RACE.idx+1][1]}:questTarget();
+ if(t){g.strokeStyle='#ffd166';g.lineWidth=2.4;
+  g.beginPath();g.arc(t.x*cs,t.y*cs,cs*.85,0,TAU);g.stroke()}
+ if(NAV.path.length){g.fillStyle='#ffd166';
+  for(const pt of NAV.path){g.beginPath();g.arc(pt[0]*cs,pt[1]*cs,2.4,0,TAU);g.fill()}}
+ const wt=navTarget();if(wt){g.strokeStyle='#ffd166';g.lineWidth=2.6;
+  g.beginPath();g.arc(wt.x*cs,wt.y*cs,cs*.95,0,TAU);g.stroke()}
+ g.save();g.translate(P.x*cs,P.y*cs);g.rotate(P.a);
+ g.fillStyle=ensureHero().core;g.strokeStyle='#0a0414';g.lineWidth=1.4;
+ g.beginPath();g.moveTo(cs*.75,0);g.lineTo(-cs*.55,-cs*.5);g.lineTo(-cs*.55,cs*.5);
+ g.closePath();g.fill();g.stroke();g.restore();
+}
+function useItem(k){ensureItems();const it=ITEMS[k];if(!it)return false;
+ if(S.items[k]<=0){msg(it.icon+' No '+it.name+' — refill for '+itemPrice(k)+' 🧬 in BAG.');vibe([40,40,40]);return false}
+ S.items[k]--;
+ if(k==='med'){P.hp=Math.min(cls().hp,P.hp+45);msg('💚 Med Gel +45 HP');burst(P.x,P.y,'#39ff88',18)}
+ else if(k==='shield'){P.shieldUntil=performance.now()+4000;msg('🛡️ Shield Cell — shield 4s')}
+ else{P.reloading=0;P.ammo=cls().mag;P.abilityAt=0;msg('🔋 Core Cell — reloaded, ability ready')}
+ vibe([30,30,50]);save();lastHud='';hud();renderBag();return true}
+function buyItem(k){ensureItems();const it=ITEMS[k];if(!it)return false;const price=itemPrice(k);
+ if(S.mol<price){msg('🎒 Need '+price+' 🧬 for '+it.icon+' '+it.name+' — quests/races pay molecules.');vibe([40,40,40]);return false}
+ S.mol-=price;S.items[k]++;msg('🎒 +1 '+it.icon+' '+it.name+' (−'+price+' 🧬)');
+ vibe([25,30,45]);save();lastHud='';hud();renderBag();return true}
+function renderBag(){const el=$('paneBag');if(!el)return;ensureItems();
+ let h='<h3>🎒 BAG · 🧬 '+S.mol+'</h3><div class="bagGrid">';
+ h+='<div class="bagCard"><b>'+cls().label+' Lv'+S.level+'</b><small>'+cls().weapon+' · '+P.ammo+'/'+cls().mag+
+  ' ammo</small><small>❤️ '+Math.max(0,Math.ceil(P.hp))+'/'+cls().hp+' · XP '+S.xp+'/'+xpNext()+'</small>'+
+  '<small>'+questText()+'</small></div>';
+ h+='<div class="bagCard"><b>🎭 '+escHtml(heroLabel())+'</b><small>'+CHARACTERS[ensureHero().preset].label+' · '+ensureHero().mask+' / '+ensureHero().ears+' / '+ensureHero().gear+'</small><small>Cosmetic only, free — looks never buy power.</small><button data-hero="1">🎭 HERO CREATOR</button></div>';
+ h+='<div class="bagCard"><b>'+veh().icon+' '+veh().name+'</b><small>Owned: '+
+  S.garage.owned.map(k=>VEHICLES[k].icon).join(' ')+'</small><small>Tune ⚙️'+S.garage.tune.engine+
+  ' 🛞'+S.garage.tune.tires+' 〰️'+S.garage.tune.suspension+' 🔥'+S.garage.tune.nitro+' 🛡️'+S.garage.tune.armor+
+  '</small><small>Setup '+(SETUPS[S.garage.setup]||SETUPS.balanced).icon+' '+(SETUPS[S.garage.setup]||SETUPS.balanced).name+
++' · lat grip '+vehStats().latGrip.toFixed(1)+' · drift x'+vehStats().drift.toFixed(2)+' · condition '+vehicleCondition()+'% · '+S.garage.view+'</small>'+
+  '<small>🏁 '+S.garage.wins+' wins / '+S.garage.races+' races</small></div>';
+ h+='<div class="bagCard"><b>🏙️ Town Empire Lv'+empireTotalLevel()+'/25</b><small>Income '+empireRate().toFixed(1)+' 🧬/min · 🏦 vault '+Math.floor(S.empire.vault)+'/'+empireVaultCap()+' 🧬</small><small>'+
+  Object.keys(EMPIRE).map(k=>EMPIRE[k].icon+'Lv'+empireLevel(k)).join(' ')+'</small>'+
+  '<button data-collect="1">🏦 COLLECT</button><button data-empire="1">🏙️ BUILD</button></div>';
+ h+='<div class="bagCard"><b>⚔️ '+(S.guild.founded?escHtml(S.guild.name):'No guild yet')+'</b><small>'+guildRank()+' · territory '+guildTerritoryCount()+'/5 · crew '+S.guild.members+'/12'+(S.guild.vr?' · 🥽 VR IN':'')+'</small><button data-guild="1">⚔️ GUILD VR</button></div>';
+ for(const k of Object.keys(ITEMS)){const it=ITEMS[k];
+  h+='<div class="bagCard"><b>'+it.icon+' '+it.name+' ×'+S.items[k]+'</b><small>'+it.desc+'</small>'+
+   '<button data-use="'+k+'">USE</button><button data-buy="'+k+'">+1 · '+itemPrice(k)+' 🧬</button></div>'}
+ h+='</div><div class="keys">Items refill with earnable molecules only — no ions, no real money, power never sold.</div>';
+ el.innerHTML=h;
+ el.querySelectorAll('[data-collect]').forEach(b=>b.onclick=()=>collectEmpire());
+ el.querySelectorAll('[data-empire]').forEach(b=>b.onclick=()=>openEmpire());
+ el.querySelectorAll('[data-guild]').forEach(b=>b.onclick=()=>openGuild());
+ el.querySelectorAll('[data-hero]').forEach(b=>b.onclick=()=>openHero());
+ el.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>useItem(b.getAttribute('data-use')));
+ el.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyItem(b.getAttribute('data-buy')));
+}
+
+function renderEmpire(){const el=$('paneEmpire');if(!el)return;ensureEmpire();
+ const rate=empireRate(),cap=empireVaultCap(),vault=Math.floor(S.empire.vault);
+ let h='<h3>🏙️ TOWN EMPIRE Lv'+empireTotalLevel()+'/25 · 🧬 '+S.mol+'</h3>';
+ h+='<div class="bagGrid"><div class="bagCard"><b>🏦 Vault '+vault+'/'+cap+' 🧬</b>'+
+  '<small>Income '+rate.toFixed(1)+' 🧬/min from built districts'+(vault>=cap?' — VAULT FULL, collect!':'')+'</small>'+
+  '<small>Collected '+S.empire.totalEarned+' 🧬 over '+S.empire.collects+' collects · away income caps at 8h</small>'+
+  '<button data-collect="1">🏦 COLLECT '+vault+' 🧬</button></div>';
+ for(const k of Object.keys(EMPIRE)){const d=EMPIRE[k],lv=empireLevel(k),cost=districtCost(k);
+  h+='<div class="bagCard"><b>'+d.icon+' '+d.name+' Lv'+lv+'/5</b>'+
+   '<small>'+EMPIRE_TIERS[lv]+(lv?' · '+districtIncome(k).toFixed(1)+' 🧬/min':' · not built yet')+'</small>'+
+   '<small>'+'●'.repeat(lv)+'○'.repeat(5-lv)+' · '+d.perk+'</small>'+
+   (cost===null?'<button disabled>👑 MAX</button>'
+     :'<button data-upgrade="'+k+'">⬆️ '+EMPIRE_TIERS[lv+1]+' · '+cost+' 🧬</button>')+'</div>'}
+ h+='</div><div class="keys">Grow your own empire: districts pay molecule income into the vault while you play and while you are away (capped). Perks grow per level. Molecules only — no ions, no real money, power never sold, everything earnable free.</div>';
+ el.innerHTML=h;
+ el.querySelectorAll('[data-collect]').forEach(b=>b.onclick=()=>collectEmpire());
+ el.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgradeDistrict(b.getAttribute('data-upgrade')));}
+function openEmpire(){if(!splitOn)setSplit(true);setSplitTab('empire');
+ msg('🏙️ Town Empire — upgrade districts, they pay income into your vault.');return true}
+let chatLog=[];
+try{const raw=localStorage.getItem('sw-fps-chat');if(raw)chatLog=JSON.parse(raw).slice(-30)}catch(e){}
+if(!Array.isArray(chatLog)||!chatLog.length)
+ chatLog=[{who:'crew',text:'⚡ KYNTH: “Welcome to Town. Gold ring on the map is your quest.”'}];
+const CREW_REPLIES=[
+ '🔫 KAVIO: “Bag tab has your items. Med Gel before the Warden.”',
+ '⚡ KYNTH: “Crew sticks together. No blood for borders — play for them.”',
+ '🦝 AKTA: “Cores pay molecules. Molecules refill the bag.”',
+ '🦊 TAKA: “Hurt? Talk to me in Town, I patch +25.”',
+ '🃏 CLOVESMOVE: “Clean top screen, map below. That is the whole trick.”',
+ '🔧 Garage: “Grip setup for clean lines, Drift setup + X to slide. Suspension eats the bumps.”',
+ '🏙️ Market Runner: “Build the districts up — empire income fills your vault while you race.”',
+ '⚔️ Tavern Host: “Guild tab, U key. Games decide the districts — no blood for borders.”'];
+let crewReplyAt=0;
+function saveChat(){try{localStorage.setItem('sw-fps-chat',JSON.stringify(chatLog.slice(-30)))}catch(e){}}
+function renderChat(){const el=$('chatLog');if(!el)return;
+ el.innerHTML=chatLog.map(m=>'<div class="'+(m.who==='me'?'chatMe':'chatCrew')+'">'+
+  String(m.text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>').join('');
+ el.scrollTop=el.scrollHeight}
+function sendChat(text){text=String(text||'').trim().slice(0,120);if(!text)return false;
+ chatLog.push({who:'me',text:'🎭 '+heroLabel()+': '+text});
+ chatLog.push({who:'crew',text:CREW_REPLIES[crewReplyAt++%CREW_REPLIES.length]});
+ chatLog=chatLog.slice(-30);saveChat();renderChat();vibe(18);return true}
+$('chatSend').onclick=()=>{if(sendChat($('chatInput').value))$('chatInput').value=''};
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();
+ if(sendChat($('chatInput').value))$('chatInput').value=''}});
+document.querySelectorAll('.quickChat').forEach(b=>b.onclick=()=>sendChat(b.textContent));
+function padStep(f,s){const sp=.55;
+ const mx=(Math.cos(P.a)*f-Math.sin(P.a)*s)*sp,my=(Math.sin(P.a)*f+Math.cos(P.a)*s)*sp;
+ if(openAt(P.x+mx,P.y,V.in?.38:.22))P.x+=mx;
+ if(openAt(P.x,P.y+my,V.in?.38:.22))P.y+=my;
+ if(V.in){CAR.x=P.x;CAR.y=P.y;CAR.a=P.a}drawSplitMap()}
+$('padLeft').onclick=()=>{P.a-=.38;drawSplitMap()};
+$('padRight').onclick=()=>{P.a+=.38;drawSplitMap()};
+$('padFwd').onclick=()=>padStep(1,0);
+$('padBack').onclick=()=>padStep(-1,0);
+$('padFire').onclick=()=>shoot(performance.now());
+$('padAbility').onclick=ability;$('padTalk').onclick=talk;$('padReload').onclick=reload;
+$('padCar').onclick=()=>enterCar();$('padGarage').onclick=()=>toggleGarage();$('padEmpire').onclick=()=>openEmpire();$('padGuild').onclick=()=>openGuild();$('padView').onclick=()=>{if(V.in)cycleView();else msg('📷 Camera views work in the car — F to enter.')};
+$('padRace').onclick=startRace;$('bGo').onclick=()=>toggleAutoWalk('quest');navLabel();$('padGyro').onclick=()=>setGyro(!gyro.on);gyroLabel();
+for(const id of['bDrift','padDrift']){const b=$(id);if(!b)continue;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys['x']=true;b.className='on'});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{keys['x']=false;b.className=''}))}
+splitLabel();setSplitTab('bag');renderChat();drawSplitMap();
+if(S.guild.vr){document.body.classList.add('vr-on');document.body.classList.toggle('vr-comfort',!!S.guild.comfort)}
+
 /* ===== boot ===== */
 scatterCores();resetNpcs();
 spawnEnemy('drone',8.5,2.5);spawnEnemy('drone',15.5,6.5);spawnEnemy('rival',20.5,8.5);
 if(S.quest===3)spawnBoss();
 setClass(S.cls);
 msg('📜 '+QUESTS[S.quest].icon+' '+QUESTS[S.quest].title+' — '+QUESTS[S.quest].hint);
-function frame(now){step(now);draw();requestAnimationFrame(frame)}
+(function(){const gained=empireAccrue(Date.now());
+ if(gained>=1&&empireTotalLevel())setTimeout(()=>msg('🏙️ While you were away your districts earned '+Math.floor(gained)+' 🧬 — 🏦 vault '+Math.floor(S.empire.vault)+'/'+empireVaultCap()+', collect in EMPIRE tab.'),2200)})();
+function frame(now){step(now);draw();if(splitOn&&now-lastSplitDraw>250){lastSplitDraw=now;drawSplitMap();if(splitTab==='nav')renderNav()}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__fps={shoot,ability,talk,setClass,reload,damageEnemy,spawnEnemy,spawnBoss,questEvent,earn,gainXp,step,draw,castRay,los,openAt,questTarget,enterCar,startRace,buyVehicle,selectVehicle,buyTune,toggleGarage,renderGarage,vehStats,raceCheckpoint,
+window.__fps={setNavDest,toggleAutoWalk,cancelAutoWalk,navTarget,findPath,renderNav,openNav,drawCompass,applyHeroPreset,setHeroPart,ensureHero,heroLabel,heroSpec,renderHero,openHero,drawCharacterSprite,drawObjectSprite,setGyro,cycleGyroSens,toggleGyroInvert,centerGyro,handleGyroOrientation,gyroLabel,shoot,ability,talk,renderEmpire,openEmpire,renderGuild,openGuild,foundGuild,recruitGuild,trainGuild,voteGuildLaw,playGuildDuel,setVR,cycleAvatarForm,toggleVRComfort,ensureGuild,guildRank,guildTerritoryCount,guildControls,guildCost,upgradeDistrict,collectEmpire,empireTick,empireAccrue,empireRate,districtIncome,districtCost,empireLevel,empireTotalLevel,empireVaultCap,itemPrice,setSplit,setSplitTab,drawSplitMap,renderBag,useItem,buyItem,sendChat,padStep,setClass,reload,damageEnemy,spawnEnemy,spawnBoss,questEvent,earn,gainXp,step,draw,castRay,los,openAt,questTarget,enterCar,startRace,buyVehicle,selectVehicle,buyTune,setSetup,resetCarMotion,toggleGarage,renderGarage,vehStats,raceCheckpoint,damageVehicle,repairVehicle,repairCost,vehicleCondition,cycleView,setAssist,drawCockpit,drawMirror,
  get S(){return S},get P(){return P},get enemies(){return enemies},
- get npcs(){return npcs},get cores(){return cores},get V(){return V},get CAR(){return CAR},get RACE(){return RACE},CLASSES,QUESTS,DISTRICTS,VEHICLES,TUNES};
+ get npcs(){return npcs},get cores(){return cores},get V(){return V},get CAR(){return CAR},get RACE(){return RACE},get NAV(){return NAV},get gyro(){return gyro},get gyroSens(){return gyroSens},get gyroInvert(){return gyroInvert},get splitOn(){return splitOn},get splitTab(){return splitTab},get chatLog(){return chatLog},CHARACTERS,HERO_OPTS,CLASSES,QUESTS,DISTRICTS,VEHICLES,TUNES,SETUPS,ITEMS,BUMPS,EMPIRE,EMPIRE_TIERS,GUILD_GAMES,GUILD_LAWS,GUILD_RANKS};
 </script>
 <!-- SW-AIRPLANE-MODE -->
 <style>
@@ -822,4 +2031,4 @@ else render();
 if(!isOffline())flush();
 })();
 </script>
-</body></html>
+<script>(function(){var b=document.getElementById('bMore');if(!b)return;b.onclick=function(){document.body.classList.toggle('advanced');b.textContent=document.body.classList.contains('advanced')?'••• LESS':'••• MORE'};})();</script></body></html>

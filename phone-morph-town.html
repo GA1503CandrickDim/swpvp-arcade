@@ -10,7 +10,14 @@ button{background:#1a0b2e;color:#fff;border:2px solid #a855f7;border-radius:12px
 button.on{border-color:#ff2445;background:#3b0a1e}button:disabled{opacity:.35}
 #msg{min-height:22px;color:#d8b4fe;font-weight:700;margin:4px}
 #how{color:#cbd5e1;font-size:13px;margin:2px 12px 16px;line-height:1.5}
-</style></head><body>
+</style><style id="sw-clean-nav-css">/*sw-clean-nav*/
+.swNav{position:sticky;top:0;z-index:9999;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px 6px;background:rgba(10,4,20,.88);backdrop-filter:blur(10px);border-bottom:1px solid rgba(168,85,247,.45)}
+.swNav a{color:#fff;text-decoration:none;font:800 12px system-ui;padding:8px 12px;border:1px solid rgba(168,85,247,.6);border-radius:999px;background:rgba(26,11,46,.75)}
+.swNav a:active,.swNav a:hover{border-color:#ff2445;background:#3b0a1e}
+button{border-radius:14px!important}canvas{border-width:1px!important;box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.pill{backdrop-filter:blur(6px)}
+@media(max-height:500px){.swNav{padding:4px}.swNav a{padding:5px 9px;font-size:11px}}
+</style></head><body><nav class="swNav" aria-label="Savage Wraith"><a href="https://wraith-domain.vercel.app/">🏠 ARCADE</a><a href="https://wraith-domain.vercel.app/#games">🎮 GAMES</a><a href="https://wraith-domain.vercel.app/modular-store-prototype.html">🛒 STORE</a><a href="https://wraith-ecosystem-control.vercel.app/">💱 EXCHANGE</a><a href="https://swpvp-dsu8.vercel.app/">📺 CIAN</a></nav>
 <h1>PHONE <b>MORPH</b> <i>TOWN</i></h1>
 <div id="hud"><span class="pill" id="mode">📱 PHONE</span><span class="pill" id="mol">● 0 molecules</span><span class="pill" id="hp">♥ 100</span><span class="pill" id="cd">core ready</span></div>
 <canvas id="game" width="520" height="380"></canvas>
