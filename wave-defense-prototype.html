@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Living Horde — Wave Defense</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0614;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+h1{margin:8px 0 2px;font-size:22px;letter-spacing:1px}h1 span{color:#ff2a4d}.sub{color:#c9b8ff;font-size:13px;margin-bottom:6px}
+#hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px auto;max-width:980px;padding:0 8px}
+.stat{background:#1c1033;border:1px solid #6d28d9;border-radius:10px;padding:5px 10px;font-weight:700;font-size:14px}
+canvas{display:block;margin:0 auto;width:min(98vw,960px);aspect-ratio:960/600;background:#150a26;border:2px solid #ff2a4d;border-radius:14px;touch-action:none}
+#controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px auto 4px;max-width:980px;padding:0 8px}
+button{background:#2a1450;color:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:800;cursor:pointer;min-height:48px}
+button:active{transform:scale(.96)}button.on{background:#ff2a4d;border-color:#fff}button:disabled{opacity:.45}
+#msg{min-height:22px;font-weight:800;color:#7CFC9A;margin:4px}
+.help{max-width:900px;margin:4px auto 18px;padding:0 14px;color:#d8ccff;font-size:14px;line-height:1.45}
+@media (max-height:500px){h1{font-size:16px;margin:2px}.sub{display:none}.stat{padding:2px 7px;font-size:12px}
+canvas{width:min(98vw,calc((100dvh - 150px)*1.6))}button{padding:7px 10px;min-height:38px;font-size:13px}.help{font-size:12px}}
+</style></head><body>
+<h1>LIVING <span>HORDE</span> DEFENSE</h1>
+<div class="sub">Living-tech horde vs your core. Classes · barricades · upgrades. Molecules only — no ions, no pay.</div>
+<div id="hud">
+<div class="stat" id="wave">🌊 WAVE 1</div><div class="stat" id="left">👾 LEFT 0</div>
+<div class="stat" id="core">💚 CORE 100</div><div class="stat" id="hp">❤️ 100</div>
+<div class="stat" id="mol">🧬 60</div><div class="stat" id="cls">🧍 GUNNER</div>
+</div>
+<canvas id="game" width="960" height="600"></canvas>
+<div id="msg">Pick a class, hold the line!</div>
+<div id="controls">
+<button id="bPlant">🌱 MEDIC</button><button id="bBeast">🦊 STRIKER</button><button id="bGun" class="on">🧍 GUNNER</button>
+<button id="bAct">🔥 FIRE</button><button id="bBar">🧱 BARRICADE 25🧬</button>
+<button id="bDmg">⬆️ DMG 40🧬</button><button id="bSpd">⬆️ SPEED 30🧬</button><button id="bWall">⬆️ WALLS 40🧬</button>
+<button id="bHap">📳 HAPTICS ON</button>
+</div>
+<p class="help">Drag or WASD/arrows to move. FIRE (or Space) attacks nearest horde. 🌱 Medic: root pulse heals you + slows horde. 🦊 Striker: dash claw, fast. 🧍 Gunner: core shots. Keys 1/2/3 switch class. Horde smashes barricades first, then your 💚 core — repair walls and spend 🧬 molecules on upgrades between waves. Survive the wave, next one is bigger.</p>
+<script>
+'use strict';
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=960,H=600;
+let hap=true;try{hap=localStorage.getItem('sw-haptics')!=='off'}catch(e){}
+let lastV=0;function vibe(p){if(!hap||!navigator.vibrate)return;const n=Date.now();if(p[0]<35&&n-lastV<300)return;lastV=n;try{navigator.vibrate(p)}catch(e){}}
+function hapLabel(){const b=$('bHap');if(!navigator.vibrate){b.textContent='📳 NO VIBE';b.disabled=true;return}b.textContent=hap?'📳 HAPTICS ON':'📳 HAPTICS OFF'}
+$('bHap').onclick=()=>{hap=!hap;try{localStorage.setItem('sw-haptics',hap?'on':'off')}catch(e){}if(!hap&&navigator.vibrate)navigator.vibrate(0);hapLabel();if(hap)vibe([20,30,20])};
+hapLabel();
+
+const CLASSES={
+ plant:{name:'🌱 MEDIC',emoji:'🌱',speed:3.1,dmg:14,rate:26,color:'#22c55e'},
+ beast:{name:'🦊 STRIKER',emoji:'🦊',speed:4.3,dmg:24,rate:18,color:'#f59e0b'},
+ gun:{name:'🧍 GUNNER',emoji:'🧍',speed:3.4,dmg:18,rate:14,color:'#8b5cf6'}};
+let cls='gun',wave=1,mol=60,coreHP=100,coreMax=100,shake=0,flash=0,frame=0,between=0;
+let up={dmg:0,spd:0,wall:0};
+const player={x:W/2,y:H-130,r:22,hp:100,max:100,cool:0,face:1};
+const core={x:W/2,y:H-52,r:34};
+let bars=[],foes=[],shots=[],parts=[],floats=[];
+function makeBars(){bars=[0.22,0.5,0.78].map(f=>({x:W*f,y:H-205,w:200,h:26,hp:150+up.wall*60,max:150+up.wall*60}))}
+makeBars();
+let toSpawn=0,spawnT=0;
+function startWave(){toSpawn=6+wave*3;spawnT=0;$('msg').textContent='🌊 Wave '+wave+' — hold the line!';vibe([40,40,80])}
+startWave();
+function setClass(c){if(cls===c)return;cls=c;vibe(c==='beast'?[25,20,50]:c==='plant'?[30,40,30]:[20,20,55]);
+ $('bPlant').className=c==='plant'?'on':'';$('bBeast').className=c==='beast'?'on':'';$('bGun').className=c==='gun'?'on':'';
+ burst(player.x,player.y,CLASSES[c].color,14);$('msg').textContent=CLASSES[c].name+' ready!'}
+$('bPlant').onclick=()=>setClass('plant');$('bBeast').onclick=()=>setClass('beast');$('bGun').onclick=()=>setClass('gun');
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*3.4;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:26,col})}}
+function float(x,y,t,col){floats.push({x,y,t,col:col||'#7CFC9A',life:50})}
+const TYPES=[{e:'🌱',hp:30,sp:.95,dmg:4,col:'#22c55e'},{e:'🐾',hp:24,sp:1.4,dmg:4,col:'#f59e0b'},{e:'⚙️',hp:52,sp:.72,dmg:7,col:'#a78bfa'}];
+function spawn(){const t=TYPES[Math.floor(Math.random()*(wave<2?2:3))];const side=Math.random();
+ const x=side<.7?40+Math.random()*(W-80):(Math.random()<.5?24:W-24),y=side<.7?-26:60+Math.random()*180;
+ const hp=Math.round(t.hp*(1+(wave-1)*.22));
+ foes.push({x,y,r:21,hp,max:hp,sp:t.sp*(0.9+Math.random()*.25),dmg:t.dmg,e:t.e,col:t.col,slow:0,hit:0,bite:0})}
+function nearest(){let best=null,bd=1e9;for(const f of foes){const d=(f.x-player.x)**2+(f.y-player.y)**2;if(d<bd){bd=d;best=f}}return best}
+function act(){if(player.cool>0)return;const c=CLASSES[cls];player.cool=c.rate;
+ const dmg=c.dmg+up.dmg*6;
+ if(cls==='plant'){vibe([30,40,30]);player.hp=Math.min(player.max,player.hp+7);float(player.x,player.y-34,'+7 ❤️');
+  for(const f of foes)if(Math.hypot(f.x-player.x,f.y-player.y)<165){f.slow=130;hurt(f,dmg)}
+  burst(player.x,player.y,'#22c55e',18);return}
+ const t=nearest();if(!t){$('msg').textContent='No horde in sight yet…';return}
+ player.face=t.x>=player.x?1:-1;
+ if(cls==='beast'){vibe([25,15,45]);const a=Math.atan2(t.y-player.y,t.x-player.x);
+  player.x+=Math.cos(a)*72;player.y+=Math.sin(a)*72;clampP();burst(player.x,player.y,'#f59e0b',12);
+  for(const f of foes)if(Math.hypot(f.x-player.x,f.y-player.y)<78)hurt(f,dmg);return}
+ vibe([40,15,25]);shots.push({x:player.x,y:player.y-8,tx:t,dmg,sp:11});burst(player.x+player.face*22,player.y-8,'#c4b5fd',4)}
+function hurt(f,d){f.hp-=d;f.hit=6;float(f.x,f.y-26,'-'+d,'#fff');
+ if(f.hp<=0&&!f.dead){f.dead=true;const gain=8+Math.floor(Math.random()*7);mol+=gain;float(f.x,f.y,'+'+gain+' 🧬');
+  burst(f.x,f.y,f.col,16);vibe([18,25,18])}}
+$('bAct').onclick=act;
+function clampP(){player.x=Math.max(26,Math.min(W-26,player.x));player.y=Math.max(30,Math.min(H-24,player.y))}
+$('bBar').onclick=()=>{let b=null;for(const x of bars)if(!b||x.hp/x.max<b.hp/b.max)b=x;
+ if(b.hp>=b.max){$('msg').textContent='Walls full!';return}
+ if(mol<25){$('msg').textContent='Need 25 🧬';vibe([70]);return}
+ mol-=25;b.hp=Math.min(b.max,b.hp+55);vibe([35,35,35]);burst(b.x,b.y,'#a78bfa',12);$('msg').textContent='🧱 Barricade repaired!'};
+function buy(key,base,label,fn){const cost=base+up[key]*25;
+ if(mol<cost){$('msg').textContent='Need '+cost+' 🧬';vibe([70]);return}
+ mol-=cost;up[key]++;fn();vibe([60,40,60,40,140]);$('msg').textContent=label+' Lv'+up[key]+'!';refreshCosts()}
+function refreshCosts(){$('bDmg').textContent='⬆️ DMG '+(40+up.dmg*25)+'🧬';$('bSpd').textContent='⬆️ SPEED '+(30+up.spd*25)+'🧬';$('bWall').textContent='⬆️ WALLS '+(40+up.wall*25)+'🧬'}
+$('bDmg').onclick=()=>buy('dmg',40,'⬆️ Damage',()=>{});
+$('bSpd').onclick=()=>buy('spd',30,'⬆️ Speed',()=>{});
+$('bWall').onclick=()=>buy('wall',40,'⬆️ Walls',()=>{for(const b of bars){b.max+=60;b.hp+=60}});
+refreshCosts();
+
+const keys={};let drag=null;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+ if(e.key===' '){e.preventDefault();act()}if(e.key==='1')setClass('plant');if(e.key==='2')setClass('beast');if(e.key==='3')setClass('gun')});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',e=>{drag=pos(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(drag)drag=pos(e)});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+
+function update(){frame++;
+ if(player.cool>0)player.cool--;
+ const sp=CLASSES[cls].speed+up.spd*.35;let mx=0,my=0;
+ if(keys.a||keys.arrowleft)mx--;if(keys.d||keys.arrowright)mx++;if(keys.w||keys.arrowup)my--;if(keys.s||keys.arrowdown)my++;
+ if(drag){const dx=drag.x-player.x,dy=drag.y-player.y,d=Math.hypot(dx,dy);if(d>8){mx=dx/d;my=dy/d}}
+ if(mx||my){const d=Math.hypot(mx,my)||1;player.x+=mx/d*sp;player.y+=my/d*sp;player.face=mx<0?-1:mx>0?1:player.face;clampP()}
+ if(between>0){between--;if(between===0){wave++;startWave()}}
+ else if(toSpawn>0){spawnT--;if(spawnT<=0){spawn();toSpawn--;spawnT=Math.max(30,78-wave*5)}}
+ else if(foes.length===0){const bonus=30+wave*10;mol+=bonus;coreHP=Math.min(coreMax,coreHP+8);player.hp=Math.min(player.max,player.hp+25);
+  $('msg').textContent='✅ Wave '+wave+' cleared! +'+bonus+' 🧬 — upgrade now!';vibe([60,40,60,40,160]);between=300}
+ for(const s of shots){if(!s.tx||s.tx.dead){s.done=true;continue}
+  const a=Math.atan2(s.tx.y-s.y,s.tx.x-s.x);s.x+=Math.cos(a)*s.sp;s.y+=Math.sin(a)*s.sp;
+  if(Math.hypot(s.tx.x-s.x,s.tx.y-s.y)<24){hurt(s.tx,s.dmg);s.done=true}}
+ shots=shots.filter(s=>!s.done);
+ for(const f of foes){if(f.hit>0)f.hit--;if(f.slow>0)f.slow--;if(f.bite>0)f.bite--;
+  let tx=core.x,ty=core.y,blocked=null;
+  for(const b of bars){if(b.hp>0&&f.y<b.y&&Math.abs(f.x-b.x)<b.w/2+14){blocked=b;tx=b.x;ty=b.y-30;break}}
+  const pd=Math.hypot(player.x-f.x,player.y-f.y);
+  if(pd<120){tx=player.x;ty=player.y;blocked=null}
+  const d=Math.hypot(tx-f.x,ty-f.y),reach=blocked?34:(tx===core.x?core.r+16:34);
+  if(d>reach){const s=f.sp*(f.slow>0?.45:1);f.x+=(tx-f.x)/d*s;f.y+=(ty-f.y)/d*s}
+  else if(f.bite<=0){f.bite=42;
+   if(blocked){blocked.hp-=f.dmg;vibe([28,40,28]);burst(blocked.x,blocked.y-10,'#fca5a5',5);
+    if(blocked.hp<=0){blocked.hp=0;$('msg').textContent='🧱 Barricade down! Repair it!';vibe([80,50,80]);shake=7}}
+   else if(tx===player.x){player.hp-=f.dmg;flash=6;shake=5;vibe([90,40,90]);float(player.x,player.y-34,'-'+f.dmg+' ❤️','#fca5a5');
+    if(player.hp<=0){player.hp=player.max;player.x=W/2;player.y=H-130;mol=Math.max(0,mol-20);$('msg').textContent='💥 Rebooted at core! -20 🧬';vibe([120,60,120])}}
+   else{coreHP-=f.dmg;shake=8;flash=8;vibe([100,50,100]);float(core.x,core.y-48,'CORE -'+f.dmg,'#fca5a5');
+    if(coreHP<=0){coreHP=coreMax;wave=Math.max(1,wave-1);foes=[];toSpawn=0;between=240;makeBars();
+     $('msg').textContent='💚 Core rebooted! Wave pushed back.';vibe([140,70,140,70,200])}}}}
+ foes=foes.filter(f=>!f.dead);
+ for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.life--}parts=parts.filter(p=>p.life>0);
+ for(const f of floats){f.y-=.7;f.life--}floats=floats.filter(f=>f.life>0);
+ if(shake>0)shake*=.85;if(flash>0)flash--;
+ $('wave').textContent='🌊 WAVE '+wave;$('left').textContent='👾 LEFT '+(foes.length+toSpawn);
+ $('core').textContent='💚 CORE '+Math.ceil(coreHP);$('hp').textContent='❤️ '+Math.ceil(player.hp);
+ $('mol').textContent='🧬 '+mol;$('cls').textContent=CLASSES[cls].name}
+function draw(){ctx.save();if(shake>.4)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ ctx.fillStyle='#150a26';ctx.fillRect(-12,-12,W+24,H+24);
+ ctx.strokeStyle='rgba(139,92,246,.16)';for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ ctx.fillStyle='rgba(34,197,94,.10)';ctx.fillRect(0,H-190,W,190);
+ for(const b of bars){ctx.fillStyle=b.hp>0?'#3b2166':'#241335';ctx.strokeStyle=b.hp>0?'#a78bfa':'#553';ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h,8);ctx.fill();ctx.stroke();
+  ctx.font='18px serif';ctx.textAlign='center';ctx.fillText(b.hp>0?'🧱🌱🧱🌱🧱':'💥',b.x,b.y+6);
+  ctx.fillStyle='#000';ctx.fillRect(b.x-b.w/2,b.y-b.h/2-12,b.w,6);
+  ctx.fillStyle='#a78bfa';ctx.fillRect(b.x-b.w/2,b.y-b.h/2-12,b.w*Math.max(0,b.hp/b.max),6)}
+ const pulse=1+Math.sin(frame*.08)*.08;
+ ctx.save();ctx.translate(core.x,core.y);ctx.scale(pulse,pulse);
+ ctx.shadowColor='#22c55e';ctx.shadowBlur=26;ctx.fillStyle='#052e16';ctx.strokeStyle='#22c55e';ctx.lineWidth=4;
+ ctx.beginPath();ctx.arc(0,0,core.r,0,6.29);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+ ctx.font='34px serif';ctx.textAlign='center';ctx.fillText('💚',0,12);ctx.restore();
+ for(const f of foes){ctx.save();ctx.translate(f.x,f.y);
+  ctx.fillStyle=f.hit>0?'#fff':f.col;ctx.globalAlpha=.28;ctx.beginPath();ctx.arc(0,0,f.r+5,0,6.29);ctx.fill();ctx.globalAlpha=1;
+  ctx.font='34px serif';ctx.textAlign='center';ctx.fillText(f.e,0,12);
+  if(f.slow>0){ctx.font='15px serif';ctx.fillText('🌿',14,-14)}ctx.restore();
+  ctx.fillStyle='#000';ctx.fillRect(f.x-20,f.y-32,40,5);ctx.fillStyle='#ff2a4d';ctx.fillRect(f.x-20,f.y-32,40*Math.max(0,f.hp/f.max),5)}
+ for(const s of shots){ctx.fillStyle='#7CFC9A';ctx.shadowColor='#22c55e';ctx.shadowBlur=12;
+  ctx.beginPath();ctx.arc(s.x,s.y,6,0,6.29);ctx.fill();ctx.shadowBlur=0}
+ ctx.save();ctx.translate(player.x,player.y);
+ ctx.strokeStyle=CLASSES[cls].color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,player.r+5,0,6.29);ctx.stroke();
+ ctx.font='38px serif';ctx.textAlign='center';ctx.fillText(CLASSES[cls].emoji,0,14);
+ ctx.font='16px serif';ctx.fillText('📱',player.face*22,-8);ctx.restore();
+ for(const p of parts){ctx.globalAlpha=p.life/26;ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
+ ctx.font='bold 16px system-ui';ctx.textAlign='center';
+ for(const f of floats){ctx.globalAlpha=Math.min(1,f.life/25);ctx.fillStyle=f.col;ctx.fillText(f.t,f.x,f.y)}ctx.globalAlpha=1;
+ if(between>0){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,H/2-46,W,92);
+  ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.fillText('NEXT WAVE IN '+Math.ceil(between/60),W/2,H/2+10)}
+ if(flash>0){ctx.fillStyle='rgba(255,42,77,'+(flash*.03)+')';ctx.fillRect(0,0,W,H)}
+ ctx.restore()}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+</script></body></html>

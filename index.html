@@ -382,6 +382,12 @@ body:not(.tavern-view) #tavern-section{display:none}
 <button type="button" class="game" data-mode="serpent" data-search="wraith serpent snake eat grow"><span class="i">🐍</span><span class="t">WRAITH SERPENT</span><span class="b" data-best="serpent">🏆 BEST: —</span><span class="b" data-plays="serpent">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="flap" data-search="wraith wings flap fly gaps"><span class="i">🪽</span><span class="t">WRAITH WINGS</span><span class="b" data-best="flap">🏆 BEST: —</span><span class="b" data-plays="flap">▶ PLAYS: —</span></button>
 <button type="button" class="game" data-mode="retro" data-search="retro pack arcade classic maze tank chess burger bubble digger"><span class="i">🕹️</span><span class="t">RETRO PACK 10</span><span class="b" data-best="retro">🏆 BEST: —</span><span class="b" data-plays="retro">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="phonemorph" data-search="phone morph car gun inventory spawn haptics prototype"><span class="i">📱</span><span class="t">PHONE MORPH</span><span class="b" data-best="phonemorph">🏆 BEST: —</span><span class="b" data-plays="phonemorph">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="townlook" data-search="town look train follow gangs chaos haptics prototype"><span class="i">🚂</span><span class="t">TOWN LOOK + TRAIN</span><span class="b" data-best="townlook">🏆 BEST: —</span><span class="b" data-plays="townlook">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="cyborg" data-search="cyborg living plant animal person core prototype"><span class="i">🦊</span><span class="t">CYBORG LIVING</span><span class="b" data-best="cyborg">🏆 BEST: —</span><span class="b" data-plays="cyborg">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="blocks" data-search="living blocks break rebuild train prototype"><span class="i">🧱</span><span class="t">LIVING BLOCKS</span><span class="b" data-best="blocks">🏆 BEST: —</span><span class="b" data-plays="blocks">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="wavedef" data-search="wave defense horde barricade classes prototype"><span class="i">🌊</span><span class="t">WAVE DEFENSE</span><span class="b" data-best="wavedef">🏆 BEST: —</span><span class="b" data-plays="wavedef">▶ PLAYS: —</span></button>
+<button type="button" class="game" data-mode="argun" data-search="ar gun camera burst auto shake flash prototype"><span class="i">📷</span><span class="t">AR GUN</span><span class="b" data-best="argun">🏆 BEST: —</span><span class="b" data-plays="argun">▶ PLAYS: —</span></button>
 <a class="game" href="productivity.html" data-search="brain gym focus lab reaction math memory word puzzle productivity timer tasks"> <span class="i">🧠</span><span class="t">BRAIN GYM + FOCUS</span></a>
 <a class="game guide" data-mode="guide" href="guide.html" data-search="guide wiki how to play help manual economy tavern exchange wallet ion"><span class="i">📖</span><span class="t">GUIDE &amp; WIKI</span></a>
 </div>
@@ -509,12 +515,18 @@ var CARDMAP = {
   "tetris": {"file": "tetris.html", "go": null},
   "invader": {"file": "star-invader.html", "go": null},
   "retro": {"file": "retro-pack.html", "go": null},
+  "phonemorph": {"file": "phone-morph-town.html", "go": null},
+  "townlook": {"file": "town-look-prototype.html", "go": null},
+  "cyborg": {"file": "cyborg-living-things.html", "go": null},
+  "blocks": {"file": "living-blocks-prototype.html", "go": null},
+  "wavedef": {"file": "wave-defense-prototype.html", "go": null},
+  "argun": {"file": "ar-gun-prototype.html", "go": null},
   "defense": {"page": "wraith-defense.html"},
   "tavern": {"page": "tavern.html"},
   "worldpet": {"page": "wraith-pet.html"},
   "worlddefense": {"page": "wraith-defense.html"}
 };
-var MODE_TITLES = {"pet":"YOUR HOUSE — WAKE UP AT HOME","delve":"DIG DOWN — DELVE","worldpet":"PET — AT HOME","worlddefense":"DEFENSE GATE","fight":"VANIX FIGHT","survival":"VANIX FIGHT","town":"WRAITH TOWN — GTA × SAVAGE WRAITH","moba":"WRAITH MOBA — 6V6","showdown":"SHOWDOWN FPS","dino":"DINO RUN","pinball":"PINBALL","flap":"WRAITH WINGS","serpent":"WRAITH SERPENT","cards":"WRAITH CARDS","sav":"SAV","slimeball":"SLIMEBALL","slice":"WRAITH SLICE","tetris":"TETRIS","invader":"STAR INVADER","retro":"RETRO PACK 10","defense":"WRAITH DEFENSE","waves":"WAVES — HOLD THE ARENA","tavern":"THE TAVERN"};
+var MODE_TITLES = {"pet":"YOUR HOUSE — WAKE UP AT HOME","delve":"DIG DOWN — DELVE","worldpet":"PET — AT HOME","worlddefense":"DEFENSE GATE","fight":"VANIX FIGHT","survival":"VANIX FIGHT","town":"WRAITH TOWN — GTA × SAVAGE WRAITH","moba":"WRAITH MOBA — 6V6","showdown":"SHOWDOWN FPS","dino":"DINO RUN","pinball":"PINBALL","flap":"WRAITH WINGS","serpent":"WRAITH SERPENT","cards":"WRAITH CARDS","sav":"SAV","slimeball":"SLIMEBALL","slice":"WRAITH SLICE","tetris":"TETRIS","invader":"STAR INVADER","retro":"RETRO PACK 10","phonemorph":"PHONE MORPH","townlook":"TOWN LOOK + TRAIN","cyborg":"CYBORG LIVING","blocks":"LIVING BLOCKS","wavedef":"WAVE DEFENSE","argun":"AR GUN","defense":"WRAITH DEFENSE","waves":"WAVES — HOLD THE ARENA","tavern":"THE TAVERN"};
 /* ===== PER-GAME ORIENTATION LOCK (Cee 2026-11-04) — BEGIN ==============================================
    Insert after the MODE_TITLES line (line 133), before walletText (line 134).
    Hook 1: in playMode, insert `orientLock(id);` between

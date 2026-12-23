@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LIVING BLOCKS — break · collect · rebuild</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07050d;color:#fff;font-family:system-ui,sans-serif;text-align:center;overflow-x:hidden}
+h1{font-size:20px;letter-spacing:2px;margin:10px 4px 2px}h1 span{color:#ff2445}.sub{color:#c9b8ff;font-size:12px;margin-bottom:6px}
+#hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font-size:12px;margin:6px 4px}
+.pill{background:#17102a;border:1px solid #6d28d9;border-radius:999px;padding:4px 10px;white-space:nowrap}.pill b{color:#39ff88}
+canvas{display:block;margin:0 auto;background:#0d0a1a;border:2px solid #6d28d9;border-radius:12px;width:min(96vw,960px,calc((100dvh - 235px)*1.6));height:auto;touch-action:none}
+#msg{min-height:20px;color:#39ff88;font-weight:700;font-size:13px;margin-top:6px;padding:0 8px}
+#controls{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 4px}
+button{background:#1b1033;color:#fff;border:2px solid #6d28d9;border-radius:12px;padding:12px 10px;font-weight:800;font-size:13px;min-width:82px;min-height:47px;cursor:pointer}
+button:active,button.on{background:#ff2445;border-color:#fff}button:disabled{opacity:.45}
+.how{color:#d8ccff;font-size:12px;line-height:1.5;padding:0 14px 18px;max-width:640px;margin:auto}
+/* Landscape / short screens: cap canvas by height so controls stay on screen */
+@media (max-height:520px){
+ h1{font-size:14px;margin:3px 4px 0}.sub{display:none}
+ #hud{font-size:10px;margin:3px 4px;gap:4px}.pill{padding:2px 7px}
+ canvas{width:min(96vw,calc((100dvh - 152px)*1.6))}
+ #msg{min-height:15px;font-size:11px;margin-top:3px}
+ #controls{margin:4px;gap:4px}button{padding:6px 8px;font-size:11px;min-width:70px;min-height:36px}
+ .how{font-size:10px;line-height:1.25;padding:0 10px 6px}
+}
+</style></head><body>
+<h1>LIVING <span>BLOCKS</span></h1>
+<div class="sub">break it · collect the cores · rebuild it alive</div>
+<div id="hud">
+<span class="pill">🌱 PLANT <b id="plant">0</b></span>
+<span class="pill">🐾 BEAST <b id="beast">0</b></span>
+<span class="pill">⚙️ TECH <b id="tech">0</b></span>
+<span class="pill">MOLECULES <b id="mol">0</b></span>
+<span class="pill">BUILT <b id="built">0/3</b></span>
+<span class="pill">HP <b id="hp">100</b></span>
+</div>
+<canvas id="game" width="960" height="600"></canvas>
+<div id="msg">Smash the broken structures. Collect what flies out.</div>
+<div id="controls">
+<button id="bBreak">💥 BREAK</button>
+<button id="bBuild">🧱 REBUILD</button>
+<button id="bSpawn">📱 SPAWN</button>
+<button id="bHaptics">📳 HAPTICS ON</button>
+</div>
+<div class="how">Drag or WASD/arrows to move. BREAK (Space) smashes nearby broken blocks and drones — cores fly to you. Stand on a glowing pad and REBUILD (B) to spend blocks: 🌱 Grow Tower heals, 🐾 Beast Bot follows and zaps drones, 🚂 Living Train pays molecules. SPAWN drops random blocks from nowhere (7s cooldown). Rebuild all 3 to restore the domain. Molecules only — no ions, no pay.</div>
+<script>
+'use strict';
+var cv=document.getElementById('game'),ctx=cv.getContext('2d');
+var W=960,H=600;
+function $(id){return document.getElementById(id)}
+var msgEl=$('msg');
+function say(t){msgEl.textContent=t}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy)}
+function clamp(v,a,b){return v<a?a:v>b?b:v}
+
+/* ---------- haptics (shared toggle) ---------- */
+var hapticsOn=true;
+try{hapticsOn=localStorage.getItem('sw-haptics')!=='off'}catch(e){}
+var vibeOK=typeof navigator!=='undefined'&&!!navigator.vibrate;
+function buzz(p){if(hapticsOn&&vibeOK){try{navigator.vibrate(p)}catch(e){}}}
+var bH=$('bHaptics');
+function paintHaptics(){
+ if(!vibeOK){bH.textContent='📳 NO VIBE';bH.disabled=true;return}
+ bH.textContent=hapticsOn?'📳 HAPTICS ON':'📳 HAPTICS OFF';
+ bH.className=hapticsOn?'on':'';
+}
+bH.onclick=function(){
+ hapticsOn=!hapticsOn;
+ try{localStorage.setItem('sw-haptics',hapticsOn?'on':'off')}catch(e){}
+ if(!hapticsOn&&vibeOK){try{navigator.vibrate(0)}catch(e){}}
+ paintHaptics();
+ if(hapticsOn)buzz([25,30,45]);
+};
+paintHaptics();
+
+/* ---------- state ---------- */
+var TYPES=['plant','beast','tech'];
+var TICON={plant:'🌱',beast:'🐾',tech:'⚙️'};
+var TCOL={plant:'#8b5cf6',beast:'#ff2445',tech:'#e5e7eb'};
+var player={x:W/2,y:H/2+120,r:24,hp:100,speed:3.4,face:1,walk:0};
+var inv={plant:0,beast:0,tech:0};
+var molecules=0,level=1,shake=0,flash=0,flashCol='#fff',time=0;
+var spawnCd=0,breakCd=0,buildCd=0;
+var particles=[],pickups=[],drones=[],floaters=[];
+var keys={},drag=null;
+
+var ruins=[],pads=[];
+function makeRuins(){
+ ruins=[];
+ var spots=[[150,150],[480,120],[810,150],[180,430],[790,430]];
+ for(var i=0;i<spots.length;i++){
+  var blocks=[];
+  var n=5+Math.floor(Math.random()*4);
+  for(var j=0;j<n;j++){
+   blocks.push({dx:rnd(-52,52),dy:rnd(-38,38),s:rnd(24,40),type:TYPES[Math.floor(Math.random()*3)],hp:2,rot:rnd(-.35,.35),alive:true});
+  }
+  ruins.push({x:spots[i][0],y:spots[i][1],blocks:blocks});
+ }
+}
+function makePads(){
+ pads=[
+  {x:240,y:300,type:'plant',name:'🌱 GROW TOWER',cost:{plant:3,beast:1,tech:1},built:0,need:5,timer:0},
+  {x:480,y:330,type:'beast',name:'🐾 BEAST BOT',cost:{plant:1,beast:3,tech:2},built:0,need:6,timer:0},
+  {x:720,y:300,type:'tech',name:'🚂 LIVING TRAIN',cost:{plant:2,beast:2,tech:4},built:0,need:8,timer:0}
+ ];
+}
+makeRuins();makePads();
+
+function burst(x,y,col,n,spd){
+ for(var i=0;i<n;i++){
+  var a=Math.random()*Math.PI*2,s=rnd(.5,spd||3.4);
+  particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,life:rnd(22,48),max:48,col:col,s:rnd(3,8),rot:rnd(0,6),vr:rnd(-.25,.25)});
+ }
+}
+function floater(x,y,text,col){floaters.push({x:x,y:y,text:text,col:col||'#39ff88',life:70})}
+function dropPickup(x,y,type){
+ pickups.push({x:x+rnd(-16,16),y:y+rnd(-16,16),vx:rnd(-2.4,2.4),vy:rnd(-3.4,-1),type:type,t:0,home:false});
+}
+function costText(c){
+ var s=[];
+ for(var i=0;i<TYPES.length;i++){if(c[TYPES[i]])s.push(TICON[TYPES[i]]+c[TYPES[i]])}
+ return s.join(' ');
+}
+function canAfford(c){
+ for(var i=0;i<TYPES.length;i++){if(inv[TYPES[i]]<(c[TYPES[i]]||0))return false}
+ return true;
+}
+function nearestPad(){
+ var best=null,bd=1e9;
+ for(var i=0;i<pads.length;i++){var d=dist(player,pads[i]);if(d<bd){bd=d;best=pads[i]}}
+ return bd<105?best:null;
+}
+function builtCount(){var n=0;for(var i=0;i<pads.length;i++)if(pads[i].built>=pads[i].need)n++;return n}
+
+/* ---------- actions ---------- */
+function doBreak(){
+ if(breakCd>0)return;
+ breakCd=14;
+ buzz([35,15,30]);
+ burst(player.x+player.face*34,player.y-6,'#ffffff',7,3);
+ var hit=false;
+ for(var i=0;i<ruins.length;i++){
+  var r=ruins[i];
+  for(var j=0;j<r.blocks.length;j++){
+   var b=r.blocks[j];if(!b.alive)continue;
+   var bx=r.x+b.dx,by=r.y+b.dy;
+   if(Math.sqrt((bx-player.x)*(bx-player.x)+(by-player.y)*(by-player.y))<105){
+    hit=true;b.hp--;
+    burst(bx,by,TCOL[b.type],b.hp<=0?18:8,4);
+    shake=Math.max(shake,b.hp<=0?7:4);
+    if(b.hp<=0){
+     b.alive=false;
+     dropPickup(bx,by,b.type);
+     if(Math.random()<.45)dropPickup(bx,by,b.type);
+     if(Math.random()<.35){molecules+=5;floater(bx,by-24,'+5 molecules')}
+     buzz([55,25,75]);
+    }
+   }
+  }
+ }
+ for(var k=drones.length-1;k>=0;k--){
+  if(dist(player,drones[k])<105){
+   hit=true;drones[k].hp--;
+   burst(drones[k].x,drones[k].y,'#ff2445',12,4);
+   if(drones[k].hp<=0){
+    dropPickup(drones[k].x,drones[k].y,TYPES[Math.floor(Math.random()*3)]);
+    molecules+=10;floater(drones[k].x,drones[k].y-26,'+10 molecules');
+    burst(drones[k].x,drones[k].y,'#39ff88',20,4.5);
+    drones.splice(k,1);buzz([60,30,90]);
+   }
+  }
+ }
+ if(!hit)say('Nothing in reach — get close to a broken structure, then BREAK.');
+ else say('Smash! Collect the flying cores.');
+ updateHud();
+}
+function doBuild(){
+ if(buildCd>0)return;
+ var pad=nearestPad();
+ if(!pad){say('Stand on a glowing rebuild pad first.');return}
+ if(pad.built>=pad.need){say(pad.name+' already alive.');return}
+ if(!canAfford(pad.cost)){
+  say(pad.name+' needs '+costText(pad.cost)+' — break more ruins.');
+  buzz([70,50,70]);return;
+ }
+ buildCd=16;
+ for(var i=0;i<TYPES.length;i++)inv[TYPES[i]]-=pad.cost[TYPES[i]]||0;
+ pad.built++;
+ burst(pad.x,pad.y-30-pad.built*12,TCOL[pad.type],16,3.6);
+ shake=Math.max(shake,4);
+ buzz([30,35,30,35,80]);
+ if(pad.built>=pad.need){
+  molecules+=50*level;
+  flash=10;flashCol='#39ff88';shake=9;
+  burst(pad.x,pad.y-60,'#39ff88',42,5);
+  floater(pad.x,pad.y-130,pad.name+' ALIVE! +'+(50*level));
+  buzz([60,40,60,40,170]);
+  say(pad.name+' rebuilt and alive!');
+  if(builtCount()>=3){
+   level++;molecules+=100;
+   say('DOMAIN RESTORED! Level '+level+' — fresh ruins, faster drones.');
+   buzz([70,45,70,45,70,45,220]);
+   setTimeout(function(){makeRuins();makePads();updateHud()},1600);
+  }
+ }else{
+  say(pad.name+' rebuilding… '+pad.built+'/'+pad.need+' — needs '+costText(pad.cost)+' each layer.');
+ }
+ updateHud();
+}
+function doSpawn(){
+ if(spawnCd>0){say('SPAWN cooling down… '+Math.ceil(spawnCd/60)+'s');return}
+ spawnCd=420;
+ buzz([18,35,18]);
+ for(var i=0;i<3;i++){
+  dropPickup(player.x+rnd(-130,130),player.y+rnd(-110,60),TYPES[Math.floor(Math.random()*3)]);
+ }
+ burst(player.x,player.y-40,'#8b5cf6',18,3.4);
+ say('Inventory spawned out of nowhere.');
+}
+$('bBreak').onclick=doBreak;
+$('bBuild').onclick=doBuild;
+$('bSpawn').onclick=doSpawn;
+
+/* ---------- input ---------- */
+function canvasPos(e){
+ var r=cv.getBoundingClientRect();
+ var cx=(e.touches?e.touches[0].clientX:e.clientX),cy=(e.touches?e.touches[0].clientY:e.clientY);
+ return{x:(cx-r.left)*W/r.width,y:(cy-r.top)*H/r.height};
+}
+cv.addEventListener('pointerdown',function(e){drag=canvasPos(e)});
+cv.addEventListener('pointermove',function(e){if(drag)drag=canvasPos(e)});
+cv.addEventListener('pointerup',function(){drag=null});
+cv.addEventListener('pointercancel',function(){drag=null});
+document.addEventListener('keydown',function(e){
+ keys[e.key.toLowerCase()]=true;
+ if(e.key===' '){e.preventDefault();doBreak()}
+ if(e.key.toLowerCase()==='b')doBuild();
+ if(e.key.toLowerCase()==='f')doSpawn();
+});
+document.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
+
+/* ---------- hud ---------- */
+function updateHud(){
+ $('plant').textContent=inv.plant;
+ $('beast').textContent=inv.beast;
+ $('tech').textContent=inv.tech;
+ $('mol').textContent=molecules;
+ $('built').textContent=builtCount()+'/3';
+ $('hp').textContent=Math.max(0,Math.round(player.hp));
+ $('bSpawn').textContent=spawnCd>0?'📱 '+Math.ceil(spawnCd/60)+'s':'📱 SPAWN';
+ $('bSpawn').disabled=spawnCd>0;
+}
+
+/* ---------- update ---------- */
+function spawnDrone(){
+ var side=Math.floor(Math.random()*4),x,y;
+ if(side===0){x=rnd(0,W);y=-30}else if(side===1){x=rnd(0,W);y=H+30}
+ else if(side===2){x=-30;y=rnd(0,H)}else{x=W+30;y=rnd(0,H)}
+ drones.push({x:x,y:y,hp:2,r:17,t:rnd(0,6),hitCd:0});
+}
+function update(){
+ time++;
+ if(breakCd>0)breakCd--;if(buildCd>0)buildCd--;
+ if(spawnCd>0){spawnCd--;if(spawnCd%30===0)updateHud()}
+ var mx=0,my=0;
+ if(keys['a']||keys['arrowleft'])mx-=1;
+ if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])my-=1;
+ if(keys['s']||keys['arrowdown'])my+=1;
+ if(drag){
+  var dx=drag.x-player.x,dy=drag.y-player.y,d=Math.sqrt(dx*dx+dy*dy);
+  if(d>14){mx=dx/d;my=dy/d}
+ }
+ if(mx||my){
+  var m=Math.sqrt(mx*mx+my*my)||1;
+  player.x=clamp(player.x+mx/m*player.speed,30,W-30);
+  player.y=clamp(player.y+my/m*player.speed,44,H-30);
+  if(mx)player.face=mx>0?1:-1;
+  player.walk+=.22;
+ }
+ /* pickups: pop out, then home to player */
+ for(var i=pickups.length-1;i>=0;i--){
+  var p=pickups[i];p.t++;
+  if(p.t<22){p.x+=p.vx;p.y+=p.vy;p.vy+=.22}
+  else{
+   var ddx=player.x-p.x,ddy=(player.y-14)-p.y,dd=Math.sqrt(ddx*ddx+ddy*ddy)||1;
+   var sp=p.t>40?9:4.5;
+   p.x+=ddx/dd*sp;p.y+=ddy/dd*sp;
+   if(dd<30){
+    inv[p.type]++;pickups.splice(i,1);
+    buzz([16,22,16]);
+    floater(player.x,player.y-46,TICON[p.type]+' +1',TCOL[p.type]==='#e5e7eb'?'#ffffff':TCOL[p.type]);
+    updateHud();continue;
+   }
+  }
+ }
+ /* drones hunt, steal hp on touch */
+ if(time%420===0&&drones.length<2+level)spawnDrone();
+ for(var j=drones.length-1;j>=0;j--){
+  var dr=drones[j];dr.t+=.08;if(dr.hitCd>0)dr.hitCd--;
+  var ex=player.x-dr.x,ey=player.y-dr.y,ed=Math.sqrt(ex*ex+ey*ey)||1;
+  var dsp=1.05+level*.14;
+  dr.x+=ex/ed*dsp;dr.y+=ey/ed*dsp+Math.sin(dr.t)*.6;
+  if(ed<42&&dr.hitCd<=0){
+   dr.hitCd=70;player.hp-=9;shake=Math.max(shake,6);flash=6;flashCol='#ff2445';
+   buzz([90,40,90]);say('Drone bite! BREAK it.');
+   burst(player.x,player.y,'#ff2445',10,3.4);updateHud();
+   if(player.hp<=0){
+    player.hp=100;player.x=W/2;player.y=H/2+120;
+    say('Core rebooted at center. Blocks kept.');
+    buzz([120,60,120]);
+   }
+  }
+ }
+ /* built structures work */
+ for(var k=0;k<pads.length;k++){
+  var pad=pads[k];
+  if(pad.built<pad.need)continue;
+  pad.timer++;
+  if(pad.type==='plant'&&pad.timer%180===0&&player.hp<100){
+   player.hp=Math.min(100,player.hp+8);
+   floater(pad.x,pad.y-120,'+8 HP');updateHud();
+  }
+  if(pad.type==='tech'&&pad.timer%300===0){
+   molecules+=12;floater(pad.x,pad.y-120,'+12 molecules');updateHud();
+  }
+  if(pad.type==='beast'&&pad.timer%95===0&&drones.length){
+   var tgt=null,td=1e9;
+   for(var q=0;q<drones.length;q++){var dd2=dist(pad,drones[q]);if(dd2<td){td=dd2;tgt=drones[q]}}
+   if(tgt&&td<330){
+    tgt.hp--;burst(tgt.x,tgt.y,'#ff2445',10,3.6);buzz([24,18,36]);
+    if(tgt.hp<=0){
+     dropPickup(tgt.x,tgt.y,'beast');molecules+=10;
+     drones.splice(drones.indexOf(tgt),1);updateHud();
+    }
+   }
+  }
+ }
+ for(var a=particles.length-1;a>=0;a--){
+  var pt=particles[a];pt.x+=pt.vx;pt.y+=pt.vy;pt.vy+=.12;pt.rot+=pt.vr;pt.life--;
+  if(pt.life<=0)particles.splice(a,1);
+ }
+ for(var b=floaters.length-1;b>=0;b--){floaters[b].y-=.7;floaters[b].life--;if(floaters[b].life<=0)floaters.splice(b,1)}
+ if(shake>0)shake*=.86;if(shake<.2)shake=0;
+ if(flash>0)flash--;
+}
+
+/* ---------- draw ---------- */
+function rr(x,y,w,h,r){
+ ctx.beginPath();
+ ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+ ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function drawBlock(x,y,s,type,rot,alive){
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);
+ ctx.fillStyle=TCOL[type];rr(-s/2,-s/2,s,s,7);ctx.fill();
+ ctx.strokeStyle='#07050d';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='rgba(7,5,13,.35)';rr(-s/2+5,-s/2+5,s-10,9,4);ctx.fill();
+ /* living core seam */
+ ctx.fillStyle='#39ff88';
+ ctx.beginPath();ctx.arc(0,3,Math.max(3,s*.13),0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+function drawPad(pad){
+ var done=pad.built>=pad.need;
+ var pulse=.6+.4*Math.sin(time*.09);
+ ctx.save();
+ ctx.strokeStyle=done?'#39ff88':'rgba(139,92,246,'+(0.55+0.4*pulse)+')';
+ ctx.lineWidth=3;ctx.setLineDash(done?[]:[9,7]);
+ ctx.beginPath();ctx.ellipse(pad.x,pad.y+34,74,24,0,0,Math.PI*2);ctx.stroke();
+ ctx.setLineDash([]);
+ /* stacked rebuilt layers */
+ for(var i=0;i<pad.built;i++){
+  var w=64-i*5,y=pad.y+26-i*17;
+  drawBlock(pad.x+(i%2?5:-5),y,w,pad.type,(i%2?.05:-.05),true);
+ }
+ if(done){
+  var bob=Math.sin(time*.1)*4;
+  ctx.font='34px system-ui';ctx.textAlign='center';
+  ctx.fillText(TICON[pad.type]==='⚙️'?'🚂':TICON[pad.type],pad.x,pad.y-44-pad.need*8+bob);
+  ctx.fillStyle='rgba(57,255,136,.16)';
+  ctx.beginPath();ctx.arc(pad.x,pad.y-30,58+Math.sin(time*.08)*6,0,Math.PI*2);ctx.fill();
+ }
+ ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.textAlign='center';
+ ctx.fillText(pad.name,pad.x,pad.y+76);
+ ctx.fillStyle=done?'#39ff88':'#c9b8ff';ctx.font='bold 12px system-ui';
+ ctx.fillText(done?'ALIVE':('layer '+pad.built+'/'+pad.need+' · '+costText(pad.cost)),pad.x,pad.y+93);
+ ctx.restore();
+}
+function draw(){
+ ctx.save();
+ if(shake)ctx.translate(rnd(-shake,shake),rnd(-shake,shake));
+ /* ground: dark domain grid */
+ ctx.fillStyle='#0d0a1a';ctx.fillRect(-20,-20,W+40,H+40);
+ ctx.strokeStyle='rgba(109,40,217,.22)';ctx.lineWidth=1;
+ for(var gx=0;gx<=W;gx+=60){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke()}
+ for(var gy=0;gy<=H;gy+=60){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke()}
+ ctx.fillStyle='rgba(255,36,69,.07)';
+ ctx.beginPath();ctx.ellipse(W/2,H/2,330,190,0,0,Math.PI*2);ctx.fill();
+
+ for(var i=0;i<pads.length;i++)drawPad(pads[i]);
+
+ /* ruins */
+ for(var r=0;r<ruins.length;r++){
+  var ru=ruins[r],any=false;
+  for(var j=0;j<ru.blocks.length;j++){
+   var b=ru.blocks[j];if(!b.alive)continue;any=true;
+   drawBlock(ru.x+b.dx,ru.y+b.dy,b.s,b.type,b.rot,true);
+   if(b.hp===1){
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(ru.x+b.dx-9,ru.y+b.dy-9);
+    ctx.lineTo(ru.x+b.dx+2,ru.y+b.dy+1);ctx.lineTo(ru.x+b.dx-4,ru.y+b.dy+10);ctx.stroke();
+   }
+  }
+  if(any){
+   ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='bold 11px system-ui';ctx.textAlign='center';
+   ctx.fillText('💥 BREAK',ru.x,ru.y-58);
+  }
+ }
+ /* pickups */
+ for(var p=0;p<pickups.length;p++){
+  var pk=pickups[p];
+  drawBlock(pk.x,pk.y,22,pk.type,Math.sin(pk.t*.3)*.4,true);
+ }
+ /* drones */
+ for(var d=0;d<drones.length;d++){
+  var dr=drones[d];
+  ctx.save();ctx.translate(dr.x,dr.y+Math.sin(dr.t)*3);
+  ctx.fillStyle='#17102a';rr(-19,-14,38,28,8);ctx.fill();
+  ctx.strokeStyle='#ff2445';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle='#ff2445';ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#e5e7eb';ctx.lineWidth=3;
+  var bl=Math.sin(time*.9)*8;
+  ctx.beginPath();ctx.moveTo(-26,-16);ctx.lineTo(-26+bl,-16);ctx.moveTo(26,-16);ctx.lineTo(26-bl,-16);ctx.stroke();
+  ctx.restore();
+ }
+ /* player: living block buddy, phone core chest */
+ var bob=Math.abs(Math.sin(player.walk))*4;
+ ctx.save();ctx.translate(player.x,player.y-bob);
+ ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,30+bob,26,8,0,0,Math.PI*2);ctx.fill();
+ /* legs */
+ ctx.fillStyle='#17102a';
+ rr(-17,12,13,18,4);ctx.fill();rr(5,12,13,18,4);ctx.fill();
+ /* body block */
+ ctx.fillStyle='#6d28d9';rr(-24,-22,48,40,10);ctx.fill();
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+ /* phone core */
+ ctx.fillStyle='#07050d';rr(-9,-12,18,26,4);ctx.fill();
+ ctx.fillStyle='#39ff88';ctx.beginPath();ctx.arc(0,1,6+Math.sin(time*.15)*1.4,0,Math.PI*2);ctx.fill();
+ /* arms, smash arm raised when breaking */
+ ctx.fillStyle='#ff2445';
+ var armY=breakCd>6?-30:-6;
+ rr(player.face>0?22:-38,armY,16,13,5);ctx.fill();
+ rr(player.face>0?-38:22,-6,16,13,5);ctx.fill();
+ /* head block + violet leaf */
+ ctx.fillStyle='#e5e7eb';rr(-17,-52,34,31,9);ctx.fill();
+ ctx.strokeStyle='#07050d';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#07050d';
+ ctx.beginPath();ctx.arc(player.face*5-6,-38,3.4,0,Math.PI*2);ctx.arc(player.face*5+7,-38,3.4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#8b5cf6';
+ ctx.save();ctx.translate(4,-54);ctx.rotate(-.5+Math.sin(time*.08)*.12);
+ ctx.beginPath();ctx.ellipse(0,-9,7,13,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.restore();
+ /* hp bar */
+ ctx.fillStyle='#17102a';rr(player.x-28,player.y-76,56,8,4);ctx.fill();
+ ctx.fillStyle=player.hp>35?'#39ff88':'#ff2445';
+ rr(player.x-28,player.y-76,56*clamp(player.hp,0,100)/100,8,4);ctx.fill();
+
+ /* particles = flying block shards */
+ for(var a=0;a<particles.length;a++){
+  var pt=particles[a];
+  ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.rot);
+  ctx.globalAlpha=clamp(pt.life/30,0,1);ctx.fillStyle=pt.col;
+  rr(-pt.s/2,-pt.s/2,pt.s,pt.s,2);ctx.fill();ctx.restore();
+ }
+ ctx.globalAlpha=1;
+ ctx.textAlign='center';ctx.font='bold 15px system-ui';
+ for(var f=0;f<floaters.length;f++){
+  ctx.globalAlpha=clamp(floaters[f].life/45,0,1);
+  ctx.fillStyle=floaters[f].col;
+  ctx.fillText(floaters[f].text,floaters[f].x,floaters[f].y);
+ }
+ ctx.globalAlpha=1;
+ if(flash>0){
+  ctx.fillStyle=flashCol;ctx.globalAlpha=flash*.022;
+  ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1;
+ }
+ ctx.restore();
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+updateHud();loop();
+</script></body></html>
