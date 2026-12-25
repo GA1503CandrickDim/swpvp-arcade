@@ -801,6 +801,12 @@ const QUESTS=[
  {icon:'💀',title:'Defeat the WARDEN',need:1,reward:400,xp:160,hint:'Big, slow, hits hard. Use your ability.'},
  {icon:'♾️',title:'Town patrol (repeatable)',need:10,reward:250,xp:100,hint:'Keep Town safe. Reward grows each patrol.'}];
 let patrols=0;
+/* save-shape guards: quest index can never run past the locked sequence */
+S.quest=Math.max(0,Math.min(QUESTS.length-1,S.quest|0));
+S.qprog=Math.max(0,S.qprog|0);S.kills=Math.max(0,S.kills|0);
+S.level=Math.max(1,S.level|0||1);S.xp=isFinite(S.xp)?Math.max(0,S.xp):0;
+S.mol=isFinite(S.mol)?Math.max(0,Math.floor(S.mol)):0;
+if(!Array.isArray(S.visited))S.visited=[];S.visited=S.visited.filter(v=>typeof v==='string');
 function cls(){return CLASSES[S.cls]}
 function xpNext(){return 100*S.level}
 function gainXp(n){S.xp+=n;while(S.xp>=xpNext()){S.xp-=xpNext();S.level++;P.hp=cls().hp;

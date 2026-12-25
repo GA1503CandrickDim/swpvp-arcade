@@ -164,7 +164,15 @@ function freshState(){
 }
 function save(){try{localStorage.setItem('sw-modular-save',JSON.stringify(state))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem('sw-modular-save')||'null');
- if(s&&s.equipped&&s.owned&&typeof s.wallet==='number')return s}catch(e){}return freshState()}
+ if(s&&typeof s==='object'&&s.equipped&&typeof s.equipped==='object'&&Array.isArray(s.owned)&&isFinite(s.wallet)){
+  const f=freshState(),freshEq=f.equipped,out=Object.assign(f,s);
+  for(const dev in DEVICES){if(!out.equipped[dev]||typeof out.equipped[dev]!=='object')out.equipped[dev]={};
+   for(const slot of DEVICES[dev].slots){const pp=part(out.equipped[dev][slot]);
+    if(!pp||pp.slot!==slot)out.equipped[dev][slot]=freshEq[dev][slot]}}
+  if(!DEVICES[out.dev])out.dev='phone';
+  if(!DEVICES[out.dev].slots.includes(out.slot))out.slot=DEVICES[out.dev].slots[0];
+  out.owned=out.owned.filter(id=>part(id));
+  return out}}catch(e){}return freshState()}
 state=load();
 
 function buildParts(dev,override){

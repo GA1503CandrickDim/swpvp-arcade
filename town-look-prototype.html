@@ -162,8 +162,12 @@ const WEAPONS=[
 ];
 const arsenal={owned:["pistol"],eq:"pistol",mag:12,fireCd:0,reloadT:0,firing:false,shots:0,hits:0,saveT:0};
 function weapon(){return WEAPONS.find(w=>w.id===arsenal.eq)||WEAPONS[0]}
+let lastArsenalSave="";
 function saveArsenal(){
-  try{localStorage.setItem("sw-town-arsenal",JSON.stringify({owned:arsenal.owned,eq:arsenal.eq,mol:player.molecules,shots:arsenal.shots,hits:arsenal.hits}))}catch(e){}
+  const s=JSON.stringify({owned:arsenal.owned,eq:arsenal.eq,mol:player.molecules,shots:arsenal.shots,hits:arsenal.hits});
+  if(s===lastArsenalSave)return; /* 2s autosave tick: skip setItem when nothing changed */
+  lastArsenalSave=s;
+  try{localStorage.setItem("sw-town-arsenal",s)}catch(e){}
 }
 function loadArsenal(){
   try{
@@ -287,6 +291,7 @@ function updateTrain(dt){
     train.s+=train.speed*dt;
     syncTrain();
     if(Math.random()<dt*10)particles.push({x:train.x-Math.cos(train.angle)*46,y:train.y-Math.sin(train.angle)*46-14,vx:rand(-18,18),vy:rand(-46,-18),life:.6,color:"#a7f3d0",r:rand(3,7)});
+ if(particles.length>500)particles.splice(0,particles.length-500);
   }
   if(mission.state==="active"){
     const d=dist(player,train);

@@ -746,13 +746,14 @@ function endCheck(){
 }
 function bindHold(el,on,off){
   if(!el)return;
-  function dn(e){e.preventDefault();on();}
-  function up(e){e.preventDefault();if(off)off();}
+  var pressed=false;
+  function dn(e){e.preventDefault();if(!pressed){pressed=true;on();}}
+  function up(e){e.preventDefault();pressed=false;if(off)off();}
   el.addEventListener('pointerdown',dn);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
   el.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')up(e);});
-  el.addEventListener('touchstart',function(e){e.preventDefault();on();},{passive:false});
-  el.addEventListener('touchend',function(e){e.preventDefault();if(off)off();},{passive:false});
-  el.addEventListener('touchcancel',function(){if(off)off();},{passive:false});
+  el.addEventListener('touchstart',function(e){e.preventDefault();if(!pressed){pressed=true;on();}},{passive:false});
+  el.addEventListener('touchend',function(e){e.preventDefault();pressed=false;if(off)off();},{passive:false});
+  el.addEventListener('touchcancel',function(){pressed=false;if(off)off();},{passive:false});
 }
 function edge(k){edges[k]=true;}
 bindHold($('bu'),function(){keys.up=true;},function(){keys.up=false;});
@@ -950,7 +951,7 @@ function draw(){
     $('hcl').textContent=S.cloth;
     $('hrk').textContent=S.rocks;
     $('hsg').textContent=S.sigilsRun;
-    $('hco').textContent=Math.floor(walletRead());
+    if(frame%60===0)$('hco').textContent=Math.floor(walletRead());
     $('hbe').textContent=ROMAN[Math.min(7,S.bell-1)];
     $('hseed').textContent=S.seed;
     $('hwp').textContent=S.weapon.name;

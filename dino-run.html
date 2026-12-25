@@ -634,7 +634,7 @@ if(typeof document!=='undefined'&&document.getElementById){
   var best=0;
   try{best=parseInt(storeGet(store,CFG.bestKey)||'0',10)||0;}catch(e){best=0;}
   var state=createState(selZone,selChar,store);
-  var running=false,paused=false,raf=null;
+  var running=false,paused=false,raf=null,lastTs=0,acc=0;
   var heldSlide=false;
   /* ---------- 3D RENDERER (Three.js, 2026-11-19) ----------
      Behind-the-dino third-person 3D view (Temple Run style). The sim is
@@ -1065,7 +1065,7 @@ if(typeof document!=='undefined'&&document.getElementById){
     state=createState(selZone,selChar,store);
     if(typeof ckRunStart==='function')ckRunStart();
     cameo=resolveCameo(store);
-    running=true;paused=false;
+    running=true;paused=false;if(raf)cancelAnimationFrame(raf);raf=null;lastTs=0;acc=0;
     if(startOv)startOv.hidden=true;if(overOv)overOv.hidden=true;if(pauseOv)pauseOv.hidden=true;
     markSel();loop();
   }
@@ -1397,11 +1397,19 @@ T.spendRevive(function(ok,msg){if(!ok){rvSay(msg||'REVIVE FAILED — TRY AGAIN.'
     setText(powerLabel,pl);
   }
   var pending={jump:false,slide:false,chomp:false,left:false,right:false};
-  function loop(){
+  function loop(ts){
     if(!running||paused)return;
-    stepGame(state,pending);
-    pending.jump=false;pending.chomp=false;pending.left=false;pending.right=false;
-    pending.slide=heldSlide;
+    if(!ts){lastTs=0;acc=0;raf=requestAnimationFrame(loop);return;}
+    var dt=lastTs?Math.min(100,ts-lastTs):16.67;lastTs=ts;acc+=dt;
+    var steps=0;
+    while(acc>=16.67&&steps<4){
+      stepGame(state,pending);
+      pending.jump=false;pending.chomp=false;pending.left=false;pending.right=false;
+      pending.slide=heldSlide;
+      acc-=16.67;steps++;
+      if(state.gameOver)break;
+    }
+    if(steps===4)acc=0;
     if(d3&&d3.active)d3Render();else draw();
     updateHud();
     if(state.gameOver){endGame();return;}
@@ -1412,7 +1420,7 @@ T.spendRevive(function(ok,msg){if(!ok){rvSay(msg||'REVIVE FAILED — TRY AGAIN.'
   function doChomp(){if(!running||paused)return;pending.chomp=true;}
   function doLeft(){if(!running||paused)return;pending.left=true;}
   function doRight(){if(!running||paused)return;pending.right=true;}
-  function resume(){paused=false;if(pauseOv)pauseOv.hidden=true;if(typeof ckShowPaused==='function')ckShowPaused(false);loop();}
+  function resume(){if(!paused)return;paused=false;if(pauseOv)pauseOv.hidden=true;if(typeof ckShowPaused==='function')ckShowPaused(false);if(raf)cancelAnimationFrame(raf);raf=null;lastTs=0;acc=0;loop();}
   function pauseGame(){if(!running||state.gameOver)return;paused=true;if(pauseOv)pauseOv.hidden=true;if(raf)cancelAnimationFrame(raf);if(typeof ckShowPaused==='function')ckShowPaused(true);}
   bindClick('btnStart',start);
   bindClick('btnMenu',function(){goHub();});
@@ -1447,7 +1455,7 @@ T.spendRevive(function(ok,msg){if(!ok){rvSay(msg||'REVIVE FAILED — TRY AGAIN.'
       if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>30){if(dx<0)doLeft();else doRight();}
       else if(dy<-30)doJump();
       else if(dy>30)doSlide();
-      else doJump();
+      else if(typeof window==='undefined'||!window.PointerEvent)doJump();
     },{passive:true});
     c.addEventListener('pointerdown',function(e){e.preventDefault();doJump();});
   }

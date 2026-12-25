@@ -44,7 +44,7 @@ button{border-radius:14px!important}canvas{border-width:1px!important;box-shadow
 📱 SPAWN drops a random tech upgrade out of nowhere (shield / boost / med / molecules), 7s cooldown. Morph cooldown 3s.<br>
 Every 3 green cores your phone core levels up: faster, stronger, +max HP. Molecules only — no ions, no pay.<br>HAPTICS toggle: morph pulse, root-pulse thump, dash-claw swipe, core-shot kick, level-up buzz (phone vibration where supported).</div>
 <script>
-function __setT(e,v){v=String(v);if(e.__v!==v){e.__v=v;e.textContent=v}}
+function __setT(e,v){if(!e)return;v=String(v);if(e.__v!==v){e.__v=v;e.textContent=v}}
 
 'use strict';
 var cv=document.getElementById('game'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true});
@@ -99,18 +99,21 @@ function levelCheck(){var need=p.level*3;
  if(p.cores>=need){p.level++;p.maxhp+=20;p.hp=p.maxhp;shake=10;flash=12;buzz([60,40,60,40,140]);
   burst(p.x,p.y,'#39ff88',40);floatTxt(p.x,p.y-34,'PHONE CORE Lv'+p.level);
   say('📱 Phone core upgraded to Lv'+p.level+' — all living forms stronger')}}
-function syncButtons(){
- document.getElementById('bPlant').className=p.form==='plant'?'on':'';
- document.getElementById('bAnimal').className=p.form==='animal'?'on':'';
- document.getElementById('bPerson').className=p.form==='person'?'on':'';
- document.getElementById('bSpawn').disabled=spawnCd>0;
- document.getElementById('bSpawn').textContent=spawnCd>0?'📱 '+Math.ceil(spawnCd/60)+'s':'📱 SPAWN';
+var __hudEls=null; /* cached once — no getElementById scan every frame */
+function __els(){if(!__hudEls){__hudEls={};['bPlant','bAnimal','bPerson','bSpawn','form','hp','cores','mol','up'].forEach(function(id){__hudEls[id]=document.getElementById(id)})}return __hudEls}
+function syncButtons(){var e=__els();
+ if(e.bPlant)e.bPlant.className=p.form==='plant'?'on':'';
+ if(e.bAnimal)e.bAnimal.className=p.form==='animal'?'on':'';
+ if(e.bPerson)e.bPerson.className=p.form==='person'?'on':'';
+ if(e.bSpawn){e.bSpawn.disabled=spawnCd>0;
+ e.bSpawn.textContent=spawnCd>0?'📱 '+Math.ceil(spawnCd/60)+'s':'📱 SPAWN'}
 }
-function hud(){__setT(document.getElementById('form'),forms[p.form].icon+' '+forms[p.form].name);
- __setT(document.getElementById('hp'),Math.ceil(p.hp)+'/'+p.maxhp);
- __setT(document.getElementById('cores'),p.cores);
- __setT(document.getElementById('mol'),p.mol);
- __setT(document.getElementById('up'),'Lv'+p.level+(p.shield>0?' 🛡️':'')+(p.boost>0?' 🚀':''))}
+function hud(){var e=__els();
+ __setT(e.form,forms[p.form].icon+' '+forms[p.form].name);
+ __setT(e.hp,Math.ceil(p.hp)+'/'+p.maxhp);
+ __setT(e.cores,p.cores);
+ __setT(e.mol,p.mol);
+ __setT(e.up,'Lv'+p.level+(p.shield>0?' 🛡️':'')+(p.boost>0?' 🚀':''))}
 function step(){frame++;
  if(morphCd>0)morphCd--;if(spawnCd>0)spawnCd--;if(p.shield>0)p.shield--;if(p.boost>0)p.boost--;
  if(shake>0)shake*=.85;if(flash>0)flash--;

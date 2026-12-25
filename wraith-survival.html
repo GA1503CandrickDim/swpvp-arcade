@@ -1334,7 +1334,7 @@ var W=480,H=270,PR=10,RANGE=190,INV=60,M=Math;
    shrinks (min 1x), capped at 2.2x. Recomputed when the canvas CSS height
    changes (resize / rotate). */
 var SFS=1,SFSH=-1;
-var L=typeof localStorage!=='undefined'?localStorage:0;
+var L=0;try{L=typeof localStorage!=='undefined'?localStorage:0;}catch(e){L=0;}
 var TYPES={crawl:{hp:2,sp:.7,r:9,sc:10},dart:{hp:1,sp:1.35,r:7,sc:15},brute:{hp:6,sp:.45,r:14,sc:30}};
 function lb(){try{return parseInt(L.getItem('wraith_stand_best'))||0}catch(e){return 0}}
 function sb(v){try{L.setItem('wraith_stand_best',String(v))}catch(e){}}
@@ -1491,13 +1491,13 @@ function stepGame(S,inp){
   }
   for(i=0;i<S.monsters.length;i++){var m=S.monsters[i],a=M.atan2(p.y-m.y,p.x-m.x);m.x+=M.cos(a)*m.sp;m.y+=M.sin(a)*m.sp;m.x=M.max(m.r,M.min(W-m.r,m.x));m.y=M.max(m.r,M.min(H-m.r,m.y));}
   for(var ps=0;ps<6;ps++)for(i=0;i<S.monsters.length;i++)for(j=i+1;j<S.monsters.length;j++){
-    var A=S.monsters[i],B=S.monsters[j],ox=B.x-A.x,oy=B.y-A.y,d=M.hypot(ox,oy),mn=A.r+B.r;
+    var A=S.monsters[i],B=S.monsters[j],ox=B.x-A.x,oy=B.y-A.y,mn=A.r+B.r;if(ox>mn||ox<-mn||oy>mn||oy<-mn)continue;var d=M.hypot(ox,oy);
     if(d<mn){if(d===0){var ang=i*2.399+j*1.7;ox=M.cos(ang);oy=M.sin(ang);d=1;}var push=(mn-d)/2,ux=ox/d,uy=oy/d;A.x-=ux*push;A.y-=uy*push;B.x+=ux*push;B.y+=uy*push;}
   }
   for(var s=S.shots.length-1;s>=0;s--){
     var sh=S.shots[s];sh.x+=sh.vx;sh.y+=sh.vy;
     var dead=sh.x<-6||sh.x>W+6||sh.y<-6||sh.y>H+6;
-    if(!dead)for(var mi=0;mi<S.monsters.length;mi++){var mm=S.monsters[mi];if(M.hypot(mm.x-sh.x,mm.y-sh.y)<mm.r+3){mm.hp-=(sh.dmg||p.dmg);dead=true;
+    if(!dead)for(var mi=0;mi<S.monsters.length;mi++){var mm=S.monsters[mi];var mdx=mm.x-sh.x,mdy=mm.y-sh.y,mr=mm.r+3;if(mdx<mr&&mdx>-mr&&mdy<mr&&mdy>-mr&&M.hypot(mdx,mdy)<mr){mm.hp-=(sh.dmg||p.dmg);dead=true;
       if(p.splash>0){for(var sj=0;sj<S.monsters.length;sj++){var sm=S.monsters[sj];if(sm!==mm&&M.hypot(sm.x-sh.x,sm.y-sh.y)<p.splash+sm.r)sm.hp-=1;}}
       break;}}
     if(dead)S.shots.splice(s,1);
@@ -1567,13 +1567,14 @@ function togglePause(){
 }
 
 function bindHold(el,down,up){
-  function dn(e){e.preventDefault();down();}
-  function up2(e){e.preventDefault();if(up)up();}
+  var pressed=false;
+  function dn(e){e.preventDefault();if(!pressed){pressed=true;down();}}
+  function up2(e){e.preventDefault();pressed=false;if(up)up();}
   on(el,'pointerdown',dn);on(el,'pointerup',up2);on(el,'pointercancel',up2);
   on(el,'pointerleave',function(e){if(e.pointerType==='mouse')up2(e);});
-  on(el,'touchstart',function(e){e.preventDefault();down();},{passive:false});
-  on(el,'touchend',function(e){e.preventDefault();if(up)up();},{passive:false});
-  on(el,'touchcancel',function(){if(up)up();},{passive:false});
+  on(el,'touchstart',function(e){e.preventDefault();if(!pressed){pressed=true;down();}},{passive:false});
+  on(el,'touchend',function(e){e.preventDefault();pressed=false;if(up)up();},{passive:false});
+  on(el,'touchcancel',function(){pressed=false;if(up)up();},{passive:false});
 }
 bindHold($('sbL'),function(){keys.l=true;},function(){keys.l=false;});
 bindHold($('sbR'),function(){keys.r=true;},function(){keys.r=false;});

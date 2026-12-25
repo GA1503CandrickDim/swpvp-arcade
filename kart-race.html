@@ -621,13 +621,14 @@ function setPaused(v){
   else hideOv();
 }
 function bindHold(el,on,off){
-  function dn(e){e.preventDefault();on();}
-  function up(e){e.preventDefault();off();}
+  var pressed=false;
+  function dn(e){e.preventDefault();if(!pressed){pressed=true;on();}}
+  function up(e){e.preventDefault();pressed=false;off();}
   el.addEventListener('pointerdown',dn);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
   el.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')up(e);});
-  el.addEventListener('touchstart',function(e){e.preventDefault();on();},{passive:false});
-  el.addEventListener('touchend',function(e){e.preventDefault();off();},{passive:false});
-  el.addEventListener('touchcancel',function(e){off();},{passive:false});
+  el.addEventListener('touchstart',function(e){e.preventDefault();if(!pressed){pressed=true;on();}},{passive:false});
+  el.addEventListener('touchend',function(e){e.preventDefault();pressed=false;off();},{passive:false});
+  el.addEventListener('touchcancel',function(e){pressed=false;off();},{passive:false});
 }
 bindHold($('bl'),function(){keys.left=true;},function(){keys.left=false;});
 bindHold($('br'),function(){keys.right=true;},function(){keys.right=false;});

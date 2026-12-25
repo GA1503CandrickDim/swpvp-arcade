@@ -696,7 +696,7 @@ function draw(){
     $('hcl').textContent=S.cloth;
     $('hrk').textContent=S.rocks;
     $('hsg').textContent=S.sigils+'/3';
-    $('hco').textContent=Math.floor(walletRead());
+    if(frame%60===0)$('hco').textContent=Math.floor(walletRead());
     $('hor').textContent=Math.floor(resRead(OREKEY));
     $('hse').textContent=Math.floor(resRead(SEEDKEY));
     $('hbl').textContent=Math.floor(resRead(BLOCKKEY));
@@ -708,11 +708,14 @@ function draw(){
   }
   frame++;
 }
+var acc=0;
 function loop(ts){
   requestAnimationFrame(loop);
-  if(!playing||paused||craftOpen)return;
-  var dt=Math.min(50,ts-(lastTs||ts));lastTs=ts;
-  stepGame(S);
+  if(!playing||paused||craftOpen){lastTs=ts;acc=0;return;}
+  var dt=Math.min(100,ts-(lastTs||ts));lastTs=ts;acc+=dt;
+  var steps=0;
+  while(acc>=16.67&&steps<4){stepGame(S);acc-=16.67;steps++;}
+  if(steps===4)acc=0;
   draw();
   endCheck();
 }

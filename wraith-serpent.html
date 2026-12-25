@@ -197,8 +197,10 @@ document.addEventListener('visibilitychange',function(){if(document.hidden){if(S
 $('wrap').addEventListener('pointerdown',function(){if(paused)resumeGame();});
 function turn(dx,dy){if(S&&playing&&!paused)setDir(S,dx,dy);}
 function bindBtn(el,dx,dy){
-  el.addEventListener('pointerdown',function(e){e.preventDefault();turn(dx,dy);});
-  el.addEventListener('touchstart',function(e){e.preventDefault();turn(dx,dy);},{passive:false});
+  var lt=0,lk='';
+  function go(k){var n=Date.now();if(k!==lk&&n-lt<700)return;lk=k;lt=n;turn(dx,dy);}
+  el.addEventListener('pointerdown',function(e){e.preventDefault();go('p');});
+  el.addEventListener('touchstart',function(e){e.preventDefault();go('t');},{passive:false});
 }
 bindBtn($('bu'),0,-1);bindBtn($('bl'),-1,0);bindBtn($('bd'),0,1);bindBtn($('br'),1,0);
 $('bp').addEventListener('click',function(){togglePause();});

@@ -185,8 +185,10 @@ cv.addEventListener('pointerleave',function(){holdTouch=false;});
 document.addEventListener('pointerup',function(){holdTouch=false;});
 document.addEventListener('pointercancel',function(){holdTouch=false;});
 function bindTap(el,fn){
-  el.addEventListener('pointerdown',function(e){e.preventDefault();fn();});
-  el.addEventListener('touchstart',function(e){e.preventDefault();fn();},{passive:false});
+  var lt=0,lk='';
+  function go(k){var n=Date.now();if(k!==lk&&n-lt<700)return;lk=k;lt=n;fn();}
+  el.addEventListener('pointerdown',function(e){e.preventDefault();go('p');});
+  el.addEventListener('touchstart',function(e){e.preventDefault();go('t');},{passive:false});
 }
 /* RETRO PAD: pad A calls the same rise handler as RISE / tap / Space. */
 function riseInput(){if(!S)return;if(S.paused){resumeUI();return;}if(S.phase==='play'){holdTouch=true;flapEdge=true;}}

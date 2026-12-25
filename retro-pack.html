@@ -154,8 +154,13 @@ let cur=0;
 const menu=$('menu');
 games.forEach((g,i)=>{const b=document.createElement('button');b.innerHTML='<b>'+g.name+'</b><small>'+g.desc+'</small>';b.onclick=()=>start(i);menu.appendChild(b)});
 function start(i){cur=i;score=0;lives=3;over=false;msg=games[i].desc;games[i].init();Array.prototype.forEach.call(menu.children,(b,j)=>b.classList.toggle('on',j===i));$('title').textContent=games[i].name}
-function loop(){frame++;if(!over)games[cur].step();games[cur].draw();if(over){rect(0,190,W,100,'#000000cc');txt('GAME OVER',240,235,'#ff5252',34);txt('Tap a game or press R',240,268,'#fff',16)}
- $('score').textContent='SCORE '+score;$('lives').textContent='♥'.repeat(Math.max(0,lives));$('msg').textContent=msg;pressed={};requestAnimationFrame(loop)}
-start(0);loop();
+let lastTs=0,acc=0;
+function loop(ts){if(document.hidden){lastTs=ts||0;acc=0;requestAnimationFrame(loop);return}
+ acc+=lastTs?Math.min(100,ts-lastTs):16.67;lastTs=ts;let steps=0;
+ while(acc>=16.67&&steps<4){frame++;if(!over)games[cur].step();pressed={};acc-=16.67;steps++}
+ if(steps===4)acc=0;
+ games[cur].draw();if(over){rect(0,190,W,100,'#000000cc');txt('GAME OVER',240,235,'#ff5252',34);txt('Tap a game or press R',240,268,'#fff',16)}
+ $('score').textContent='SCORE '+score;$('lives').textContent='♥'.repeat(Math.max(0,lives));$('msg').textContent=msg;requestAnimationFrame(loop)}
+start(0);requestAnimationFrame(loop);
 addEventListener('resize',()=>{frame++});addEventListener('orientationchange',()=>setTimeout(()=>{frame++},60));
 </script></body></html>

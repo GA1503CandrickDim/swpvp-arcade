@@ -156,14 +156,16 @@ function ensureAudio(){
  if(audioCtx)return true;
  try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;audioCtx=new AC();return true}catch(e){return false}
 }
+var shotBuf=null;
 function shotSound(vol){
  if(!soundOn||!ensureAudio())return;
  try{
   if(audioCtx.state==='suspended')audioCtx.resume();
   var t=audioCtx.currentTime,dur=0.14;
-  var buf=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate);
-  var d=buf.getChannelData(0);
-  for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);
+  if(!shotBuf){shotBuf=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate);
+   var d=shotBuf.getChannelData(0);
+   for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2)}
+  var buf=shotBuf; /* pooled: same buffer every shot, no per-shot allocation */
   var src=audioCtx.createBufferSource();src.buffer=buf;
   var f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=2600;
   var g=audioCtx.createGain();g.gain.setValueAtTime(0.5*(vol||1),t);
@@ -420,6 +422,7 @@ function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}}
 var bFire=document.getElementById('bFire');
 bFire.addEventListener('pointerdown',function(e){e.preventDefault();firePress()});
 bFire.addEventListener('pointerup',stopAuto);
+bFire.addEventListener('pointercancel',stopAuto);
 bFire.addEventListener('pointerleave',stopAuto);
 function aimFromEvent(e){var r=cv.getBoundingClientRect();
  aimX=Math.max(20,Math.min(W-20,(e.clientX-r.left)/r.width*W));

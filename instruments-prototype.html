@@ -203,6 +203,7 @@ function synthVoice(midi,when,dur,vel){
 let song=[],recording=false,recStart=0,playing=false,loopOn=true,playTimers=[];
 try{song=JSON.parse(localStorage.getItem('sw-inst-song')||'[]')}catch(e){song=[]}
 if(!Array.isArray(song))song=[];
+song=song.filter(ev=>ev&&typeof ev==='object'&&isFinite(ev.t)&&ev.t>=0&&['piano','guitar','drum','synth'].includes(ev.type)).slice(0,2000);
 function saveSong(){try{localStorage.setItem('sw-inst-song',JSON.stringify(song.slice(0,2000)))}catch(e){}}
 function capture(type,data){
  if(!recording)return;
